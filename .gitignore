@@ -1,0 +1,12 @@
+.runtime/
+.deps/
+*.log
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+*.glb
+.local/
+
+.runtime-vtk/
+.deps-tools/
