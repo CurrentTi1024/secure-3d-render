@@ -5,4 +5,4 @@ vtk
 trimesh
 numpy
 pillow
-
+defusedxml>=0.7.1,<1

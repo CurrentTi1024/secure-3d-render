@@ -8,7 +8,7 @@ import vtk
 from PIL import Image
 from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy
 
-from models import require
+from .glb import require
 
 W, H = 1000, 700
 ANGLES = {

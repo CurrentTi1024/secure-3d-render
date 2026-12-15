@@ -5,9 +5,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from fixtures import fixture
-from models import binary, inspect_glb, posed, read, resized
-from renderer import render
+from workshop_render.glb import binary, inspect_glb, posed, read, resized
+from workshop_render.renderer import render
+from workshop_render.samples import fixture
 
 
 def test_resize_under_rotation():
@@ -22,7 +22,7 @@ def test_roundtrip():
     m = read(fixture("block"))
 
     def part(id, x):
-        return (dict(id=id, position=[x, 0, 0], rotation=[0, 90, 0]), m)
+        return ({"id": id, "position": [x, 0, 0], "rotation": [0, 90, 0]}, m)
 
     s = posed([part("aaa", 0), part("bbb", 2000)])
     out = read(binary(s))
@@ -46,9 +46,9 @@ def test_static_validation():
 def test_occlusion():
     m = read(fixture("block"))
     s = posed(
-        [(dict(id=str(z), position=[0, 0, z], rotation=[0, 0, 0]), m) for z in (0, 500)]
+        [({"id": str(z), "position": [0, 0, z], "rotation": [0, 0, 0]}, m) for z in (0, 500)]
     )
-    f = render(s, dict(view="front", points=[[0.5, 0.5]]))
+    f = render(s, {"view": "front", "points": [[0.5, 0.5]]})
     assert f["selected"] == "500"
     im = np.asarray(Image.open(io.BytesIO(base64.b64decode(f["layer"]))))
     assert im[0, 0, 3] == 0 and im[350, 500, 3] == 255
@@ -56,9 +56,9 @@ def test_occlusion():
 
 def test_camera_is_reproducible():
     m = read(fixture("block"))
-    s = posed([(dict(id="box", position=[0, 0, 0], rotation=[0, 0, 0]), m)])
+    s = posed([({"id": "box", "position": [0, 0, 0], "rotation": [0, 0, 0]}, m)])
     for view in ("top", "front", "right", "orbit"):
-        f = render(s, dict(view=view, azimuth=44, elevation=36))
+        f = render(s, {"view": view, "azimuth": 44, "elevation": 36})
         cam = {k: f[k] for k in ("view", "azimuth", "elevation", "span", "center")}
         again = render(s, {**cam, "points": [[0.5, 0.5]]})
         assert f["image"] == again["image"] and again["selected"] == "box"

@@ -1,9 +1,11 @@
 """Synthetic millimetre reference objects. No customer geometry."""
 
+import itertools
+
 import numpy as np
 import trimesh as tm
 
-from models import binary
+from .glb import binary
 
 
 def fixture(name):
@@ -50,7 +52,7 @@ def fixture(name):
         wheel(190, 65, [0, 32.5, 0], dark, True)
         wheel(145, 145, [0, 130, 0], amber, True)
         joints = [(0, 235), (-155, 685), (280, 855)]
-        for (x, y), (u, v) in zip(joints, joints[1:]):
+        for (x, y), (u, v) in itertools.pairwise(joints):
             box(
                 [np.hypot(u - x, v - y), 129, 146],
                 [(u + x) / 2, (y + v) / 2, 0],

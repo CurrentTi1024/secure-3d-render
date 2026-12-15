@@ -3,9 +3,9 @@
 import statistics
 from time import perf_counter, process_time
 
-import renderer
-from fixtures import fixture
-from models import posed, read
+from workshop_render import renderer
+from workshop_render.glb import posed, read
+from workshop_render.samples import fixture
 
 
 def bench():
@@ -13,14 +13,14 @@ def bench():
     for count in (1, 2, 5, 10, 20):
         samples = []
         nodes = [
-            dict(id=str(i), position=[i * 1250, 0, 0], rotation=[0, 0, 0])
+            {"id": str(i), "position": [i * 1250, 0, 0], "rotation": [0, 0, 0]}
             for i in range(count)
         ]
         for k in range(11):
             wall, cpu = perf_counter(), process_time()
             assets = [read(b) for b in sources[: min(count, 2)]]
             scene = posed([(n, assets[i % 2]) for i, n in enumerate(nodes)])
-            result = renderer.render(scene, dict(view="iso", selected="0"))
+            result = renderer.render(scene, {"view": "iso", "selected": "0"})
             if not k and count == 1:
                 print(renderer.window.ReportCapabilities()[:160])
             if k:
