@@ -4,6 +4,8 @@ Robotic Workshop 复赛的静态 3D 编辑器渲染服务。浏览器发送视�
 
 **试点建议**　先用两个单核 CPU Worker 验证轻量模型，限制拖动预览频率。5 件轻量场景每秒 8 次编辑请求的 P95 为 220 ms，10 件时升到 7.53 s。高面数贴图模型需要单独验证，当前数据不足以承诺 75 组并发。
 
+**75 组短峰复测**　5 件场景、30 RPS、5 秒窗口，2 个单核 Worker 的 P95 为 9.615 秒，6 个单核 Worker 三轮为 0.842–1.208 秒。[查看压测范围与 React 17/18 联调结果](docs/verification.md)。
+
 [架构与约束](docs/design.md) · [完整压测表](docs/capacity.md) · [联调记录](docs/verification.md)
 
 ## 1. 本机配置与复测

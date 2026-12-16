@@ -62,3 +62,33 @@ def test_camera_is_reproducible():
         cam = {k: f[k] for k in ("view", "azimuth", "elevation", "span", "center")}
         again = render(s, {**cam, "points": [[0.5, 0.5]]})
         assert f["image"] == again["image"] and again["selected"] == "box"
+
+
+def test_glb_texture_orientation_and_selection():
+    import trimesh as tm
+
+    mesh = tm.creation.box(extents=(1, 1, 0.1))
+    texture = Image.new("RGB", (32, 32))
+    texture.paste("#ef2020", (0, 0, 16, 16))
+    texture.paste("#20ef20", (16, 0, 32, 16))
+    texture.paste("#2020ef", (0, 16, 16, 32))
+    texture.paste("#eeee20", (16, 16, 32, 32))
+    mesh.visual = tm.visual.TextureVisuals(
+        uv=mesh.vertices[:, :2] + 0.5,
+        material=tm.visual.material.PBRMaterial(baseColorTexture=texture),
+    )
+    model = read(binary(tm.Scene(mesh)))
+    scene = posed([({"id": "fixture", "position": [0, 0, 0], "rotation": [0, 0, 0]}, model)])
+    result = render(
+        scene, {"view": "front", "center": [0, 500, 0], "span": 1400, "selected": "fixture"}
+    )
+    for key in ("image", "layer"):
+        pixels = np.asarray(Image.open(io.BytesIO(base64.b64decode(result[key]))))
+        for x, y, rgb in [
+            (375, 225, [1, 0, 0]),
+            (625, 225, [0, 1, 0]),
+            (375, 475, [0, 0, 1]),
+            (625, 475, [1, 1, 0]),
+        ]:
+            assert pixels[y, x, 3] == 255
+            assert (pixels[y, x, :3] > 128).tolist() == rgb

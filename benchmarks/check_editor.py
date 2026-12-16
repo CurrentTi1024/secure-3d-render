@@ -39,7 +39,7 @@ def start(stack, env, directory, endpoint, check):
     )
     stack.callback(proc.wait, timeout=10)
     stack.callback(proc.terminate)
-    with httpx.Client(trust_env=False, timeout=2) as client:
+    with httpx.Client(trust_env=False, timeout=httpx.Timeout(5, connect=0.4)) as client:
         for _ in range(80):
             if proc.poll() is not None:
                 raise RuntimeError(f"{endpoint} failed to start")
@@ -54,7 +54,7 @@ def start(stack, env, directory, endpoint, check):
                 if not expected.items() <= response.json().items():
                     raise RuntimeError(f"Unexpected {endpoint} environment")
                 return port
-            except httpx.ConnectError:
+            except (httpx.ConnectError, httpx.ConnectTimeout):
                 time.sleep(0.1)
     raise TimeoutError(endpoint)
 
