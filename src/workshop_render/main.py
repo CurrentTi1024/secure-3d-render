@@ -165,6 +165,8 @@ async def run(action: str, request: Request):
                             node["basis"].T @ result[axis]
                         ).tolist()
             return result
+    except urdf.ImportIssue as exc:
+        raise HTTPException(422,"URDF · "+str(exc)) from None
     except Exception as exc:
         if os.getenv("DEBUG_LOCAL") == "1":
             logging.getLogger("uvicorn.error").exception("Worker request failed")

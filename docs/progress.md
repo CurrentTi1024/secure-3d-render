@@ -2,6 +2,13 @@
 
 更新于 2026-12-17。编号对应[需求](requirements.md)。开发前查阅[设计](design.md)、[决策](decisions.md)和[验证记录](verification.md)。
 
+## 最新增量 · 2026-12-17 真实 URDF 兼容
+
+开发分支 feat/workshop-scene。Render 从 1fc06fa 继续，API 552be17，Frontend bb749be。先读本段和 [真实模型测试结果](verification.md)，下方首轮提交仅作历史基线。
+
+- T02、T03、T04、T06 新增 8 个公开包、58 个独立关节、148 个源文件校验。浏览器操作、VTK 帧、量测、夹爪联动、组装保存重开通过。脚本在 Render 的 benchmarks/vendor_fixtures.py、vendor_models.py 和前端 vendor.test.mjs。
+- 已放宽包含线、点、材质声明及多边形的 OBJ，支持静态 DAE 与 PLY 表面。右拖修正自动重居中，滑杆标出实际范围。PLY 与混合多边形用合成测试。厂内原始包、材质保真、计量精度、真实生成与跨环境容量仍待验证。
+
 ## 正式代码 · 2026-12-17
 
 三仓开发分支均为 `feat/workshop-scene`。Render [分支](https://github.com/CurrentTi1024/secure-3d-render/tree/feat/workshop-scene) 以 main 85e99f2 为基线，包含 PR #1 的 7844d7d。API [1ccf74e](https://github.com/CurrentTi1024/secure-3d-render-api/commit/1ccf74e8537e6417ab59f58f1f69495bbf7e8e07)，Frontend [e472992](https://github.com/CurrentTi1024/secure-3d-render-frontend/commit/e472992b6cae0eb1cb2e6e8c5bca8d34c9bffc82)。三仓一起检出后按 [验证记录](verification.md) 复测。main/dev 尚未合入正式代码。原型 8cf4da5 只作交互参考。
@@ -67,6 +74,7 @@ Q1–Q3 仍以 requirements.md 为准。以下是上次交接原文，出现状�
 
 | 任务与子项 | 仓库 | 负责人或会话 | 分支 / PR | 更新日期 | 阻塞与下一步 |
 |---|---|---|---|---|---|
+| T02–T04、T06 真实 URDF 兼容与联调 | 三仓 | Codex | feat/workshop-scene | 2026-12-17 | 8 包与混合组装回归已通过，等待厂内样例 |
 | 首轮本机开发已交接 | 三仓 | Codex | feat/workshop-scene | 2026-12-17 | 见顶部任务表，下一会话按子项登记 |
 
 完成时将结果和提交号移入上方对应项，测试证据追加到 verification.md。保留其他会话的进行中记录。

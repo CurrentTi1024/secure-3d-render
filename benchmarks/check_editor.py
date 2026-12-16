@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 API = ROOT.with_name("secure-3d-render-api")
 
 
-def start(stack, env, directory, endpoint, check):
+def start(stack, env, directory, endpoint, check, expected_assets=0):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -46,13 +46,11 @@ def start(stack, env, directory, endpoint, check):
             try:
                 response = client.get(url + check)
                 response.raise_for_status()
-                expected = (
-                    {"backend": "llvmpipe"}
-                    if check == "/health"
-                    else {"demo": True, "assets": []}
-                )
+                expected = {"backend": "llvmpipe"} if check == "/health" else {"demo": True}
                 if not expected.items() <= response.json().items():
                     raise RuntimeError(f"Unexpected {endpoint} environment")
+                if check == "/api/state" and len(response.json()["assets"]) != expected_assets:
+                    raise RuntimeError("Unexpected fixture count")
                 return port
             except (httpx.ConnectError, httpx.ConnectTimeout):
                 time.sleep(0.1)

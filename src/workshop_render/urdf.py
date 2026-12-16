@@ -1,9 +1,12 @@
 """URDF visual geometry and manual joint transforms, entirely in memory."""
 
+import hashlib
 import io
 import posixpath
 import stat
+from collections import OrderedDict
 from pathlib import PurePosixPath
+from threading import Lock
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import numpy as np
@@ -11,9 +14,9 @@ import trimesh as tm
 from defusedxml.ElementTree import fromstring
 
 from .glb import MAX_BYTES, binary, require
+from .surfaces import FACE_LIMIT, ImportIssue, dae_surface, obj_surface
 
 XML_LIMIT = 2 * 1024**2
-FACE_LIMIT = 1_000_000
 
 
 def bundle(data):
@@ -41,7 +44,8 @@ def bundle(data):
                 require(info.file_size <= XML_LIMIT)
             files[name] = archive.read(info)
     urdfs = [name for name in files if name.lower().endswith(".urdf")]
-    require(len(urdfs) == 1)
+    if len(urdfs) != 1:
+        raise ImportIssue("ZIP 中需要一个已展开的 .urdf 文件，请先展开 Xacro")
     return files[urdfs[0]], urdfs[0], files
 
 
@@ -51,13 +55,16 @@ def resolve(uri, origin, files):
         require("/" in rel and ".." not in rel.split("/") and not rel.startswith("/"))
         names = [k for k in files if k == rel or k.endswith("/" + rel)]
         # A zip of just the package contents may omit the package folder.
-        if not names and rel.split("/", 1)[1] in files:
-            names = [rel.split("/", 1)[1]]
-        require(len(names) == 1)
+        if not names:
+            tail = rel.split("/", 1)[1]
+            names = [k for k in files if k == tail or k.endswith("/" + tail)]
+        if len(names) != 1:
+            raise ImportIssue("ZIP 中缺少网格或存在重名路径：" + rel[:160])
         return names[0]
     require(uri and not uri.startswith("/") and ":" not in uri and "\\" not in uri)
     name = posixpath.normpath(posixpath.join(posixpath.dirname(origin), uri))
-    require(not name.startswith("../") and name in files)
+    if name.startswith("../") or name not in files:
+        raise ImportIssue("缺少网格文件，请将 URDF 与依赖按原目录打包：" + uri[:160])
     return name
 
 
@@ -89,43 +96,72 @@ def controls(root, values):
         limit = joint.find("limit")
         lo, hi = -np.pi, np.pi
         if kind != "continuous":
-            require(limit is not None)
+            if limit is None or not {"lower", "upper"} <= limit.attrib.keys():
+                raise ImportIssue("关节缺少 lower/upper 限位：" + name[:100])
             lo, hi = numbers(limit.attrib["lower"] + " " + limit.attrib["upper"], 2)
-            require(lo <= hi)
+            if lo > hi:
+                raise ImportIssue("关节限位下界大于上界：" + name[:100])
         axis = numbers(
             joint.find("axis").get("xyz") if joint.find("axis") is not None else "1 0 0"
         )
         require(np.linalg.norm(axis) > 1e-10)
         definitions[name] = (kind, lo, hi, axis / np.linalg.norm(axis), joint.find("mimic"))
     require(set(values) <= definitions.keys())
-    resolved, sliders = {}, []
+    # For every follower q = a * driver + b, intersect its limits with the driver range.
+    relations = {}
+    bounds = {
+        name: [lo, hi] for name, (_, lo, hi, _, mimic) in definitions.items() if mimic is None
+    }
 
-    def resolve_joint(name, ancestors):
-        require(name in definitions and name not in ancestors)
-        if name in resolved:
-            return resolved[name]
-        kind, lo, hi, _axis, mimic = definitions[name]
+    def relation(name, seen):
+        require(name in definitions and name not in seen)
+        if name in relations:
+            return relations[name]
+        kind, lo, hi, _, mimic = definitions[name]
         if mimic is None:
-            default = float(np.clip(0, lo, hi))
-            value = values.get(name, default)
+            result = (name, 1.0, 0.0)
+        else:
+            require(name not in values)
+            parent = mimic.attrib["joint"]
+            driver, m, b = relation(parent, seen | {name})
+            require((kind == "prismatic") == (definitions[parent][0] == "prismatic"))
+            factor = float(mimic.get("multiplier", "1"))
+            m, b = factor * m, factor * b + float(mimic.get("offset", "0"))
+            require(np.isfinite([m, b]).all())
+            if kind != "continuous":
+                if m:
+                    left, right = sorted(((lo - b) / m, (hi - b) / m))
+                    interval = bounds[driver]
+                    interval[0] = max(interval[0], left)
+                    interval[1] = min(interval[1], right)
+                else:
+                    require(lo <= b <= hi)
+            result = (driver, m, b)
+        relations[name] = result
+        return result
+
+    for name in definitions:
+        relation(name, set())
+    sliders = []
+    resolved = {}
+    for name, (lo, hi) in bounds.items():
+        if lo > hi:
+            raise ImportIssue("联动关节限位没有交集：" + name[:100])
+        default = float(np.clip(0, lo, hi))
+        value = values.get(name, default)
+        kind = definitions[name][0]
+        if not np.isfinite(value) or not lo <= value <= hi:
+            raise ImportIssue("关节超出可调范围：" + name[:100])
+        resolved[name] = value
+        if lo < hi:
             sliders.append(
                 {"name": name, "type": kind, "lower": lo, "upper": hi, "default": default}
             )
-        else:
-            require(name not in values)
-            driver = mimic.attrib["joint"]
-            value = resolve_joint(driver, ancestors | {name})
-            require((kind == "prismatic") == (definitions[driver][0] == "prismatic"))
-            value = value * float(mimic.get("multiplier", "1")) + float(
-                mimic.get("offset", "0")
-            )
-        require(np.isfinite(value) and (kind == "continuous" or lo <= value <= hi))
-        resolved[name] = value
-        return value
-
     motions = {}
     for name, (kind, _, _, axis, _) in definitions.items():
-        value = resolve_joint(name, set())
+        driver, m, b = relations[name]
+        value = resolved[driver] * m + b
+        require(np.isfinite(value))
         motions[name] = (
             tm.transformations.translation_matrix(axis * value)
             if kind == "prismatic"
@@ -145,7 +181,8 @@ def poses(root, values=None, scale=None):
     parents = set()
     joints = set()
     for joint in root.findall("joint"):
-        require(joint.get("type") in {"fixed", "revolute", "continuous", "prismatic"})
+        if joint.get("type") not in {"fixed", "revolute", "continuous", "prismatic"}:
+            raise ImportIssue("关节类型不支持，请检查 " + str(joint.get("name"))[:100])
         name = joint.get("name")
         require(name and name not in joints)
         joints.add(name)
@@ -179,36 +216,49 @@ def poses(root, values=None, scale=None):
     return world, rest, sliders
 
 
+# Cache untransformed geometry only. Each request still supplies its own verified
+# source, and each visual is copied before applying colors or scale.
+MESH_BUDGET = 64 * 1024**2
+_meshes = OrderedDict()
+_mesh_lock = Lock()
+
+
 def mesh_file(name, data):
+    key = (PurePosixPath(name).suffix.lower(), hashlib.sha256(data).digest())
+    with _mesh_lock:
+        if key in _meshes:
+            _meshes.move_to_end(key)
+            return _meshes[key][0]
+    mesh = decode_mesh(name, data)
+    if mesh is None:
+        return None
+    size = mesh.vertices.nbytes + mesh.faces.nbytes
+    if size <= MESH_BUDGET:
+        with _mesh_lock:
+            _meshes[key] = (mesh, size)
+            while len(_meshes) > 128 or sum(n for _, n in _meshes.values()) > MESH_BUDGET:
+                _meshes.popitem(last=False)
+    return mesh
+
+
+def decode_mesh(name, data):
     ext = PurePosixPath(name).suffix.lower()
-    require(ext in (".stl", ".obj"))
     if ext == ".obj":
-        # Geometry only. Do not run a resolver or access material libraries.
-        vertices = []
-        faces = []
-        for line in io.BytesIO(data):
-            row = line.split(b"#", 1)[0].split()
-            if not row:
-                continue
-            if row[0] == b"v":
-                require(len(row) == 4 and len(vertices) < 500_000)
-                vertices.append([float(x) for x in row[1:]])
-            elif row[0] == b"f":
-                require(4 <= len(row) <= 5 and len(faces) < FACE_LIMIT)
-                indices = [int(x.split(b"/", 1)[0]) for x in row[1:]]
-                require(all(0 < i <= len(vertices) for i in indices))
-                faces.extend(
-                    [
-                        [indices[0] - 1, indices[j] - 1, indices[j + 1] - 1]
-                        for j in range(1, len(indices) - 1)
-                    ]
-                )
-            else:
-                require(row[0] in {b"g", b"o", b"s", b"vn", b"vt"})
-        require(vertices and faces)
-        obj = tm.Trimesh(vertices, faces, process=False)
-    else:
+        obj = obj_surface(data)
+    elif ext == ".dae":
+        obj = dae_surface(data)
+    elif ext == ".stl":
         obj = tm.load_mesh(io.BytesIO(data), file_type="stl", process=False, allow_remote=False)
+    elif ext == ".ply":
+        # Only parse PLY vertex and face data. Never resolve texture references.
+        result = tm.exchange.ply.load_ply(io.BytesIO(data), resolver=None, fix_texture=False)
+        if "faces" not in result:
+            return None
+        obj = tm.Trimesh(vertices=result["vertices"], faces=result["faces"], process=False)
+    else:
+        raise ImportIssue("网格格式不支持，请使用 STL、OBJ、静态 DAE 或 PLY")
+    if obj is None:
+        return None
     require(0 < len(obj.faces) <= FACE_LIMIT and np.isfinite(obj.vertices).all())
     return obj
 
@@ -231,10 +281,12 @@ def primitive(node):
 def articulate(data, values=None, scale=None):
     xml, origin, files = bundle(data)
     root = fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True)
-    require(root.tag == "robot" and not any("}" in node.tag for node in root.iter()))
+    if root.tag != "robot" or any("xacro" in node.tag for node in root.iter()):
+        raise ImportIssue("请提供展开后的 URDF robot 描述")
+
     world, rest, sliders = poses(root, values, scale)
     palette = {m.get("name"): m for m in root.findall("material")}
-    require(all(m.find("texture") is None for m in root.iter("material")))
+
     scene = tm.Scene()
     cache = {}
     faces = vertices = 0
@@ -250,6 +302,8 @@ def articulate(data, values=None, scale=None):
                 if path not in cache:
                     cache[path] = mesh_file(path, files[path])
                 mesh = cache[path]
+                if mesh is None:
+                    continue
             else:
                 mesh = primitive(shape)
             faces += len(mesh.faces)
@@ -261,10 +315,9 @@ def articulate(data, values=None, scale=None):
                 require((mesh_scale > 0).all())
                 mesh.apply_scale(mesh_scale)
             material = visual.find("material")
-            if material is not None:
-                if material.find("color") is None:
-                    material = palette.get(material.get("name"))
-                require(material is not None and material.find("color") is not None)
+            if material is not None and material.find("color") is None:
+                material = palette.get(material.get("name"))
+            if material is not None and material.find("color") is not None:
                 rgba = numbers(material.find("color").attrib["rgba"], 4)
                 require((rgba >= 0).all() and (rgba <= 1).all())
                 mesh.visual.vertex_colors = np.rint(rgba * 255).astype(np.uint8)
@@ -273,6 +326,8 @@ def articulate(data, values=None, scale=None):
                 axes = rest[name][:3, :3]
                 local[:3, :] = (axes.T @ np.diag(scale) @ axes) @ local[:3, :]
             scene.add_geometry(mesh, node_name=f"{name}_{i}", transform=world[name] @ local)
+    if not faces:
+        raise ImportIssue("未找到可渲染的表面，纯线或点无法进行表面拾取")
     require(
         faces
         and np.isfinite(scene.bounds).all()

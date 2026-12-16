@@ -1,0 +1,199 @@
+"""In-memory surface import. Material and image URIs never trigger file or network IO."""
+
+import io
+
+import numpy as np
+import trimesh as tm
+import vtk
+from defusedxml.ElementTree import fromstring
+
+from .glb import require
+
+FACE_LIMIT = 1_000_000
+
+
+class ImportIssue(ValueError):
+    """A diagnostic safe for the user who supplied this model."""
+
+
+def triangulate(vertices, indices):
+    if len(indices) > 3 and indices[0] == indices[-1]:
+        indices = indices[:-1]
+    require(3 <= len(indices) <= 4096 and min(indices) >= 0 and max(indices) < len(vertices))
+    if len(indices) == 3:
+        return [indices]
+    polygon = vtk.vtkPolygon()
+    polygon.GetPoints().SetDataTypeToDouble()
+    for i, key in enumerate(indices):
+        polygon.GetPoints().InsertNextPoint(vertices[key])
+        polygon.GetPointIds().InsertNextId(i)
+    ids = vtk.vtkIdList()
+    if not polygon.TriangulateLocalIds(0, ids) or ids.GetNumberOfIds() != 3 * (
+        len(indices) - 2
+    ):
+        raise ImportIssue("多边形无法三角化，请检查自交或重复顶点")
+    return [
+        [indices[ids.GetId(i + j)] for j in range(3)] for i in range(0, ids.GetNumberOfIds(), 3)
+    ]
+
+
+def obj_surface(data):
+    vertices, faces = [], []
+    for line in io.BytesIO(data.removeprefix(b"\xef\xbb\xbf")):
+        row = line.partition(b"#")[0].split()
+        if not row:
+            continue
+        if row[0] == b"v":
+            require(len(row) in (4, 5, 7, 8) and len(vertices) < 500_000)
+            vertices.append([float(x) for x in row[1:4]])
+        elif row[0] == b"f":
+            keys = [int(field.partition(b"/")[0]) for field in row[1:]]
+            require(0 not in keys)
+            indices = [k - 1 if k > 0 else len(vertices) + k for k in keys]
+            faces.extend(triangulate(vertices, indices))
+            require(len(faces) <= FACE_LIMIT)
+        elif row[0] not in {
+            b"g",
+            b"o",
+            b"s",
+            b"vn",
+            b"vt",
+            b"vp",
+            b"l",
+            b"p",
+            b"mtllib",
+            b"usemtl",
+            b"mg",
+        }:
+            raise ImportIssue("OBJ 含不支持的几何指令，请导出多边形网格")
+    if not faces:
+        return None
+    obj = tm.Trimesh(vertices, faces, process=False)
+    obj.remove_unreferenced_vertices()
+    return obj
+
+
+def array(text, dtype=float):
+    # Parse whitespace-separated arrays strictly; reject partial records.
+    return np.fromstring(text or "", dtype=dtype, sep=" ")
+
+
+def dae_geometry(mesh):
+    sources = {x.attrib["id"]: x for x in mesh.findall("source")}
+    positions = {}
+    for item in mesh.findall("vertices"):
+        source = item.find("input[@semantic='POSITION']").attrib["source"]
+        require(source.startswith("#"))
+        node = sources[source[1:]]
+        accessor = node.find("technique_common/accessor")
+        stride = int(accessor.get("stride", "1"))
+        offset = int(accessor.get("offset", "0"))
+        count = int(accessor.attrib["count"])
+        require(3 <= stride <= 16 and 0 < count <= 500_000 and offset >= 0)
+        values = array(node.findtext("float_array"))
+        positions["#" + item.attrib["id"]] = values[offset : offset + count * stride].reshape(
+            count, stride
+        )[:, :3]
+    parts = []
+    total = 0
+    for primitive in mesh:
+        if primitive.tag in ("source", "vertices", "lines", "linestrips", "extra"):
+            continue
+        if (
+            primitive.tag not in ("triangles", "polylist", "polygons")
+            or primitive.find("ph") is not None
+        ):
+            raise ImportIssue("DAE 仅支持静态三角面和无孔多边形")
+        inputs = primitive.findall("input")
+        width = 1 + max(int(x.get("offset", "0")) for x in inputs)
+        vertex = primitive.find("input[@semantic='VERTEX']")
+        index = int(vertex.get("offset", "0"))
+        require(0 <= index < width <= 32)
+        coords = positions[vertex.attrib["source"]]
+        groups = [
+            array(p.text, np.int64).reshape(-1, width)[:, index] for p in primitive.findall("p")
+        ]
+        if not groups:
+            require(int(primitive.get("count", "0")) == 0)
+            continue
+        if primitive.tag == "triangles":
+            faces = np.concatenate(groups).reshape(-1, 3)
+        else:
+            if primitive.tag == "polylist":
+                sizes = array(primitive.findtext("vcount"), np.int64)
+                require(len(sizes) <= FACE_LIMIT and np.all((sizes >= 3) & (sizes <= 4096)))
+                require(len(groups) == 1 and sizes.sum() == len(groups[0]))
+                groups = np.split(groups[0], np.cumsum(sizes)[:-1])
+            faces = np.asarray(
+                [face for g in groups for face in triangulate(coords, g.tolist())]
+            )
+        total += len(faces)
+        require(
+            total <= FACE_LIMIT
+            and faces.size
+            and faces.min() >= 0
+            and faces.max() < len(coords)
+        )
+        keys, remap = np.unique(faces.ravel(), return_inverse=True)
+        parts.append(tm.Trimesh(coords[keys], remap.reshape(-1, 3), process=False))
+    return tm.util.concatenate(parts) if parts else None
+
+
+def dae_surface(data):
+    root = fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
+    for element in root.iter():
+        element.tag = element.tag.rsplit("}", 1)[-1]
+    require(root.tag == "COLLADA")
+    unit = root.find("asset/unit")
+    metre = float(unit.get("meter", "1")) if unit is not None else 1
+    require(np.isfinite(metre) and 0 < metre <= 1e6)
+    axis = root.findtext("asset/up_axis", "Y_UP").strip()
+    base = np.diag([metre, metre, metre, 1.0])
+    if axis == "Y_UP":
+        base = base @ tm.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])
+    elif axis == "X_UP":
+        base = base @ tm.transformations.rotation_matrix(-np.pi / 2, [0, 1, 0])
+    else:
+        require(axis == "Z_UP")
+    meshes = {
+        "#" + g.attrib["id"]: g.find("mesh")
+        for g in root.findall("library_geometries/geometry")
+    }
+    scenes = {
+        "#" + s.attrib["id"]: s for s in root.findall("library_visual_scenes/visual_scene")
+    }
+    active = root.find("scene/instance_visual_scene")
+    if active is None or active.get("url") not in scenes:
+        raise ImportIssue("DAE 缺少可用的本地静态场景")
+    parts = []
+    cache = {}
+    total = 0
+    stack = [(scenes[active.get("url")], base)]
+    while stack:
+        node, parent = stack.pop()
+        mat = parent.copy()
+        for x in node:
+            if x.tag == "matrix":
+                mat = mat @ array(x.text).reshape(4, 4)
+            elif x.tag == "translate":
+                mat = mat @ tm.transformations.translation_matrix(array(x.text).reshape(3))
+            elif x.tag == "rotate":
+                v = array(x.text).reshape(4)
+                mat = mat @ tm.transformations.rotation_matrix(np.radians(v[3]), v[:3])
+            elif x.tag == "scale":
+                mat = mat @ np.diag([*array(x.text).reshape(3), 1])
+            elif x.tag in ("instance_controller", "instance_node", "skew", "lookat"):
+                raise ImportIssue("DAE 存在骨骼或未展开的变换，请导出静态网格")
+        require(np.isfinite(mat).all() and np.allclose(mat[3], [0, 0, 0, 1]))
+        stack.extend((child, mat) for child in node.findall("node"))
+        for item in node.findall("instance_geometry"):
+            key = item.attrib["url"]
+            require(key in meshes and meshes[key] is not None)
+            if key not in cache:
+                cache[key] = dae_geometry(meshes[key])
+            model = cache[key]
+            if model is not None:
+                total += len(model.faces)
+                require(total <= FACE_LIMIT and len(parts) < 512)
+                parts.append(model.copy().apply_transform(mat))
+    return tm.util.concatenate(parts) if parts else None

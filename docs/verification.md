@@ -149,3 +149,44 @@ python -m benchmarks.check_editor
 ```
 
 最后一条启动隔离 Worker、API、宿主与 Vite，并执行 9 个 API 用例及两条 Chrome 流程。测试计数不重复相加。真实模型、双模式同场景对照、企业集成、稳定性与负载测试仍见 progress.md。此前容量数据只代表历史版本。
+
+## 2026-12-17 · 真实 URDF 回归 R02–R07、R10、R12
+
+分支 feat/workshop-scene。Render 基线 1fc06fa 上的兼容改动，API 552be17、前端 bb749be。Windows 本机、Chrome 禁 WebGL、VTK 9.7.2 CPU llvmpipe，真实 Worker、本地 SQLite 和私有对象目录。三组上游 148 个文件已按 Git blob 校验。供应商文件只保留在本机 .local/real，仓库提交来源清单及测试代码。
+
+- [ROBOTIS](https://github.com/ROBOTIS-GIT/open_manipulator/tree/1938884c7697fb3e9e5aefaea307f5b570dd6fa0) 提供 OpenMANIPULATOR-X、OMX-F、OMY-3M。
+- [Unitree](https://github.com/unitreerobotics/unitree_ros/tree/42af0795621533717003885bdcbe1c88266a1ce4) 提供 Go2。
+- [Bullet](https://github.com/bulletphysics/bullet3/tree/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb) 提供 KUKA iiwa、LWR、Panda、xArm6 带夹爪的仿真样例。后三个品牌的原厂版本可能不同。
+
+修复前 4/8 通过导入和 GLB 回读。Go2 缺 DAE 支持，iiwa 与 Panda 在 OBJ 指令校验处失败，LWR 缺少引用的命名材质。修复后同一批原始模型 8/8 通过。公司内部报错文件尚未提供。
+
+| 样例 | visual 格式 | 独立关节 | 上传至小图 | 添加入场首帧 | 七视角中位数 | 单次调姿 |
+|---|---|---:|---:|---:|---:|---:|
+| OpenMANIPULATOR-X | STL | 5 | 1366 | 303 | 238 | 261 |
+| KUKA iiwa | OBJ | 7 | 334 | 128 | 118 | 109 |
+| KUKA LWR | STL | 7 | 300 | 109 | 101 | 86 |
+| OMX-F | STL | 6 | 1366 | 298 | 266 | 264 |
+| Franka Panda | OBJ | 8 | 1364 | 297 | 299 | 272 |
+| xArm6 + 夹爪 | STL | 7 | 1365 | 295 | 264 | 273 |
+| Go2 | DAE | 12 | 1955 | 745 | 735 | 846 |
+| OMY-3M | STL | 6 | 4032 | 755 | 738 | 748 |
+
+时间单位 ms。上传含列表刷新与小图解码，帧耗时从浏览器发起操作至图像解码完成，含本机网络与自动化开销。每个模型单轮、每视角一次，不能当作 P95 或并发容量。先前未缓存网格时 Panda、Go2、OMY-3M 单次调姿分别为 619、1061、1008 ms，两轮只作观察。
+
+每个包走浏览器上传、缩略图、详情、添加、七个不同视图、选中状态右拖、左拖旋转、首个关节拖动、滚轮缩放、Esc 后右拖平移、可见像素拾取实例与 link、两点量测。检查移动前后相机中心与 span 不变、画面像素有变化、量测距离为正。58 个独立关节均通过原 XML 上下界对照、上下界到达、各越界 1e-5 拒绝。逐个关节限位在服务端验证，浏览器每个模型抽测一个滑杆。真实件量测尚无计量基准。
+
+组合用例通过。合成机台 + Robot Library 中锁尺寸的 OMY-3M + 从 xArm6 公开描述提取的夹爪。通过本机 HTTP 测试替身响应 Text to CAD 请求，进入任务中心、预览、确认保存、挂到 link6、夹爪开合、J2 调姿、保存与重开，清单及挂载一致。测试覆盖生成服务接口，企业模型生成质量未测。
+
+回归共 33 项 Render、9 项 API、4 项前端手势，Chrome 单体与组合、React 17 宿主隔离、TypeScript、Vite 生产构建均通过。API 保留 Starlette TestClient 的 httpx 弃用警告。
+
+三个同级仓库检出对应开发分支，准备上文所述 CPU 环境后，从 Render 根目录运行。首次获取公开样例需要访问 raw.githubusercontent.com，已有完整本机包可跳过首行。
+
+```powershell
+python -m benchmarks.vendor_fixtures .local/real --download
+python -m benchmarks.vendor_fixtures .local/real
+python -m benchmarks.vendor_models .local/real
+python -m pytest -q --tb=short
+python -m benchmarks.check_editor
+```
+
+首次按 Git 树与 curl 获取，随后用 vendor_fixtures 在独立空目录联网重新获取，8 个 ZIP 的 148 个文件全部通过校验。
