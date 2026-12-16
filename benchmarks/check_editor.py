@@ -88,6 +88,7 @@ def main():
                 "--basetemp",
                 str(Path(temp) / "tests"),
                 "test_integration.py",
+                "test_agent.py",
             ],
             env=env,
             cwd=API,
@@ -95,6 +96,9 @@ def main():
         )
         env.pop("WORKER_TOKEN")
         subprocess.run(["node", "benchmarks/host_compat.mjs"], env=env, cwd=ROOT, check=True)
+        frontend = ROOT.with_name("secure-3d-render-frontend")
+        env["WORKSHOP_API_PORT"] = env["DEMO_API_PORT"]
+        subprocess.run(["node", "studio.test.mjs"], env=env, cwd=frontend, check=True)
 
 
 if __name__ == "__main__":

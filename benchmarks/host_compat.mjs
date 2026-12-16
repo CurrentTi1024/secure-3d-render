@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { writeFileSync } from "node:fs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const frontend = path.resolve(root, "../secure-3d-render-frontend");
-const local = path.join(root, ".local");
+const local = process.env.WORKSHOP_HOST_DEPS || path.join(root, ".local");
 const require = createRequire(path.join(frontend, "package.json"));
 const { build } = require("esbuild");
 const { chromium } = require("playwright-core");
@@ -170,57 +170,35 @@ try {
   });
   await page.goto("http://127.0.0.1:" + server.address().port);
   const frame = page.frameLocator("iframe");
-  const idle = () => frame.locator("main[aria-busy=false]").waitFor();
-  await idle();
+  await frame.locator(".workshop").waitFor();
   assert.equal(
     await frame.locator("body").getAttribute("data-react"),
     "18.3.1",
   );
   await page.getByText("17.0.2 / 0").click();
-  await frame.getByText("本机演示").waitFor();
-  await frame.getByText("载入示例工作站").click();
-  await idle();
-  await frame.getByRole("button", { name: "正视", exact: true }).click();
-  await idle();
-  await frame.locator(".node").nth(1).click();
-  await idle();
-  assert.equal(
-    await frame
-      .locator(".right .vector")
-      .last()
-      .locator("input:disabled")
-      .count(),
-    3,
-  );
-  const c = frame.locator("canvas"),
-    box = await c.boundingBox();
-  const pixel = await c.evaluate((c) => {
-    const a = c.getContext("2d").getImageData(0, 0, 1000, 700).data;
-    for (let y = 250; y < 600; y += 3)
-      for (let x = 575; x < 880; x += 3) {
-        const i = 4 * (y * 1000 + x);
-        if (a[i] > 145 && a[i + 1] < 180 && a[i + 2] < 100 && a[i + 3] === 255)
-          return [x, y];
-      }
-  });
-  assert(pixel);
-  const x = box.x + (pixel[0] * box.width) / 1000,
-    y = box.y + (pixel[1] * box.height) / 700;
-  const input = frame.locator(".vector input").first(),
-    before = await input.inputValue();
+  await frame.getByText("加载本机演示模型").click();
+  await frame.locator(".card img").first().waitFor();
+  await frame.getByText("新建组装", { exact: true }).first().click();
+  await frame.getByText("Robot A", { exact: true }).click();
+  await frame.getByRole("button", { name: "添加到组装" }).click();
+  await frame.getByText(/尺寸锁定/).waitFor();
+  const surface = frame.locator(".surface");
+  await surface.waitFor();
+  const box = await surface.boundingBox();
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  const input = frame.locator(".axes input").first();
+  const before = await input.inputValue();
   await page.mouse.move(x, y);
   await page.mouse.down({ button: "right" });
   const count = events.length;
   await page.mouse.move(x + 33, y - 15, { steps: 12 });
-  assert.match(await frame.locator("footer").innerText(), /移动预览/);
   assert.equal(events.length, count);
-  await page.mouse.up({ button: "right" });
-  await idle();
+  const rendered = () =>
+    page.waitForResponse((r) => r.url().endsWith("/drafts/frame"));
+  await Promise.all([rendered(), page.mouse.up({ button: "right" })]);
   assert.notEqual(await input.inputValue(), before);
-  await frame.locator('[title="撤销位姿或增删"]').click();
-  await idle();
-  await frame.locator(".node").nth(1).click();
-  await idle();
+  await Promise.all([rendered(), frame.locator('[title="撤销"]').click()]);
   assert.equal(await input.inputValue(), before);
   await page.getByText("17.0.2 / 1").click();
   await page.getByText("17.0.2 / 2").waitFor();

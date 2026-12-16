@@ -82,9 +82,9 @@ def inspect_glb(data):
             for prim in meta["meshes"][node["mesh"]]["primitives"]:
                 require(prim.get("mode", 4) == 4)
                 faces += (
-                    meta["accessors"][
-                        prim.get("indices", prim["attributes"]["POSITION"])
-                    ]["count"]
+                    meta["accessors"][prim.get("indices", prim["attributes"]["POSITION"])][
+                        "count"
+                    ]
                     // 3
                 )
     require(0 < faces <= 1_000_000, "Triangle budget exceeded")
@@ -92,14 +92,10 @@ def inspect_glb(data):
 
 def read(data):
     inspect_glb(data)
-    src = tm.load_scene(
-        io.BytesIO(data), file_type="glb", process=False, allow_remote=False
-    )
+    src = tm.load_scene(io.BytesIO(data), file_type="glb", process=False, allow_remote=False)
     require(0 < len(src.graph.nodes_geometry) <= 1000)
     require(
-        np.isfinite(src.bounds).all()
-        and (src.extents > 1e-7).all()
-        and max(src.extents) < 1000
+        np.isfinite(src.bounds).all() and (src.extents > 1e-7).all() and max(src.extents) < 1000
     )
     base = src.bounds.mean(axis=0)
     base[1] = src.bounds[0, 1]
@@ -112,13 +108,14 @@ def posed(parts):
     for node, scene in parts:
         rot = tm.transformations.euler_matrix(*np.radians(node["rotation"]))
         rot[:3, 3] = np.array(node["position"]) / 1000
+        rot = node.get("world", rot)
         root = node["id"]
-        result.graph.update(
-            frame_to=root, frame_from=result.graph.base_frame, matrix=rot
-        )
+        result.graph.update(frame_to=root, frame_from=result.graph.base_frame, matrix=rot)
         for i, g in enumerate(scene.graph.nodes_geometry):
             mat, key = scene.graph[g]
             name = f"{root}_{i}"
+            if node.get("rig"):
+                result.metadata.setdefault("links", {})[name] = g.rsplit("_", 1)[0]
             result.add_geometry(
                 scene.geometry[key].copy(),
                 node_name=name,

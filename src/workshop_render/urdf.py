@@ -1,4 +1,4 @@
-"""Static URDF visual geometry at zero joint displacement, entirely in memory."""
+"""URDF visual geometry and manual joint transforms, entirely in memory."""
 
 import io
 import posixpath
@@ -78,18 +78,76 @@ def transform(node):
     return m
 
 
-def poses(root):
+def controls(root, values):
+    definitions = {}
+    for joint in root.findall("joint"):
+        kind = joint.get("type")
+        if kind == "fixed":
+            require(joint.find("mimic") is None)
+            continue
+        name = joint.attrib["name"]
+        limit = joint.find("limit")
+        lo, hi = -np.pi, np.pi
+        if kind != "continuous":
+            require(limit is not None)
+            lo, hi = numbers(limit.attrib["lower"] + " " + limit.attrib["upper"], 2)
+            require(lo <= hi)
+        axis = numbers(
+            joint.find("axis").get("xyz") if joint.find("axis") is not None else "1 0 0"
+        )
+        require(np.linalg.norm(axis) > 1e-10)
+        definitions[name] = (kind, lo, hi, axis / np.linalg.norm(axis), joint.find("mimic"))
+    require(set(values) <= definitions.keys())
+    resolved, sliders = {}, []
+
+    def resolve_joint(name, ancestors):
+        require(name in definitions and name not in ancestors)
+        if name in resolved:
+            return resolved[name]
+        kind, lo, hi, _axis, mimic = definitions[name]
+        if mimic is None:
+            default = float(np.clip(0, lo, hi))
+            value = values.get(name, default)
+            sliders.append(
+                {"name": name, "type": kind, "lower": lo, "upper": hi, "default": default}
+            )
+        else:
+            require(name not in values)
+            driver = mimic.attrib["joint"]
+            value = resolve_joint(driver, ancestors | {name})
+            require((kind == "prismatic") == (definitions[driver][0] == "prismatic"))
+            value = value * float(mimic.get("multiplier", "1")) + float(
+                mimic.get("offset", "0")
+            )
+        require(np.isfinite(value) and (kind == "continuous" or lo <= value <= hi))
+        resolved[name] = value
+        return value
+
+    motions = {}
+    for name, (kind, _, _, axis, _) in definitions.items():
+        value = resolve_joint(name, set())
+        motions[name] = (
+            tm.transformations.translation_matrix(axis * value)
+            if kind == "prismatic"
+            else tm.transformations.rotation_matrix(value, axis)
+        )
+    return motions, sliders
+
+
+def poses(root, values=None, scale=None):
     links = root.findall("link")
     require(0 < len(links) <= 256)
     names = {link.get("name") for link in links}
     require(len(names) == len(links) and all(names))
+    require(len(root.findall("joint")) == len(links) - 1)
+    motions, sliders = controls(root, values or {})
     children = {name: [] for name in names}
     parents = set()
     joints = set()
     for joint in root.findall("joint"):
         require(joint.get("type") in {"fixed", "revolute", "continuous", "prismatic"})
         name = joint.get("name")
-        require(name and name not in joints and joint.find("mimic") is None)
+        require(name and name not in joints)
         joints.add(name)
         parent = joint.find("parent")
         child = joint.find("child")
@@ -97,19 +155,28 @@ def poses(root):
         a, b = parent.get("link"), child.get("link")
         require(a in names and b in names and b not in parents)
         parents.add(b)
-        children[a].append((b, transform(joint)))
+        children[a].append((b, transform(joint), motions.get(name, np.eye(4))))
     base = names - parents
     require(len(base) == 1)
     # ROS Z-up -> glTF Y-up: (x,y,z) -> (x,z,-y), metres in both.
     stack = [(base.pop(), tm.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))]
     world = {}
+    rest = {}
+    stack = [(name, mat, mat) for name, mat in stack]
     while stack:
-        name, mat = stack.pop()
+        name, mat, neutral = stack.pop()
         require(name not in world)
         world[name] = mat
-        stack.extend((child, mat @ offset) for child, offset in children[name])
+        rest[name] = neutral
+        for child, offset, motion in children[name]:
+            joint_frame = neutral @ offset
+            if scale is not None:
+                for local, basis in ((offset, neutral), (motion, joint_frame)):
+                    axes = basis[:3, :3]
+                    local[:3, 3] = axes.T @ (scale * (axes @ local[:3, 3]))
+            stack.append((child, mat @ offset @ motion, joint_frame))
     require(len(world) == len(links))
-    return world
+    return world, rest, sliders
 
 
 def mesh_file(name, data):
@@ -161,11 +228,11 @@ def primitive(node):
     return tm.creation.cylinder(radius=radius, height=length, sections=48)
 
 
-def convert(data: bytes) -> bytes:
+def articulate(data, values=None, scale=None):
     xml, origin, files = bundle(data)
     root = fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     require(root.tag == "robot" and not any("}" in node.tag for node in root.iter()))
-    world = poses(root)
+    world, rest, sliders = poses(root, values, scale)
     palette = {m.get("name"): m for m in root.findall("material")}
     require(all(m.find("texture") is None for m in root.iter("material")))
     scene = tm.Scene()
@@ -190,9 +257,9 @@ def convert(data: bytes) -> bytes:
             require(faces <= FACE_LIMIT and vertices <= 1_500_000)
             if shape.tag == "mesh":
                 mesh = mesh.copy()
-                scale = numbers(shape.get("scale", "1 1 1"))
-                require((scale > 0).all())
-                mesh.apply_scale(scale)
+                mesh_scale = numbers(shape.get("scale", "1 1 1"))
+                require((mesh_scale > 0).all())
+                mesh.apply_scale(mesh_scale)
             material = visual.find("material")
             if material is not None:
                 if material.find("color") is None:
@@ -201,13 +268,19 @@ def convert(data: bytes) -> bytes:
                 rgba = numbers(material.find("color").attrib["rgba"], 4)
                 require((rgba >= 0).all() and (rgba <= 1).all())
                 mesh.visual.vertex_colors = np.rint(rgba * 255).astype(np.uint8)
-            scene.add_geometry(
-                mesh, node_name=f"{name}_{i}", transform=world[name] @ transform(visual)
-            )
+            local = transform(visual)
+            if scale is not None:
+                axes = rest[name][:3, :3]
+                local[:3, :] = (axes.T @ np.diag(scale) @ axes) @ local[:3, :]
+            scene.add_geometry(mesh, node_name=f"{name}_{i}", transform=world[name] @ local)
     require(
         faces
         and np.isfinite(scene.bounds).all()
         and (scene.extents > 1e-7).all()
         and max(scene.extents) < 1000
     )
-    return binary(scene)
+    return scene, world, sliders
+
+
+def convert(data: bytes) -> bytes:
+    return binary(articulate(data)[0])

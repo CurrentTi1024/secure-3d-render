@@ -11,7 +11,9 @@ import numpy as np
 from fastapi import FastAPI, HTTPException, Request, Response
 
 from . import renderer, urdf
+from .assembly import assemble
 from .glb import MAX_BYTES, binary, posed, read, require, resized
+from .proxy import optional_proxy
 from .samples import fixture
 
 TOKEN = os.environ["WORKER_TOKEN"]
@@ -86,7 +88,7 @@ async def run(action: str, request: Request):
     auth = request.headers.get("authorization", "")
     if not auth.isascii() or not secrets.compare_digest(auth, "Bearer " + TOKEN):
         raise HTTPException(403)
-    if action not in {"inspect", "resize", "frame", "export", "demo", "urdf"}:
+    if action not in {"inspect", "resize", "frame", "export", "demo", "urdf", "rig"}:
         raise HTTPException(404)
     length = request.headers.get("content-length", "")
     if not (
@@ -102,10 +104,13 @@ async def run(action: str, request: Request):
             require(name in ["chamber", "arm", "block"])
             return Response(fixture(name), media_type="model/gltf-binary")
         async with request.form(max_files=24, max_fields=2) as form:
-            if action == "urdf":
+            if action in ("urdf", "rig"):
                 require(len(form.getlist("file")) == 1)
                 upload = form["file"]
                 require(upload.size and upload.size <= MAX_BYTES)
+                if action == "rig":
+                    _, links, sliders = urdf.articulate(await upload.read())
+                    return {"links": list(links), "controls": sliders}
                 return Response(
                     urdf.convert(await upload.read()),
                     media_type="model/gltf-binary",
@@ -117,11 +122,15 @@ async def run(action: str, request: Request):
             for k, f in form.multi_items():
                 if k != "options":
                     require(k not in assets and 0 < f.size <= MAX_BYTES)
-                    assets[k] = read(await f.read())
+                    data = await f.read()
+                    assets[k] = data if k in opts.get("rigs", []) else read(data)
             require(assets)
             model = next(iter(assets.values()))
             if action == "inspect":
-                return {"dimensions": (model.extents * 1000).round(4).tolist()}
+                info = {"dimensions": (model.extents * 1000).round(4).tolist()}
+                if opts.get("interactionProxy") is True and len(assets) == 1:
+                    info.update(optional_proxy(model, form[next(iter(assets))].size))
+                return info
             if action == "resize":
                 return Response(
                     resized(model, opts["dimensions"]), media_type="model/gltf-binary"
@@ -135,7 +144,7 @@ async def run(action: str, request: Request):
                     require(
                         vec.shape == (3,) and vec.dtype.kind in "iuf" and np.isfinite(vec).all()
                     )
-            parts = [(n, assets[n["asset"]]) for n in nodes]
+            parts = assemble(nodes, assets)
             require(
                 sum(
                     sum(len(s.geometry[s.graph[g][1]].faces) for g in s.graph.nodes_geometry)
@@ -148,7 +157,14 @@ async def run(action: str, request: Request):
             if action == "export":
                 return Response(binary(scene), media_type="model/gltf-binary")
             require(action == "frame")
-            return renderer.render(scene, opts)
+            result = renderer.render(scene, opts)
+            for node, _ in parts:
+                if node.get("parentId") and node["id"] == result.get("selected"):
+                    for axis in ("right", "up"):
+                        result["local" + axis.title()] = (
+                            node["basis"].T @ result[axis]
+                        ).tolist()
+            return result
     except Exception as exc:
         if os.getenv("DEBUG_LOCAL") == "1":
             logging.getLogger("uvicorn.error").exception("Worker request failed")

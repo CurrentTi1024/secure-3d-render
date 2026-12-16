@@ -17,6 +17,7 @@ ANGLES = {
     "left": (-1, 0, 0),
     "back": (0, 0, -1),
     "top": (0, 1, 0),
+    "bottom": (0, -1, 0),
     "iso": (1, 0.7, 1.4),
 }
 window = None
@@ -61,17 +62,13 @@ def actor(mesh, mat):
             img = vtk.vtkImageData()
             img.SetDimensions(tex.width, tex.height, 1)
             img.GetPointData().SetScalars(
-                numpy_to_vtk(
-                    np.ascontiguousarray(pixels[::-1]).reshape(-1, 3), deep=True
-                )
+                numpy_to_vtk(np.ascontiguousarray(pixels[::-1]).reshape(-1, 3), deep=True)
             )
             texture = vtk.vtkTexture()
             texture.SetInputData(img)
             texture.InterpolateOn()
             obj.SetTexture(texture)
-            poly.GetPointData().SetTCoords(
-                numpy_to_vtk(np.ascontiguousarray(v.uv), deep=True)
-            )
+            poly.GetPointData().SetTCoords(numpy_to_vtk(np.ascontiguousarray(v.uv), deep=True))
         else:
             prop.SetColor(*(np.asarray(material.main_color[:3]) / 255))
     elif v.kind in ("vertex", "face"):
@@ -99,10 +96,12 @@ def render(scene, opts):
     window.AddRenderer(ren)
     try:
         owners = {}
+        links = {}
         for name in scene.graph.nodes_geometry:
             mat, key = scene.graph[name]
             obj = actor(scene.geometry[key], mat)
             owners[obj] = name.rsplit("_", 1)[0]
+            links[obj] = scene.metadata.get("links", {}).get(name)
             ren.AddActor(obj)
         view = opts["view"]
         if view == "orbit":
@@ -117,7 +116,7 @@ def render(scene, opts):
         else:
             direction = np.array(ANGLES[view], float)
         direction /= np.linalg.norm(direction)
-        up = [0, 0, -1] if view == "top" else [0, 1, 0]
+        up = [0, 0, -1] if view in ("top", "bottom") else [0, 1, 0]
         right = np.cross(up, direction)
         right /= np.linalg.norm(right)
         up = np.cross(direction, right)
@@ -125,9 +124,7 @@ def render(scene, opts):
             float(np.linalg.norm(scene.extents)) * 1.12, 0.01
         )
         center = (
-            np.array(opts["center"]) / 1000
-            if opts.get("span")
-            else scene.bounds.mean(axis=0)
+            np.array(opts["center"]) / 1000 if opts.get("span") else scene.bounds.mean(axis=0)
         )
         cam = ren.GetActiveCamera()
         cam.ParallelProjectionOn()
@@ -155,9 +152,7 @@ def render(scene, opts):
             selected = owners[picker.GetActor()]
             hits.append(np.array(picker.GetPickPosition()))
         if len(hits) == 2:
-            return {
-                "distance": round(float(np.linalg.norm(hits[1] - hits[0]) * 1000), 3)
-            }
+            return {"distance": round(float(np.linalg.norm(hits[1] - hits[0]) * 1000), 3)}
 
         def capture():
             window.Render()
@@ -167,9 +162,7 @@ def render(scene, opts):
             snap.SetInputBufferTypeToRGBA()
             snap.ShouldRerenderOff()
             snap.Update()
-            arr = vtk_to_numpy(snap.GetOutput().GetPointData().GetScalars()).reshape(
-                H, W, 4
-            )
+            arr = vtk_to_numpy(snap.GetOutput().GetPointData().GetScalars()).reshape(H, W, 4)
             buf = io.BytesIO()
             Image.fromarray(arr[::-1]).save(buf, "PNG", compress_level=2)
             return base64.b64encode(buf.getvalue()).decode()
@@ -177,7 +170,7 @@ def render(scene, opts):
         result = {
             "view": view,
             "azimuth": float(np.degrees(np.arctan2(direction[0], direction[2]))),
-            "elevation": min(89.99, float(np.degrees(np.arcsin(direction[1])))),
+            "elevation": float(np.clip(np.degrees(np.arcsin(direction[1])), -89.99, 89.99)),
             "image": capture(),
             "span": span * 1000,
             "center": (center * 1000).tolist(),
@@ -185,6 +178,8 @@ def render(scene, opts):
             "up": up.tolist(),
             "selected": selected,
         }
+        if hits and links[picker.GetActor()]:
+            result["linkId"] = links[picker.GetActor()]
         if selected and selected in owners.values():
             for obj, node in owners.items():
                 obj.SetVisibility(node != selected)
