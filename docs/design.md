@@ -176,3 +176,21 @@ sequenceDiagram
 - 原始 GLB、自包含 URDF 依赖、可编辑清单与派生 GLB 分开保存。业务 ID 固定，底层对象须先写候选版本并校验，再以数据库 revision 条件切换。冲突或失败回收未引用候选，旧引用仍可读。禁止在校验完成前覆盖唯一对象。历史扁平快照缺关节树时按静态件展示并说明限制。
 - 前端维护临时状态与撤销栈。渲染请求不写业务版本。关节仅松开请求，限制一个在途帧，待发仅保留最新已提交姿态。服务端守住来源与授权；模型平移使用图层预览，关节不做二维拉伸。离开未保存场景应提示。
 - 上线顺序为 Render 先兼容旧静态协议并增加关节与实例缩放能力，API 再支持清单版本与事务，Frontend 最后启用。可用契约样例并行开发。能力不匹配时禁用新写入并明确提示，不以静态快照覆盖动态档。生产 AI 和存储接入按阶段另行启用。
+
+## 7. 2026-12-17 开发分支实际接口
+
+`feat/workshop-scene` 延续第 6 节。浏览器只访问 /api。使用 X-Workshop: 1 和既有网关身份。正式合入顺序为 Render、API、Frontend。上线前三仓一起验证，禁止把旧服务当作可写新版组装的后端。
+
+| 路径 | 实际字段与行为 |
+|---|---|
+| GET /access、/catalog、/catalog/{id} | role；scope 为 single、assembly、library、all、published。query、exclude、page，固定 9 项。all 用于编辑器，仅返回名称和 ID。评委只访问 published 和已发布预览 |
+| GET /thumb/{id}?v=版本、/preview/{id}/iso | 当前版本小图最多 320×224，按需从缓存或完整图生成。首访缺图仍需 VTK，后续读取私有缓存 |
+| GET /tasks、POST /jobs/{id}/sync、GET /jobs/{id}/preview | page、status；pending 有 queued/running 阶段，ready 才可看临时图。旧 jobs 路径保留 |
+| POST /jobs/{id}/decide、/retry | action 为 save 或 discard，带 expectedRevision、requestId 和可选 name。候选 ID 不进入目录，确认后可见。失败重试生成新任务 |
+| GET /drafts/{id} | revision、asset、scene、sources。scene 含 schemaVersion=1 与 instances；实例 assetVersion 固定。缺少原始树的历史快照作为锁定静态件 |
+| POST /drafts/frame | revision、frameSeq、scene、selected、view、center、span、azimuth、elevation、points。单点返回 selected 和可用的 linkId，双点返回 distance（mm）。关节值 rad/m，UI 使用度和 mm。已安装实例按安装坐标系转换拖动轴 |
+| POST /drafts/save | kind 为 single、assembly、publish，附 id、name、expectedRevision、requestId、scene。首次组装或另存 id 为空，提交引用已保存组装及一致清单。返回 id、version、revision |
+
+当前 revision 沿用项目文档版本，任务变化也可能引发编辑 409，前端保留当前修改。业务 ID 与不可变的对象目录 ID 分离，更新先归档旧引用，再登记新对象。事务提交前失败清理候选，提交结果不确定时保留对象待核对。生产环境仍需对账、超时重试与清理作业。
+
+Render 的 /internal/rig 返回 link 名称与可调关节。/internal/frame 和 /internal/export 新增 rigs 文件键列表与实例 scale、joints、parentId、linkId，旧静态节点继续受支持。URDF 由私有源包构建，零位局部轴缩放分别作用于几何、关节原点和位移，安装矩阵只携带旋转与平移。手动关节每次松手排入最新一帧，旧 frameSeq 丢弃。

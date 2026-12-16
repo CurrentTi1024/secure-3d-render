@@ -123,3 +123,29 @@ Linux Docker 引擎未运行，K8s CPU、真实 SAM 高面数资产、并发及�
 
 - V11：9、10、18、19 项及空页，搜索与筛选，任务确认和废弃竞态，鉴权缓存，统计当页小图请求、字节数、命中率和 VTK 调用数。
 - V12：两次引用同一模型，只改一个实例。松开关节只提交一次帧请求，保存前持久化无变化。保存后重开与导出一致，验证 409、崩溃回退、旧版本、父子安装、多关节 URDF、锁定件、跨团队和只读发布。
+
+## 2026-12-17 · 三仓正式开发分支首轮
+
+Render feat/workshop-scene（85e99f2 + 7844d7d 及本轮实现），API 1ccf74e，前端 e472992，交互参考 8cf4da5。Windows 本机 Python 3.14、VTK 9.7.2、Mesa llvmpipe、Node 24、Chrome 禁用 WebGL。使用合成数据和一次性目录。
+
+| 范围 | 实测 | 证据与边界 |
+|---|---|---|
+| R02–R07 Render | 28 passed | tests/test_assembly.py 验证混合 GLB、URDF、独立实例、分支、mimic、越界、循环、150×80×60 mm、J2 旋转及挂接工具中心、导出回读。含 PR #1 回归 |
+| R01、R04、R08–R09、R11–R12 API | 9 passed | test_agent.py 模拟 HTTP 返回，真实本机 Worker；重复同步与确认、互斥废弃及清理。test_integration.py 测 0/9/10/18/19 和空页、版本冲突、候选回滚、父版本保存后画面一致、评委读写限制。Starlette TestClient 有 httpx 弃用提示 |
+| 前端 | TypeScript、Vite 生产构建通过，4 个手势用例通过 | React 18.3.1。studio.test.mjs 上传合成 URDF，J2 拖动 0 请求、释放 1 帧，七视角、右拖、保存前版本不变、重开关节值一致。仅 JSON/PNG |
+| R03、R09 官网最小宿主 | 通过 | host_compat.mjs 以 React 17.0.2 iframe 挂载 React 18，验证宿主仍能更新、库件尺寸锁、右拖、撤销与 no-store。未覆盖企业官网 |
+
+复测时将三个开发分支检出为同级仓库。按 README 准备 Render 与 API 依赖和 Windows Mesa，确保 CPU Worker 健康检查显示 llvmpipe。前端安装依赖，Render 的 .local/host17、.local/react18 依赖按本页上文准备，或设 WORKSHOP_HOST_DEPS 指向包含这两个目录的路径。
+
+```powershell
+# Frontend
+npm.cmd ci
+node node_modules/typescript/bin/tsc --noEmit
+node node_modules/vite/bin/vite.js build
+node --experimental-strip-types --test handles.test.mjs
+# Render，使用已安装依赖的 Python
+python -m pytest -q --tb=short
+python -m benchmarks.check_editor
+```
+
+最后一条启动隔离 Worker、API、宿主与 Vite，并执行 9 个 API 用例及两条 Chrome 流程。测试计数不重复相加。真实模型、双模式同场景对照、企业集成、稳定性与负载测试仍见 progress.md。此前容量数据只代表历史版本。
