@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 
 from . import renderer, urdf
 from .glb import MAX_BYTES, binary, posed, read, require, resized
+from .proxy import optional_proxy
 from .samples import fixture
 
 TOKEN = os.environ["WORKER_TOKEN"]
@@ -121,7 +122,10 @@ async def run(action: str, request: Request):
             require(assets)
             model = next(iter(assets.values()))
             if action == "inspect":
-                return {"dimensions": (model.extents * 1000).round(4).tolist()}
+                info = {"dimensions": (model.extents * 1000).round(4).tolist()}
+                if opts.get("interactionProxy") is True and len(assets) == 1:
+                    info.update(optional_proxy(model, form[next(iter(assets))].size))
+                return info
             if action == "resize":
                 return Response(
                     resized(model, opts["dimensions"]), media_type="model/gltf-binary"
@@ -156,3 +160,4 @@ async def run(action: str, request: Request):
             422,
             "No surface" if str(exc) == "No surface" else "Unsupported model or scene",
         ) from None
+
