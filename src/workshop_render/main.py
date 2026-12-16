@@ -68,6 +68,14 @@ async def lifespan(app):
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 
+@app.middleware("http")
+async def no_store(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @app.get("/health")
 async def health():
     return {"ready": True, "backend": app.state.backend}
@@ -75,11 +83,18 @@ async def health():
 
 @app.post("/internal/{action}")
 async def run(action: str, request: Request):
-    if not secrets.compare_digest(
-        request.headers.get("authorization", ""), "Bearer " + TOKEN
-    ):
+    auth = request.headers.get("authorization", "")
+    if not auth.isascii() or not secrets.compare_digest(auth, "Bearer " + TOKEN):
         raise HTTPException(403)
-    if not 0 < int(request.headers.get("content-length", "0")) <= 68 * 1024**2:
+    if action not in {"inspect", "resize", "frame", "export", "demo", "urdf"}:
+        raise HTTPException(404)
+    length = request.headers.get("content-length", "")
+    if not (
+        length.isascii()
+        and length.isdigit()
+        and len(length) <= 9
+        and 0 < int(length) <= 68 * 1024**2
+    ):
         raise HTTPException(413)
     try:
         if action == "demo":
@@ -96,11 +111,12 @@ async def run(action: str, request: Request):
                     media_type="model/gltf-binary",
                     headers={"Cache-Control": "no-store"},
                 )
+            require(len(form.getlist("options")) == 1)
             opts = json.loads(form["options"])
             assets = {}
             for k, f in form.multi_items():
                 if k != "options":
-                    require(f.size <= MAX_BYTES)
+                    require(k not in assets and 0 < f.size <= MAX_BYTES)
                     assets[k] = read(await f.read())
             require(assets)
             model = next(iter(assets.values()))
@@ -110,14 +126,19 @@ async def run(action: str, request: Request):
                 return Response(
                     resized(model, opts["dimensions"]), media_type="model/gltf-binary"
                 )
-            parts = [(n, assets[n["asset"]]) for n in opts["nodes"]]
-            require(
-                0 < len(parts) <= 24
-                and sum(
-                    sum(
-                        len(s.geometry[s.graph[g][1]].faces)
-                        for g in s.graph.nodes_geometry
+            nodes = opts["nodes"]
+            require(0 < len(nodes) <= 24 and len({n["id"] for n in nodes}) == len(nodes))
+            for n in nodes:
+                require(isinstance(n["id"], str) and 0 < len(n["id"]) <= 64)
+                for key in ("position", "rotation"):
+                    vec = np.asarray(n[key])
+                    require(
+                        vec.shape == (3,) and vec.dtype.kind in "iuf" and np.isfinite(vec).all()
                     )
+            parts = [(n, assets[n["asset"]]) for n in nodes]
+            require(
+                sum(
+                    sum(len(s.geometry[s.graph[g][1]].faces) for g in s.graph.nodes_geometry)
                     for _, s in parts
                 )
                 <= 1_500_000

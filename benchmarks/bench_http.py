@@ -23,6 +23,7 @@ def serve(cpu, port):
     from workshop_render.glb import read
     from workshop_render.samples import fixture
 
+    worker.configure_device()
     renderer.render(read(fixture("block")), {"view": "iso"})
     check("llvmpipe")
     uvicorn.run(worker.app, host="127.0.0.1", port=port, log_level="warning")
@@ -124,6 +125,13 @@ async def run(args):
                         await asyncio.sleep(0.2)
                 else:
                     raise TimeoutError(url)
+            if args.teams:
+                from .teams import exercise_teams
+
+                for seconds in args.cycles:
+                    await exercise_teams(client, urls, args.case, args.teams, seconds)
+                    print("peak RSS MiB", [peak(p.pid) for p in procs], flush=True)
+                return
             for spec in args.plan:
                 case, rate, kind = spec.split(":")
                 mix = {
@@ -165,7 +173,12 @@ if __name__ == "__main__":
             "5:15:preview",
         ],
     )
+    p.add_argument("--teams", type=int, choices=range(1, 76), metavar="1-75")
+    p.add_argument("--cycles", type=int, nargs="+", default=[50, 5])
+    p.add_argument("--case", choices=["2", "5", "10"], default="5")
     args = p.parse_args()
+    if min(args.cycles) < 1:
+        p.error("Cycle duration must be positive")
     if args.serve:
         serve(*args.serve)
     else:
