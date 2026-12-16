@@ -138,7 +138,7 @@ Linux EGL llvmpipe、VTK 9.7.2 合成球体单例，2048² 纯色贴图，固定
 | `2027/team01/assets/{asset_id}/model.glb` | 上传、生成或校准 | 当前可编辑的静态模型，校准时覆盖 |
 | `2027/team01/assets/{asset_id}/interaction.glb` | 入库或校准时按需生成 | 拖动预览，缺失或摘要不符回退原模型 |
 | `2027/team01/assets/{asset_id}/source.urdf` | 输入为独立 URDF | 保留含基本几何体的原始描述 |
-| `2027/team01/assets/{asset_id}/source.zip` | 输入为 URDF 依赖包 | 原样保存唯一 URDF 及其引用的 STL/OBJ，保留相对路径 |
+| `2027/team01/assets/{asset_id}/source.zip` | 输入为 URDF 依赖包 | 原样保存唯一 URDF 及其引用的 STL、OBJ、静态 DAE 或 PLY，保留相对路径 |
 | `2027/team01/assets/{asset_id}/previews/{version}-{view}.png` | 首次请求对应视图 | 按版本缓存，尺寸更新后使用新版本 |
 | `2027/team01/assemblies/{assembly_id}/model.glb` | 提交组合 | 独立静态快照，后续修改草稿不改变该文件 |
 | `2027/team01/assemblies/{assembly_id}/previews/{version}-{view}.png` | 首次查看组合 | 评委和展示页读取的图片 |

@@ -152,7 +152,7 @@ python -m benchmarks.check_editor
 
 ## 2026-12-17 · 真实 URDF 回归 R02–R07、R10、R12
 
-分支 feat/workshop-scene。Render 基线 1fc06fa 上的兼容改动，API 552be17、前端 bb749be。Windows 本机、Chrome 禁 WebGL、VTK 9.7.2 CPU llvmpipe，真实 Worker、本地 SQLite 和私有对象目录。三组上游 148 个文件已按 Git blob 校验。供应商文件只保留在本机 .local/real，仓库提交来源清单及测试代码。
+分支 feat/workshop-scene。Render 基线 1fc06fa 上的兼容改动，API 552be17、前端 bb749be。Windows 本机、Chrome 禁 WebGL、VTK 9.7.2 CPU llvmpipe，真实 Worker、本地 SQLite 和私有对象目录。三组上游 148 个文件已按 Git blob 校验。首轮文件位于本机 .local/real，后续已将公开包和许可纳入开发分支 benchmarks/fixtures。
 
 - [ROBOTIS](https://github.com/ROBOTIS-GIT/open_manipulator/tree/1938884c7697fb3e9e5aefaea307f5b570dd6fa0) 提供 OpenMANIPULATOR-X、OMX-F、OMY-3M。
 - [Unitree](https://github.com/unitreerobotics/unitree_ros/tree/42af0795621533717003885bdcbe1c88266a1ce4) 提供 Go2。
@@ -190,3 +190,17 @@ python -m benchmarks.check_editor
 ```
 
 首次按 Git 树与 curl 获取，随后用 vendor_fixtures 在独立空目录联网重新获取，8 个 ZIP 的 148 个文件全部通过校验。
+
+
+## 2026-12-17 · D14–D15 返回协议及远程测试包
+
+Render feat/workshop-scene、API 47be5d2、Frontend 343ee21。新协议实测 11 项 API 通过，覆盖成功、HTTP 200 下的业务 403/404/409/415/422/503、HTTP 401 和路由 HTTP 404。Chrome 上传缺失网格的 URDF，校验返回 HTTP 200、code=422，界面显示相同的英文 message。真实网关 502 尚未在企业环境注入。内部 Worker 继续返回原协议。
+
+在 Windows 本机运行上一节的 pytest、benchmarks.check_editor，33 个 Render 用例、React 17 宿主及正式编辑器通过。前端 tsc、Vite build、4 个手势用例、node prototype.test.cjs 通过。原型源文件与测试脚本的 Git 对象分别为 e09eccfb 和 de88536b，与指定评审版本一致。API 测试仍有 Starlette TestClient 的 httpx 弃用提示。
+
+本轮直接使用仓库内 8 个 ZIP，共 148 个源文件，以下命令无需从厂商重新下载。8 个模型逐个通过，58 个关节边界通过，机台、OMY 机械臂和模拟 Text to CAD 返回的 xArm 夹爪完成组装、调姿及重开。
+
+```powershell
+python -m benchmarks.vendor_fixtures benchmarks/fixtures
+python -m benchmarks.vendor_models benchmarks/fixtures
+```

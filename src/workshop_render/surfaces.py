@@ -31,7 +31,7 @@ def triangulate(vertices, indices):
     if not polygon.TriangulateLocalIds(0, ids) or ids.GetNumberOfIds() != 3 * (
         len(indices) - 2
     ):
-        raise ImportIssue("多边形无法三角化，请检查自交或重复顶点")
+        raise ImportIssue("Cannot triangulate this polygon. Check for intersections or duplicate vertices.")
     return [
         [indices[ids.GetId(i + j)] for j in range(3)] for i in range(0, ids.GetNumberOfIds(), 3)
     ]
@@ -65,7 +65,7 @@ def obj_surface(data):
             b"usemtl",
             b"mg",
         }:
-            raise ImportIssue("OBJ 含不支持的几何指令，请导出多边形网格")
+            raise ImportIssue("Unsupported OBJ geometry. Export a polygon mesh.")
     if not faces:
         return None
     obj = tm.Trimesh(vertices, faces, process=False)
@@ -103,7 +103,7 @@ def dae_geometry(mesh):
             primitive.tag not in ("triangles", "polylist", "polygons")
             or primitive.find("ph") is not None
         ):
-            raise ImportIssue("DAE 仅支持静态三角面和无孔多边形")
+            raise ImportIssue("DAE supports static triangles and polygons without holes.")
         inputs = primitive.findall("input")
         width = 1 + max(int(x.get("offset", "0")) for x in inputs)
         vertex = primitive.find("input[@semantic='VERTEX']")
@@ -164,7 +164,7 @@ def dae_surface(data):
     }
     active = root.find("scene/instance_visual_scene")
     if active is None or active.get("url") not in scenes:
-        raise ImportIssue("DAE 缺少可用的本地静态场景")
+        raise ImportIssue("DAE requires a local static scene.")
     parts = []
     cache = {}
     total = 0
@@ -183,7 +183,7 @@ def dae_surface(data):
             elif x.tag == "scale":
                 mat = mat @ np.diag([*array(x.text).reshape(3), 1])
             elif x.tag in ("instance_controller", "instance_node", "skew", "lookat"):
-                raise ImportIssue("DAE 存在骨骼或未展开的变换，请导出静态网格")
+                raise ImportIssue("Export the DAE as a static mesh without skinning or unresolved transforms.")
         require(np.isfinite(mat).all() and np.allclose(mat[3], [0, 0, 0, 1]))
         stack.extend((child, mat) for child in node.findall("node"))
         for item in node.findall("instance_geometry"):

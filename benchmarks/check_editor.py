@@ -47,9 +47,14 @@ def start(stack, env, directory, endpoint, check, expected_assets=0):
                 response = client.get(url + check)
                 response.raise_for_status()
                 expected = {"backend": "llvmpipe"} if check == "/health" else {"demo": True}
-                if not expected.items() <= response.json().items():
+                payload = response.json()
+                if check == "/api/state":
+                    if payload["code"] != 0:
+                        raise RuntimeError(payload["message"])
+                    payload = payload["data"]
+                if not expected.items() <= payload.items():
                     raise RuntimeError(f"Unexpected {endpoint} environment")
-                if check == "/api/state" and len(response.json()["assets"]) != expected_assets:
+                if check == "/api/state" and len(payload["assets"]) != expected_assets:
                     raise RuntimeError("Unexpected fixture count")
                 return port
             except (httpx.ConnectError, httpx.ConnectTimeout):

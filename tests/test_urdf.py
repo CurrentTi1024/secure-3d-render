@@ -84,7 +84,7 @@ def test_line_only_auxiliary_and_missing_material():
     )
     line = b"v 0 0 0\nv 2 2 2\nl 1 2\n"
     assert read(convert(package(xml, "kit/line.obj", line))).extents == pytest.approx([1, 3, 2])
-    with pytest.raises(ValueError, match="纯线"):
+    with pytest.raises(ValueError, match="No renderable surface"):
         convert(package(robot('<mesh filename="line.obj"/>'), "kit/line.obj", line))
 
 

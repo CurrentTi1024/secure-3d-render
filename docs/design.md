@@ -8,11 +8,43 @@
 
 | 用户 | 路径 | 验收 |
 |---|---|---|
-| 参赛者 | 图片或视频选帧 → 正负点修正 SAM 3 Mask → 确认 → SAM 3D Objects | 同事部署模型。分割绑定原帧，重建输入单帧与掩膜，校验通过后暂存，用户确认才入库 |
-| 参赛者 | Prompt → 内部 Text to CAD Agent | Agent 生成参数或机器人描述，经受限转换产出自包含 GLB。保留可用的 URDF 与 Mesh 依赖包 |
-| 参赛者 | 上传 GLB、URDF 或依赖包，选择团队资产或 Robotic Library | GLB 须自包含。库中所有模型尺寸锁定，允许移动和旋转，组合后仍禁止整体缩放绕过 |
+| 参赛者 | 图片或视频选帧 → 正负点修正 SAM 3 Mask → 确认 → SAM 3D Objects | 分割绑定原帧。单帧与掩膜送入重建服务，验收产物为自包含 GLB。校验通过后暂存，用户确认才入库 |
+| 参赛者 | Prompt → 内部 Text to CAD Agent | Agent 可直接返回 URDF、含依赖的 URDF ZIP 或自包含 GLB。URDF 是原始可编辑资产，保留关节树、限位、联动与网格。静态预览和姿态快照按需派生 GLB |
+| 参赛者 | 上传自包含 GLB、独立 URDF 或一个 URDF 依赖 ZIP，选择团队资产或 Robot Library | GLB 须自包含。库中所有模型尺寸锁定，允许移动和旋转，组合后仍禁止整体缩放绕过 |
 | 参赛者 | 选中 → 校准 → 量测 → 组装 → 提交 | 同一资产可重复引用。不同实例独立位姿。提交快照与草稿分离 |
 | 评委与展示页 | 经授权查看已发布作品的预生成图片 | 无编辑权，不占常驻渲染进程，浏览器不接收可复用模型 |
+
+### 1.1 导入规则
+
+每次调用 POST /api/upload，multipart 表单包含 file、name、revision。每个模型使用一个文件。GLB 须自包含。仅使用内置几何的 URDF 可直接上传。引用外部网格时，选择一个 ZIP，保留原目录层级、文件名大小写和 package:// 包名，包含一个已展开的 .urdf 及依赖。例：kit/urdf/arm.urdf 引用 ../meshes/base.stl 时，ZIP 内应同时存在 kit/meshes/base.stl。单包上限 32 MiB。服务器不访问用户电脑的绝对路径或网络地址。缺失依赖时返回 code=422 并提示重新打包。
+
+### 1.2 公共 API 返回协议
+
+适用于浏览器访问的 /api JSON 响应。外层固定为 code（整数）、message（默认英文）、data（对象、数组或 null）。前端先判断 HTTP 状态，再判断 code。code 非零显示服务端 message，保留工作副本。正式前端和 API 同步发布。内部 Render、推理服务继续使用各自协议。成功的 PNG 响应保持 image/png。
+
+| 情况 | HTTP | code | data |
+|---|---:|---:|---|
+| 查询、保存、创建任务成功 | 200 | 0 | 业务结果，异步任务返回任务 ID |
+| 禁止缩放库件、业务操作不允许 | 200 | 403 | null |
+| 已匹配接口，项目中无此模型或任务 | 200 | 404 | null |
+| 版本冲突、重名、状态冲突 | 200 | 409 | null |
+| 业务容量、格式、参数或依赖校验失败 | 200 | 413、415、422 | null |
+| 业务层捕获的上游错误或服务不可用 | 200 | 502、503 | null |
+| 身份或角色校验失败 | 401 | 401 | null |
+| 路由不存在、方法不匹配 | 404、405 | 对应状态码 | null |
+| 外层网关故障 | 例如 502 | 网关决定 | 可能没有 JSON |
+
+成功示例
+
+```json
+{"code":0,"message":"Success","data":{"id":"a01","version":2,"revision":4}}
+```
+
+业务失败示例（HTTP 200）
+
+```json
+{"code":409,"message":"This name is already in use in the project.","data":null}
+```
 
 ## 2. 部署边界
 
@@ -63,7 +95,7 @@ flowchart LR
 ## 4. 数据、安全与恢复
 
 - MinIO 键为 robotic-workshop/{赛季年份}/{team_id}/{assets|assemblies}/{asset_id}/model.glb，同目录 previews/ 与可选 source.zip。名称不进路径。同项目 single- 与 assembly- 共用名称空间，去首尾空白、NFKC、大小写折叠后唯一。业务覆盖和桶历史版本分开管理。
-- PostgreSQL 持久化项目、成员、资产、场景节点、revision、任务与提交清单。以服务端项目授权为准。并发写校验 revision，冲突 409，刷新后再改。正式发布需提交幂等键、对象校验和及失败补偿机制。
+- PostgreSQL 持久化项目、成员、资产、场景节点、revision、任务与提交清单。以服务端项目授权为准。并发写校验 revision，业务冲突 code=409，刷新后再改。正式发布需提交幂等键、对象校验和及失败补偿机制。
 - 目标 AI 契约为 segment(mediaId,frame,points) → maskId + PNG，reconstruct(mediaId,frame,maskId) 和 generate(prompt) → jobId，查询任务返回状态和受控预览，确认保存后才返回 assetId。仅允许服务内传输模型，禁止把预签名 URL 转给浏览器。
 - 网关校验身份、项目和角色，TLS、限流、审计、图片水印、no-store。Render 仅允许 API 访问，限制文件字节、展开面数、纹理、进程内存与运行时长，拒绝外链。浏览器仍可截图或多视角近似重建。生产禁止开发身份、开放桶和裸内部端口。
 - 进程失效后从持久化场景恢复。满载返回 429/503，客户端保留最后画面。监控排队、P95、CPU 节流、RSS、失败率及跨区传输量。预览生成在低优先级队列，不挤占交互。
@@ -154,7 +186,7 @@ sequenceDiagram
 | 任务与列表 | scope、query、status、page、pageSize=9、稳定排序 | items、total、page、pageSize、previewVersion。任务可选 queueAhead、progress、errorCode。未知值留空。小图按项目、角色和版本鉴权，服务端复用预生成图 |
 | 结果确认 | jobId、action、name、expectedRevision、requestId | queued → running → ready → saved 或 discarded；失败进入 failed，重试新建任务。确认与废弃互斥，重复相同请求返回同一结果。临时对象不可加入场景 |
 | 打开与编辑 | assetId 或 assemblyId、baseRevision、scene、camera、frameSeq、quality | 按角色给属性与受控帧。选中返回 instanceId、linkId；量测返回 distanceMm。相机或场景过期则重取，丢弃过期回包 |
-| 保存与发布 | kind、id、expectedRevision、requestId、完整工作副本；另存为提供新名称 | 同档覆盖返回同 ID 与新版本。冲突 409 保留本地工作副本；禁止静默覆盖。正式提交另建只读 snapshotId，评委仅可读取已授权快照图 |
+| 保存与发布 | kind、id、expectedRevision、requestId、完整工作副本；另存为提供新名称 | 同档覆盖返回同 ID 与新版本。业务冲突 code=409 保留本地工作副本；禁止静默覆盖。正式提交另建只读 snapshotId，评委仅可读取已授权快照图 |
 
 ### 组装清单示例
 
@@ -191,7 +223,7 @@ sequenceDiagram
 | POST /drafts/frame | revision、frameSeq、scene、selected、view、center、span、azimuth、elevation、points。单点返回 selected 和可用的 linkId，双点返回 distance（mm）。关节值 rad/m，UI 使用度和 mm。已安装实例按安装坐标系转换拖动轴 |
 | POST /drafts/save | kind 为 single、assembly、publish，附 id、name、expectedRevision、requestId、scene。首次组装或另存 id 为空，提交引用已保存组装及一致清单。返回 id、version、revision |
 
-当前 revision 沿用项目文档版本，任务变化也可能引发编辑 409，前端保留当前修改。业务 ID 与不可变的对象目录 ID 分离，更新先归档旧引用，再登记新对象。事务提交前失败清理候选，提交结果不确定时保留对象待核对。生产环境仍需对账、超时重试与清理作业。
+当前 revision 沿用项目文档版本，任务变化也可能引发编辑冲突 code=409，前端保留当前修改。业务 ID 与不可变的对象目录 ID 分离，更新先归档旧引用，再登记新对象。事务提交前失败清理候选，提交结果不确定时保留对象待核对。生产环境仍需对账、超时重试与清理作业。
 
 Render 的 /internal/rig 返回 link 名称与可调关节。/internal/frame 和 /internal/export 新增 rigs 文件键列表与实例 scale、joints、parentId、linkId，旧静态节点继续受支持。URDF 由私有源包构建，零位局部轴缩放分别作用于几何、关节原点和位移，安装矩阵只携带旋转与平移。手动关节每次松手排入最新一帧，旧 frameSeq 丢弃。
 

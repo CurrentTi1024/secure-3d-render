@@ -45,7 +45,7 @@ def bundle(data):
             files[name] = archive.read(info)
     urdfs = [name for name in files if name.lower().endswith(".urdf")]
     if len(urdfs) != 1:
-        raise ImportIssue("ZIP 中需要一个已展开的 .urdf 文件，请先展开 Xacro")
+        raise ImportIssue("Include exactly one expanded .urdf in the ZIP. Expand Xacro first.")
     return files[urdfs[0]], urdfs[0], files
 
 
@@ -59,12 +59,12 @@ def resolve(uri, origin, files):
             tail = rel.split("/", 1)[1]
             names = [k for k in files if k == tail or k.endswith("/" + tail)]
         if len(names) != 1:
-            raise ImportIssue("ZIP 中缺少网格或存在重名路径：" + rel[:160])
+            raise ImportIssue("Missing or ambiguous ZIP mesh path: " + rel[:160])
         return names[0]
     require(uri and not uri.startswith("/") and ":" not in uri and "\\" not in uri)
     name = posixpath.normpath(posixpath.join(posixpath.dirname(origin), uri))
     if name.startswith("../") or name not in files:
-        raise ImportIssue("缺少网格文件，请将 URDF 与依赖按原目录打包：" + uri[:160])
+        raise ImportIssue("Package the URDF and its dependencies in a ZIP preserving relative paths. Missing mesh: " + uri[:160])
     return name
 
 
@@ -97,10 +97,10 @@ def controls(root, values):
         lo, hi = -np.pi, np.pi
         if kind != "continuous":
             if limit is None or not {"lower", "upper"} <= limit.attrib.keys():
-                raise ImportIssue("关节缺少 lower/upper 限位：" + name[:100])
+                raise ImportIssue("Missing joint limits: " + name[:100])
             lo, hi = numbers(limit.attrib["lower"] + " " + limit.attrib["upper"], 2)
             if lo > hi:
-                raise ImportIssue("关节限位下界大于上界：" + name[:100])
+                raise ImportIssue("Lower limit exceeds upper limit: " + name[:100])
         axis = numbers(
             joint.find("axis").get("xyz") if joint.find("axis") is not None else "1 0 0"
         )
@@ -146,12 +146,12 @@ def controls(root, values):
     resolved = {}
     for name, (lo, hi) in bounds.items():
         if lo > hi:
-            raise ImportIssue("联动关节限位没有交集：" + name[:100])
+            raise ImportIssue("Incompatible mimic limits: " + name[:100])
         default = float(np.clip(0, lo, hi))
         value = values.get(name, default)
         kind = definitions[name][0]
         if not np.isfinite(value) or not lo <= value <= hi:
-            raise ImportIssue("关节超出可调范围：" + name[:100])
+            raise ImportIssue("Joint outside its allowed range: " + name[:100])
         resolved[name] = value
         if lo < hi:
             sliders.append(
@@ -182,7 +182,7 @@ def poses(root, values=None, scale=None):
     joints = set()
     for joint in root.findall("joint"):
         if joint.get("type") not in {"fixed", "revolute", "continuous", "prismatic"}:
-            raise ImportIssue("关节类型不支持，请检查 " + str(joint.get("name"))[:100])
+            raise ImportIssue("Unsupported joint type for " + str(joint.get("name"))[:100])
         name = joint.get("name")
         require(name and name not in joints)
         joints.add(name)
@@ -256,7 +256,7 @@ def decode_mesh(name, data):
             return None
         obj = tm.Trimesh(vertices=result["vertices"], faces=result["faces"], process=False)
     else:
-        raise ImportIssue("网格格式不支持，请使用 STL、OBJ、静态 DAE 或 PLY")
+        raise ImportIssue("Use STL, OBJ, static DAE or PLY meshes.")
     if obj is None:
         return None
     require(0 < len(obj.faces) <= FACE_LIMIT and np.isfinite(obj.vertices).all())
@@ -282,7 +282,7 @@ def articulate(data, values=None, scale=None):
     xml, origin, files = bundle(data)
     root = fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     if root.tag != "robot" or any("xacro" in node.tag for node in root.iter()):
-        raise ImportIssue("请提供展开后的 URDF robot 描述")
+        raise ImportIssue("Provide an expanded URDF robot description.")
 
     world, rest, sliders = poses(root, values, scale)
     palette = {m.get("name"): m for m in root.findall("material")}
@@ -327,7 +327,7 @@ def articulate(data, values=None, scale=None):
                 local[:3, :] = (axes.T @ np.diag(scale) @ axes) @ local[:3, :]
             scene.add_geometry(mesh, node_name=f"{name}_{i}", transform=world[name] @ local)
     if not faces:
-        raise ImportIssue("未找到可渲染的表面，纯线或点无法进行表面拾取")
+        raise ImportIssue("No renderable surface found. Lines and points alone cannot be picked.")
     require(
         faces
         and np.isfinite(scene.bounds).all()
