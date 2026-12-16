@@ -2,11 +2,13 @@
 
 **设计基线 2026-12-16** · 75 组跨厂团队。复赛完成静态布局、尺寸核对、作品提交与资产沉淀。本期增加手动正向运动学调姿，交付当前姿态的装配结果。详见[业务需求](requirements.md)、[决策记录](decisions.md)、[进度](progress.md)及[验收](verification.md)。下文第 2 至 5 节以服务端路径为基线，部署与容量数字为规划假设。
 
+页面架构与保存规则见 [需求 R11–R12](requirements.md)，三仓增量接口见第 6 节。旧版静态路径仅用于兼容。
+
 ## 1. 用户与验收
 
 | 用户 | 路径 | 验收 |
 |---|---|---|
-| 参赛者 | 图片或视频选帧 → 正负点修正 SAM 3 Mask → 确认 → SAM 3D Objects | 同事部署模型。分割绑定原帧，重建输入单帧与掩膜，服务端校验 GLB 后入库 |
+| 参赛者 | 图片或视频选帧 → 正负点修正 SAM 3 Mask → 确认 → SAM 3D Objects | 同事部署模型。分割绑定原帧，重建输入单帧与掩膜，校验通过后暂存，用户确认才入库 |
 | 参赛者 | Prompt → 内部 Text to CAD Agent | Agent 生成参数或机器人描述，经受限转换产出自包含 GLB。保留可用的 URDF 与 Mesh 依赖包 |
 | 参赛者 | 上传 GLB、URDF 或依赖包，选择团队资产或 Robotic Library | GLB 须自包含。库中所有模型尺寸锁定，允许移动和旋转，组合后仍禁止整体缩放绕过 |
 | 参赛者 | 选中 → 校准 → 量测 → 组装 → 提交 | 同一资产可重复引用。不同实例独立位姿。提交快照与草稿分离 |
@@ -47,7 +49,7 @@ flowchart LR
 | secure-3d-render-api | FastAPI 对接赛事 SSO、团队项目、对象存储和 AI。仅它对浏览器开放。数据库负责并发与唯一性 |
 | secure-3d-render | VTK 正交离屏渲染及表面拾取，Trimesh 处理几何与导出。每进程一个图形上下文，跨区迁移只改内部服务地址 |
 
-首版 HTTP 按需绘制，无持续视频流或每用户独占进程。CPU 用 Linux Mesa 软件栈，若压测失败换 EGL GPU。VTK 需验收实际 SAM 材质，尤其透明、贴图和扩展。URDF 转换可在入库前完成，不依赖客户端 Blender。
+首版 HTTP 按需绘制，无持续视频流或每用户独占进程。CPU 用 Linux Mesa 软件栈，若压测失败换 EGL GPU。VTK 需验收实际 SAM 材质，尤其透明、贴图和扩展。URDF 静态预览可在入库前转换，保留运动树与完整源依赖，不依赖客户端 Blender。
 
 ## 3. 编辑协议与正确性
 
@@ -62,7 +64,7 @@ flowchart LR
 
 - MinIO 键为 robotic-workshop/{赛季年份}/{team_id}/{assets|assemblies}/{asset_id}/model.glb，同目录 previews/ 与可选 source.zip。名称不进路径。同项目 single- 与 assembly- 共用名称空间，去首尾空白、NFKC、大小写折叠后唯一。业务覆盖和桶历史版本分开管理。
 - PostgreSQL 持久化项目、成员、资产、场景节点、revision、任务与提交清单。以服务端项目授权为准。并发写校验 revision，冲突 409，刷新后再改。正式发布需提交幂等键、对象校验和及失败补偿机制。
-- 目标 AI 契约为 segment(mediaId,frame,points) → maskId + PNG，reconstruct(mediaId,frame,maskId) 和 generate(prompt) → jobId，查询任务返回 assetId 或受控错误。仅允许服务内传输模型，禁止把预签名 URL 转给浏览器。
+- 目标 AI 契约为 segment(mediaId,frame,points) → maskId + PNG，reconstruct(mediaId,frame,maskId) 和 generate(prompt) → jobId，查询任务返回状态和受控预览，确认保存后才返回 assetId。仅允许服务内传输模型，禁止把预签名 URL 转给浏览器。
 - 网关校验身份、项目和角色，TLS、限流、审计、图片水印、no-store。Render 仅允许 API 访问，限制文件字节、展开面数、纹理、进程内存与运行时长，拒绝外链。浏览器仍可截图或多视角近似重建。生产禁止开发身份、开放桶和裸内部端口。
 - 进程失效后从持久化场景恢复。满载返回 429/503，客户端保留最后画面。监控排队、P95、CPU 节流、RSS、失败率及跨区传输量。预览生成在低优先级队列，不挤占交互。
 
@@ -105,3 +107,72 @@ flowchart LR
 | 服务端 VTK | API 传递操作，Render 计算姿态与拾取，前端展示图像 | 验证模型不下发、往返时延、过期帧丢弃及并发隔离 |
 
 两种模式用相同样例、视角和关节输入对照。先统一场景数据和单位，再联调 Render、API、前端。受保护路径不得在故障时切换为浏览器下载。最终生产模式待 Q1 确认。
+
+## 6. 三仓实现契约草案（R01–R12）
+
+以下是下一阶段建议协议，当前 dev 的 URL 和字段不能直接当成已实现。先确认字段及样例，再实现版本化适配。Render 的轻量交互路径应先核对 PR #1 与两个 dev 的兼容性。
+
+### 职责与数据流
+
+```mermaid
+sequenceDiagram
+  participant UI as Frontend
+  participant A as API
+  participant AI as 内部生成服务
+  participant R as Render
+  participant S as PostgreSQL 与 MinIO
+  UI->>A: 项目与输入，确认掩膜或文字
+  A->>AI: 创建任务，绑定项目与幂等键
+  AI-->>A: 任务号与处理状态
+  A->>S: 保存任务与临时结果
+  A->>R: 校验格式、依赖和几何，生成小图
+  UI->>A: 查询状态与预览
+  alt 确认入库
+    UI->>A: 确认名称和任务版本
+    A->>S: 原子关联正式资产
+  else 废弃
+    UI->>A: 确认废弃
+    A->>S: 标记终态，清理临时对象
+  end
+  UI->>A: 打开单体或组装
+  A-->>UI: 授权属性、基线版本、实例树
+  loop 临时编辑
+    UI->>A: 工作副本变化、相机、请求序号
+    A->>R: 服务端解析引用，生成帧或量测
+    R-->>A: 帧或量测结果
+    A-->>UI: PNG 与业务属性
+  end
+  UI->>A: 最终保存，携带预期版本与幂等键
+  A->>R: 完整几何导出，生成预览
+  A->>S: 写候选对象，条件更新清单与当前版本
+  A-->>UI: ID、版本、预览版本或冲突
+```
+
+| 能力 | 输入 | 输出及失败处理 |
+|---|---|---|
+| 分割与生成 | projectId、mediaId、frameId、归一化正负点，确认时附 maskId；文字用 prompt、单位与约束 | jobId、kind、status、updatedAt。掩膜与帧不一致拒绝。重复同步不得重复建档 |
+| 任务与列表 | scope、query、status、page、pageSize=9、稳定排序 | items、total、page、pageSize、previewVersion。任务可选 queueAhead、progress、errorCode。未知值留空。小图按项目、角色和版本鉴权，服务端复用预生成图 |
+| 结果确认 | jobId、action、name、expectedRevision、requestId | queued → running → ready → saved 或 discarded；失败进入 failed，重试新建任务。确认与废弃互斥，重复相同请求返回同一结果。临时对象不可加入场景 |
+| 打开与编辑 | assetId 或 assemblyId、baseRevision、scene、camera、frameSeq、quality | 按角色给属性与受控帧。选中返回 instanceId、linkId；量测返回 distanceMm。相机或场景过期则重取，丢弃过期回包 |
+| 保存与发布 | kind、id、expectedRevision、requestId、完整工作副本；另存为提供新名称 | 同档覆盖返回同 ID 与新版本。冲突 409 保留本地工作副本；禁止静默覆盖。正式提交另建只读 snapshotId，评委仅可读取已授权快照图 |
+
+### 组装清单示例
+
+```json
+{
+  "schemaVersion": 1,
+  "assemblyId": "a01",
+  "revision": 4,
+  "instances": [
+    {"id":"cell1","assetId":"m11","assetVersion":2,"positionMm":[-420,0,0],"rotationDeg":[0,0,0],"dimensionsMm":[950,1380,750]},
+    {"id":"arm1","assetId":"r21","assetVersion":1,"positionMm":[520,0,0],"rotationDeg":[0,155,0],"joints":{"J2":0.52}},
+    {"id":"tool1","assetId":"r22","assetVersion":3,"parentId":"arm1","linkId":"flange","positionMm":[0,0,12],"rotationDeg":[0,0,0],"joints":{"grip":0.035}}
+  ]
+}
+```
+
+- API 从受信元数据恢复来源、版本、尺寸锁和关节定义。示例 ID 仅用于说明。关节按类型用 rad 或 m，UI 转为度或 mm，固定关节不可写，mimic 由服务端解算。世界 Y 向上，网格内部 m，位置 mm，欧拉角按现有静态 XYZ 约定。
+- 变换顺序为父实例世界矩阵、挂载 link、局部位姿、关节 origin 与运动、visual 偏移。静态件基于局部包围盒按轴校准。生成 URDF 的尺寸校准须同步局部几何、轴原点和安装点，验证非均匀缩放下关节无剪切与漂移。父级缩放不得传入锁定件。导入组装重新分配实例 ID 和父引用。拒绝缺版本、循环、无效 link、越界值与超预算场景。
+- 原始 GLB、自包含 URDF 依赖、可编辑清单与派生 GLB 分开保存。业务 ID 固定，底层对象须先写候选版本并校验，再以数据库 revision 条件切换。冲突或失败回收未引用候选，旧引用仍可读。禁止在校验完成前覆盖唯一对象。历史扁平快照缺关节树时按静态件展示并说明限制。
+- 前端维护临时状态与撤销栈。渲染请求不写业务版本。关节仅松开请求，限制一个在途帧，待发仅保留最新已提交姿态。服务端守住来源与授权；模型平移使用图层预览，关节不做二维拉伸。离开未保存场景应提示。
+- 上线顺序为 Render 先兼容旧静态协议并增加关节与实例缩放能力，API 再支持清单版本与事务，Frontend 最后启用。可用契约样例并行开发。能力不匹配时禁用新写入并明确提示，不以静态快照覆盖动态档。生产 AI 和存储接入按阶段另行启用。
