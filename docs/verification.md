@@ -216,3 +216,17 @@ python -m benchmarks.vendor_models benchmarks/fixtures
 ### 2026-12-17 T02–T04、T06 静态 DAE 补测
 
 Windows CPU，Render feat/workshop-scene 基线 87efdcb，API 47be5d2，Frontend 343ee21。python -m pytest -q --tb=short 共 35 项通过。合成 DAE 覆盖辅助线与三角带、三角扇混用，多段起始绕序、面积与法向、非法索引和过短序列。python -m benchmarks.vendor_models benchmarks/fixtures 通过 8 包、58 关节端点、缩略图及七视角，机台、OMY 和模拟 Text2CAD 夹爪安装、开合、J2、保存重开通过。厂内原包与真实 Agent 待验，公开样例回归不代表包含新增图元。
+
+## 2026-12-18：V2 本地端到端与容量摸底
+
+Windows、VTK CPU（Mesa llvmpipe）、独立真实 API 和 Render 进程；PostgreSQL 16 和使用显式受信 CA 的私有 HTTPS MinIO 运行于本机 Docker。两者均绑定随机环回端口，验收结束清理临时容器；真实 AI 与企业网关不在本次范围，改用本机确定性生成适配和测试入口。三个服务单独运行，前端使用正式构建产物。
+
+| 基线 | 实测 |
+|---|---|
+| Scene / API / Frontend | 45 项真实 VTK、15 项真实 worker API、9 项前端单测，类型检查和构建通过；离线原型 100/100 场景为脚本，不是真人试用 |
+| 三仓 HTTP | 合成照片→掩膜→六向 PNG；文字→带关节 URDF；原 ID 失败重试（产生 2 次供应端请求）、废弃结果、标尺校准、两点量测、四实例双臂组装与工具安装、并行重复保存、旧 revision 冲突、软删除保留历史固定版本、独立 API 进程读回 PG + MinIO 结果 |
+| 角色与模型保护 | 拒绝错误网关凭证、跨项目读取和评委写入。Chrome 与 Edge 在 WebGL 禁用时重开持久化组装、旋转并接收真实 VTK PNG；实际从 Text to CAD 提交、更新任务、点看六向 PNG 并保存到模型库，未收到源模型下载或存储链接。模拟首次已接单但回包断线，重提使用相同请求 ID，返回同一个任务 |
+| 整体 API 混合短测 | 单机 3 RPS × 10s：30/30，p95 61.7 ms；8 RPS × 10s：80/80，p95 63.8 ms。75 个独立项目各一次目录读取，约 30 RPS，75/75，p95 37.1 ms |
+| Render 单进程摸底 | 3 RPS 重复五实例，21/21，p95 83.7 ms。75 同时请求时 8 成功、67 明确返回 503；成功请求 p95 699.2 ms。过载时健康探针 10/10，p95 394.1 ms；峰值后恢复。8 个六向任务 p95 108.3 ms |
+
+不能根据目录吞吐量声称支持 75 组同时编辑。压测仅用于可重复的本机基线，未覆盖长稳、真实 AI 延迟、正式数据和资源配额、K8s 多副本、数据库故障切换。需要部署前针对这些因素独立设验收线。

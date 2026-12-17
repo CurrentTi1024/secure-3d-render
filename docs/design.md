@@ -246,3 +246,7 @@ Render 的 /internal/rig 返回 link 名称与可调关节。/internal/frame 和
 - Render 的 main 负责内部鉴权和请求解析，runtime 负责设备生命周期，scene 负责场景计算与输出，geometry 负责文件格式与运动学。沿用原有服务地址和 HTTP 契约。
 
 参考 [React 自定义 Hook](https://react.dev/learn/reusing-logic-with-custom-hooks)、[FastAPI 多模块应用](https://fastapi.tiangolo.com/tutorial/bigger-applications/)、[PEP 8](https://peps.python.org/pep-0008/) 与 [Ruff 配置](https://docs.astral.sh/ruff/configuration/)。具体目录按本项目职责划分。
+
+## V2 跨仓交付设计
+
+最新浏览器 API、私有渲染和发布边界见 [V2 生产契约](v2-production.md) 与 [V2 Worker](v2-render-worker.md)。API 仓库的 docs/api-v2.md 为可调用契约；正式前端从版本化真实 API 获取状态，仅以图像显示受保护几何。历史章节中的阶段评估和成本不能代替此次验收。
