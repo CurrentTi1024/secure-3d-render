@@ -105,23 +105,45 @@ def read(data):
 
 def posed(parts):
     result = tm.Scene()
+    shared_meshes = {}
+    parts = list(parts)
+    ids = {node["id"] for node, _ in parts}
+    require(len(ids) == len(parts), "Duplicate scene instance")
+    reserved = ids | {result.graph.base_frame}
+    root_keys = {}
+    for key in ids:
+        graph_key = key
+        if graph_key == result.graph.base_frame:
+            graph_key = "workshop_root"
+            while graph_key in reserved:
+                graph_key += "_"
+            reserved.add(graph_key)
+        root_keys[key] = graph_key
+    owners = result.metadata.setdefault("owners", {})
     for node, scene in parts:
         rot = tm.transformations.euler_matrix(*np.radians(node["rotation"]))
         rot[:3, 3] = np.array(node["position"]) / 1000
         rot = node.get("world", rot)
         root = node["id"]
-        result.graph.update(frame_to=root, frame_from=result.graph.base_frame, matrix=rot)
+        root_key = root_keys[root]
+        result.graph.update(frame_to=root_key, frame_from=result.graph.base_frame, matrix=rot)
         for i, g in enumerate(scene.graph.nodes_geometry):
             mat, key = scene.graph[g]
             name = f"{root}_{i}"
+            while name in reserved:
+                name += "_"
+            reserved.add(name)
+            owners[name] = root
             if node.get("rig"):
                 result.metadata.setdefault("links", {})[name] = g.rsplit("_", 1)[0]
-            result.add_geometry(
-                scene.geometry[key].copy(),
-                node_name=name,
-                geom_name=name,
-                parent_node_name=root,
-                transform=mat,
+            mesh = scene.geometry[key]
+            if id(mesh) not in shared_meshes:
+                geom_name = f"mesh_{len(shared_meshes)}"
+                shared_meshes[id(mesh)] = geom_name
+                result.geometry[geom_name] = mesh.copy()
+            result.graph.update(
+                frame_to=name, frame_from=root_key, matrix=mat,
+                geometry=shared_meshes[id(mesh)],
             )
     return result
 
