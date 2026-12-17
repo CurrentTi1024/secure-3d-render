@@ -125,9 +125,15 @@ async function verify(channel) {
     assert.equal(submits.length, 2);
     assert.match(submits[0], /^[a-f0-9]{32}$/);
     assert.equal(submits[0], submits[1]);
-    await nav.getByRole("button", { name: "任务中心", exact: true }).click();
+    await page.getByRole("heading", { name: "任务中心", exact: true }).waitFor();
     const task = page.getByRole("row").filter({ hasText: taskName });
-    await task.getByRole("button", { name: /更新进度|查看结果/ }).first().waitFor();
+    try {
+      await task.getByRole("button", { name: /更新进度|查看结果/ }).first().waitFor({ timeout: 8000 });
+    } catch (error) {
+      const apiTasks = await page.request.get(origin + "/api/tasks");
+      throw new Error("Task list did not show " + taskName + "; page: " +
+        (await page.locator("main").innerText()) + "; API: " + (await apiTasks.text()), { cause: error });
+    }
     const refresh = task.getByRole("button", { name: "更新进度", exact: true });
     const result = task.getByRole("button", { name: "查看结果", exact: true });
     for (let i = 0; i < 12 && !(await result.isVisible()); i++) {
