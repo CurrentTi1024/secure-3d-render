@@ -10,7 +10,7 @@ import vtk
 from PIL import Image
 from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy
 
-from .geometry.glb import require
+from .errors import NoSurface
 
 W, H = 1000, 700
 ANGLES = {
@@ -209,10 +209,8 @@ def render(scene, opts):
         for x, y in points:
             picker = vtk.vtkCellPicker()
             picker.SetTolerance(1e-6)
-            require(
-                picker.Pick(x * W, H - y * H, 0, ren) and picker.GetActor() in owners,
-                "No surface",
-            )
+            if not (picker.Pick(x * W, H - y * H, 0, ren) and picker.GetActor() in owners):
+                raise NoSurface
             selected = owners[picker.GetActor()]
             hits.append(np.array(picker.GetPickPosition()))
         if len(hits) == 2:

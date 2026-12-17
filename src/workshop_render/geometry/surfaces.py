@@ -7,12 +7,13 @@ import trimesh as tm
 import vtk
 from defusedxml.ElementTree import fromstring
 
+from ..errors import InvalidInput
 from .glb import require
 
 FACE_LIMIT = 1_000_000
 
 
-class ImportIssue(ValueError):
+class ImportIssue(InvalidInput):
     """A diagnostic safe for the user who supplied this model."""
 
 

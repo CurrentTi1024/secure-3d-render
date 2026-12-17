@@ -73,6 +73,10 @@ def validate_options(opts, action, views):
     if "selected" in opts:
         selected = opts["selected"]
         require(selected == "" or identifier(selected) and selected in ids, "Invalid selection")
-    if opts.get("span", 0):
-        require(number(opts["span"], .01, 10_000_000), "Invalid viewport span")
+    span = opts.get("span", 0)
+    require(
+        (type(span) in (int, float) and span == 0) or number(span, .01, 10_000_000),
+        "Invalid viewport span",
+    )
+    if span or "center" in opts:
         require(vector(opts.get("center"), 3, -1e7, 1e7), "Invalid viewport centre")

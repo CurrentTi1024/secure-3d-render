@@ -8,12 +8,14 @@ import numpy as np
 import trimesh as tm
 from PIL import Image
 
+from ..errors import InvalidInput, decode_input
+
 MAX_BYTES = 32 * 1024**2
 
 
 def require(ok, msg="Invalid or unsupported GLB"):
     if not ok:
-        raise ValueError(msg)
+        raise InvalidInput(msg)
 
 
 def inspect_glb(data):
@@ -91,6 +93,11 @@ def inspect_glb(data):
 
 
 def read(data):
+    with decode_input():
+        return _read(data)
+
+
+def _read(data):
     inspect_glb(data)
     src = tm.load_scene(io.BytesIO(data), file_type="glb", process=False, allow_remote=False)
     require(0 < len(src.graph.nodes_geometry) <= 1000)

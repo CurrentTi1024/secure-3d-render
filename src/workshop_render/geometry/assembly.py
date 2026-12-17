@@ -7,10 +7,14 @@ from . import urdf
 from .glb import require
 
 
+SCENE_FACE_LIMIT = 1_500_000
+
+
 def assemble(nodes, assets):
     remaining = {n["id"]: n for n in nodes}
     require(len(remaining) == len(nodes))
     resolved = {}
+    local_models = {}
     parts = []
     faces = 0
     while remaining:
@@ -19,22 +23,31 @@ def assemble(nodes, assets):
         ]
         require(ready)
         for node in ready:
+            require(node["asset"] in assets, "Missing asset upload")
             source = assets[node["asset"]]
             scale = np.asarray(node.get("scale", [1, 1, 1]), dtype=float)
             require(scale.shape == (3,) and np.isfinite(scale).all() and min(scale) > 0)
-            links = {}
-            if isinstance(source, bytes):
-                model, links, _ = urdf.articulate(source, node.get("joints"), scale)
-            else:
-                require(not node.get("joints"))
-                model = source
-                if np.any(scale != 1):
-                    model = source.copy()
-                    model.apply_transform(np.diag([*scale, 1]))
-            faces += sum(
-                len(model.geometry[model.graph[g][1]].faces) for g in model.graph.nodes_geometry
-            )
-            require(faces <= 1_500_000)
+            joints = node.get("joints") or {}
+            key = (node["asset"], tuple(scale), tuple(sorted(joints.items())))
+            if key not in local_models:
+                links = {}
+                if isinstance(source, bytes):
+                    model, links, _ = urdf.articulate(source, joints, scale)
+                else:
+                    require(not joints)
+                    model = source
+                    if np.any(scale != 1):
+                        model = source.copy()
+                        model.apply_transform(np.diag([*scale, 1]))
+                num_faces = sum(
+                    len(model.geometry[model.graph[g][1]].faces)
+                    for g in model.graph.nodes_geometry
+                )
+                local_models[key] = (model, links, num_faces)
+            model, links, num_faces = local_models[key]
+            # Reusing a model never exempts its instances from the visible face budget.
+            faces += num_faces
+            require(faces <= SCENE_FACE_LIMIT, "Scene triangle budget exceeded")
             world = tm.transformations.euler_matrix(*np.radians(node["rotation"]))
             world[:3, 3] = np.array(node["position"]) / 1000
             basis = np.eye(3)

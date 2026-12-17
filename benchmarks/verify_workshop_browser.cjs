@@ -27,6 +27,24 @@ async function verify(channel) {
       if (/^image\/png/i.test(ct)) images.push(dest.pathname);
     });
     await page.goto(origin, { waitUntil: "domcontentloaded" });
+    const [demo] = await Promise.all([
+      context.waitForEvent("page"),
+      page.getByRole("link", { name: /查看操作演示/ }).click(),
+    ]);
+    const demoRequests = [];
+    demo.on("request", req => {
+      if (/^https?:/.test(req.url())) demoRequests.push(req.url());
+    });
+    const demoStart = demo.getByRole("heading", { name: "搭建你的 3D 工作站", exact: true });
+    await demoStart.waitFor();
+    assert.equal(await demo.evaluate(() => playback.active), false);
+    assert.equal(await demo.evaluate(() => playback.completed), 0);
+    await demo.getByRole("button", { name: "下一步", exact: true }).click();
+    await demo.getByRole("heading", { name: "用照片或视频做模型", exact: true }).waitFor();
+    await demo.getByRole("button", { name: "上一步", exact: true }).click();
+    await demoStart.waitFor();
+    assert.ok(demoRequests.every(url => url.startsWith(origin + "/workshop-demo.html")), demoRequests.join(", "));
+    await demo.close();
     const nav = page.getByRole("navigation", { name: "主菜单" });
     await nav.getByRole("button", { name: "我的模型", exact: true }).click();
     await page.getByRole("button", { name: /组装模型/ }).click();
@@ -51,12 +69,38 @@ async function verify(channel) {
     assert.ok(Buffer.from(frame.data.image, "base64").subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
     // The frame PNG is delivered inside the JSON envelope; thumbnails may be cancelled on navigation.
     await page.locator(".surface img").first().waitFor({ state: "attached" });
-    page.once("dialog", dialog => dialog.accept());
+    const saves = [];
+    let firstSave;
+    const saveRoute = async route => {
+      saves.push(route.request().postDataJSON());
+      if (saves.length === 1) {
+        firstSave = await (await route.fetch()).json();
+        await route.abort("failed");
+      } else {
+        await route.continue();
+      }
+    };
+    await page.route("**/api/drafts/save", saveRoute);
+    const save = page.getByRole("button", { name: "保存", exact: true });
+    await save.click();
+    await page.getByRole("alert").filter({ hasText: /.+/ }).first().waitFor();
+    const replaySave = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
+    await save.click();
+    const savedDraft = await (await replaySave).json();
+    assert.equal(firstSave.code, 0, JSON.stringify(firstSave));
+    assert.equal(savedDraft.code, 0, JSON.stringify(savedDraft));
+    assert.deepEqual(savedDraft.data, firstSave.data);
+    assert.deepEqual(saves[0], saves[1]);
+    await page.unroute("**/api/drafts/save", saveRoute);
+    await page.getByRole("button", { name: "撤销", exact: true }).click();
+    const restore = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
+    await save.click();
+    assert.equal((await (await restore).json()).code, 0);
     await page.getByRole("button", { name: "返回", exact: true }).click();
     await nav.getByRole("button", { name: "Text to CAD", exact: true }).click();
     const taskName = "Synthetic browser rig " + channel;
-    await page.getByLabel("模型名称", { exact: true }).fill(taskName);
-    await page.getByLabel("模型描述", { exact: true }).fill("Synthetic articulated robot for browser acceptance.");
+    await page.getByLabel("任务名称", { exact: true }).fill(taskName);
+    await page.getByLabel("描述（尺寸可不填）", { exact: true }).fill("Synthetic articulated robot for browser acceptance.");
     const submits = [];
     let accepted;
     await page.route("**/api/generate", async route => {
@@ -69,7 +113,7 @@ async function verify(channel) {
         await route.continue();
       }
     });
-    const submit = page.getByRole("button", { name: "确认生成", exact: true });
+    const submit = page.getByRole("button", { name: "提交生成任务", exact: true });
     await submit.click();
     await page.getByRole("alert").filter({ hasText: /.+/ }).first().waitFor();
     const replay = page.waitForResponse(r => r.url().endsWith("/api/generate"));
@@ -96,15 +140,18 @@ async function verify(channel) {
     }
     assert.ok(await result.isVisible(), await task.innerText());
     await result.click();
-    const views = page.getByRole("group", { name: "六向预览", exact: true });
-    assert.equal(await views.getByRole("button").count(), 6);
-    await page.waitForFunction(() => { const i = document.querySelector(".preview-surface img"); return i?.complete && i.naturalWidth > 0; });
-    for (const [label, key] of [["背面","back"],["左侧","left"],["右侧","right"],["顶部","top"],["底部","bottom"]]) {
-      const png = page.waitForResponse(r => r.url().endsWith("/preview/" + key));
-      await views.getByRole("button", { name: label, exact: true }).click();
-      const viewed = await png;
-      assert.equal(viewed.status(), 200);
-      assert.match(viewed.headers()["content-type"], /^image\/png/);
+    const views = page.getByRole("region", { name: "六向预览", exact: true });
+    assert.equal(await views.getByRole("button", { name: /^放大/ }).count(), 6);
+    const labels = [["正面","front"],["背面","back"],["左侧","left"],["右侧","right"],["顶部","top"],["底部","bottom"]];
+    for (const [label, key] of labels) {
+      const tile = views.getByRole("button", { name: "放大" + label, exact: true });
+      await tile.click();
+      const dialog = page.getByRole("dialog", { name: label + "预览", exact: true });
+      const enlarged = dialog.locator("img");
+      assert.ok((await enlarged.getAttribute("src")).endsWith("/preview/" + key));
+      await page.waitForFunction(() => { const i = document.querySelector("dialog[open] img"); return i?.complete && i.naturalWidth > 0; });
+      await dialog.getByRole("button", { name: "返回六向预览", exact: true }).click();
+      await dialog.waitFor({ state: "hidden" });
     }
     const saved = page.waitForResponse(r => r.url().endsWith("/decide"));
     await page.getByRole("button", { name: "仅保存", exact: true }).click();
@@ -114,6 +161,36 @@ async function verify(channel) {
     await views.waitFor({ state: "hidden" });
     await page.getByText("结果已保存到我的模型。", { exact: true }).waitFor();
     assert.equal(new Set(images.filter(p => /\/api\/jobs\/[^/]+\/preview\//.test(p))).size, 6);
+    const assetPreview = page.getByRole("dialog", { name: taskName, exact: true });
+    await assetPreview.getByRole("button", { name: "关闭预览", exact: true }).click();
+    const icon = page.getByRole("button", { name: "删除 " + taskName, exact: true });
+    const confirmDelete = page.getByRole("dialog", { name: "删除", exact: true });
+    const deleteRequests = [];
+    let deletedFirst;
+    await page.route("**/api/catalog/*/delete", async route => {
+      deleteRequests.push(route.request().postDataJSON());
+      if (deleteRequests.length === 1) {
+        deletedFirst = await (await route.fetch()).json();
+        await route.abort("failed");
+      } else {
+        await route.continue();
+      }
+    });
+    await icon.click();
+    await confirmDelete.getByRole("button", { name: "取消", exact: true }).click();
+    await icon.waitFor();
+    assert.equal(deleteRequests.length, 0);
+    await icon.click();
+    const deleteButton = confirmDelete.getByRole("button", { name: "确认删除", exact: true });
+    await deleteButton.click();
+    await confirmDelete.getByRole("alert").waitFor();
+    const deleteResponse = page.waitForResponse(r => r.url().endsWith("/delete"));
+    await deleteButton.click();
+    const deleted = await (await deleteResponse).json();
+    assert.equal(deletedFirst.code, 0, JSON.stringify(deletedFirst));
+    assert.deepEqual(deleted, deletedFirst);
+    assert.deepEqual(deleteRequests[0], deleteRequests[1]);
+    await icon.waitFor({ state: "hidden" });
     assert.deepEqual(leaks, []);
     assert.deepEqual(errors, []);
     console.log(channel + " gateway browser: opened a persisted draft, rotated in VTK, created a synthetic rig, saved six-view PNG result; no geometry downloads.");

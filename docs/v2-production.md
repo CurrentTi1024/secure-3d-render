@@ -47,3 +47,5 @@ python -m benchmarks.verify_workshop_v2 --api-root ..\api --frontend-root ..\fro
 没有浏览器环境时可以省略 `--frontend-root`，但不算完成 UI 验收；省略 `--docker` 使用临时 SQLite 和本地文件，只适合冒烟检查。测试专用 MinIO 镜像不是生产部署建议。验收不使用厂内照片或公司凭证。
 
 只想看实际运行的页面时，使用相同命令去掉 --docker 和 --output，增加 --preview-minutes 30。脚本输出本机链接并准备合成组装，不会访问生产存储。
+
+本轮逐屏复刻、20 轮独立审查和复测结论见 [发布审查记录](v2-release-review.md)。当前 Scene 对仓库已有 8 个公开 URDF ZIP 复测：148 个文件哈希一致、58 个独立关节端点及越界拒绝通过；实际 Worker 对每个包返回 native rig 元数据及可用 GLB。未导入或发布厂内样例。

@@ -23,6 +23,31 @@ def stats(results):
     }
 
 
+def memory_reading(pid):
+    """Current RSS and lifetime peak RSS (MiB), where the OS reports both."""
+    try:
+        if sys.platform == "win32":
+            # Avoid a dependency on psutil for the Windows development host.
+            output = subprocess.check_output(
+                ["powershell.exe", "-NoProfile", "-Command",
+                 f"$p=Get-Process -Id {pid}; Write-Output $p.WorkingSet64; "
+                 "Write-Output $p.PeakWorkingSet64"],
+                text=True, timeout=5,
+            )
+            current, peak = (int(value.strip()) for value in output.splitlines())
+            factor = 1024 ** 2
+        elif sys.platform.startswith("linux"):
+            with open(f"/proc/{pid}/status", encoding="ascii") as status:
+                values = dict(line.split(":", 1) for line in status if ":" in line)
+            current, peak = (int(values[key].split()[0]) for key in ("VmRSS", "VmHWM"))
+            factor = 1024
+        else:
+            return None
+        return {"rss_mib": round(current / factor, 1), "peak_rss_mib": round(peak / factor, 1)}
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return None
+
+
 async def probe(port, token, process, burst):
     async with httpx.AsyncClient(
         base_url=f"http://127.0.0.1:{port}",
@@ -43,6 +68,7 @@ async def probe(port, token, process, burst):
         else:
             raise RuntimeError("VTK worker never became ready")
 
+        ready_memory = await asyncio.to_thread(memory_reading, process.pid)
         model = fixture("chamber")
         options = json.dumps({
             "view": "iso",
@@ -75,10 +101,12 @@ async def probe(port, token, process, burst):
         )
         previews = [await call("preview-six") for _ in range(8)]
         recovered = await call("frame")
+        end_memory = await asyncio.to_thread(memory_reading, process.pid)
         print(json.dumps({
             "backend": health.json()["backend"], "steady_3rps": stats(steady),
             "burst_frames": stats(pressure[:burst]), "burst_health": stats(pressure[burst:]),
             "six_view_sets": stats(previews), "recovered_frame": recovered[0],
+            "ready_memory": ready_memory, "end_memory": end_memory,
         }, indent=2))
         if (
             any(status != 200 for status, _ in [*steady, *previews, recovered])

@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from workshop_render.samples import fixture
 
@@ -61,7 +61,6 @@ def encode_image(fmt: str, val: int) -> str:
 @contextmanager
 def fake_ai(token: str):
     glb = fixture("block")
-    mask = encode_image("PNG", 240)
     jobs = {}
     attempts = Counter()
     guard = threading.Lock()
@@ -88,12 +87,34 @@ def fake_ai(token: str):
             if not self.allowed():
                 return
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length < 100_000:
+            if not 0 < length < 8_016_000:
                 self.reply(400, {})
                 return
             fields = json.loads(self.rfile.read(length))
             if self.path == "/segment":
-                self.reply(200, {"maskId": "test-mask", "maskPng": mask})
+                jpeg = base64.b64decode(fields["frame"], validate=True)
+                with Image.open(io.BytesIO(jpeg), formats=["JPEG"]) as frame:
+                    width, height = frame.size
+                if max(width, height) > 2048:
+                    self.reply(400, {})
+                    return
+                mask = Image.new("L", (width, height))
+                draw = ImageDraw.Draw(mask)
+                points = fields["points"]
+                for positive in (True, False):
+                    for point in (p for p in points if p["positive"] == positive):
+                        x, y = point["x"] * width, point["y"] * height
+                        u, v = (
+                            (width * 0.22, height * 0.29)
+                            if positive
+                            else (width * 0.1, height * 0.1)
+                        )
+                        draw.ellipse((x - u, y - v, x + u, y + v), fill=240 if positive else 0)
+                with io.BytesIO() as buffer:
+                    mask.save(buffer, "PNG")
+                    encoded = base64.b64encode(buffer.getvalue()).decode()
+                key = hashlib.sha256(jpeg + json.dumps(points).encode()).hexdigest()[:24]
+                self.reply(200, {"maskId": "test-mask-" + key, "maskPng": encoded})
                 return
             if self.path not in {"/generate", "/reconstruct"}:
                 self.reply(404, {})
@@ -544,6 +565,42 @@ def check_access_and_revision(api, draft_id, arm_id, production_headers=None):
     }
 
 
+def seed_preview_library(directory, api_root, env, project_key):
+    from .vendor_models import gripper
+
+    fixtures = ROOT / "benchmarks/fixtures"
+    entries = [
+        ("KUKA LWR · 示例", "arm", (fixtures / "kuka.zip").read_bytes()),
+        ("Panda · 示例", "arm", (fixtures / "panda.zip").read_bytes()),
+        (
+            "xArm 夹爪 · 示例",
+            "gripper",
+            gripper((fixtures / "xarm6_with_gripper.zip").read_bytes()),
+        ),
+    ]
+    catalog = []
+    for i, (name, category, data) in enumerate(entries):
+        filename = f"public-demo-{i}.zip"
+        (directory / filename).write_bytes(data)
+        catalog.append(
+            dict(
+                name=name,
+                category=category,
+                file=filename,
+                sha256=hashlib.sha256(data).hexdigest(),
+            )
+        )
+    manifest = directory / "public-preview-catalog.json"
+    manifest.write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
+    subprocess.run(
+        [sys.executable, "-m", "workshop_api.library", project_key, str(manifest)],
+        cwd=api_root,
+        env=env,
+        check=True,
+        timeout=40,
+    )
+
+
 def run(args):
     with tempfile.TemporaryDirectory(prefix="workshop-v2-") as temp, ExitStack() as stack:
         token = secrets.token_hex(24)
@@ -615,6 +672,10 @@ def run(args):
                     address, args.frontend_root / "dist", production_headers or {}
                 ) as web:
                     if args.preview_minutes:
+                        key = (production_headers or {}).get(
+                            "X-Workshop-Project", "2027/demo/local"
+                        )
+                        seed_preview_library(Path(temp), args.api_root, env, key)
                         print(f"Preview ready: {web}", flush=True)
                         time.sleep(args.preview_minutes * 60)
                         return {"preview": "closed", "minutes": args.preview_minutes}

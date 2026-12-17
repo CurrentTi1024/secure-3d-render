@@ -13,6 +13,7 @@ import numpy as np
 import trimesh as tm
 from defusedxml.ElementTree import fromstring
 
+from ..errors import decode_input
 from .glb import MAX_BYTES, binary, require
 from .surfaces import FACE_LIMIT, ImportIssue, dae_surface, obj_surface
 
@@ -282,6 +283,11 @@ def primitive(node):
 
 
 def articulate(data, values=None, scale=None):
+    with decode_input():
+        return _articulate(data, values, scale)
+
+
+def _articulate(data, values, scale):
     xml, origin, files = bundle(data)
     root = fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     if root.tag != "robot" or any("xacro" in node.tag for node in root.iter()):

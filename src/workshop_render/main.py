@@ -6,9 +6,11 @@ import os
 import secrets
 
 from fastapi import FastAPI, HTTPException, Request
+from python_multipart.exceptions import MultipartParseError
 from starlette.datastructures import UploadFile
 
 from . import renderer
+from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
 from .protocol import identifier, validate_options
@@ -97,9 +99,12 @@ async def run(action: str, request: Request):
             raise
         except urdf.ImportIssue as exc:
             raise HTTPException(422, "URDF · " + str(exc)) from None
-        except Exception as exc:
-            if os.getenv("DEBUG_LOCAL") == "1":
-                logging.getLogger("uvicorn.error").exception("Worker request failed")
+        except NoSurface:
+            raise HTTPException(422, "No surface") from None
+        except (InvalidInput, json.JSONDecodeError, MultipartParseError):
+            raise HTTPException(422, "Unsupported model or scene") from None
+        except Exception:
+            logging.getLogger("uvicorn.error").exception("Render worker request failed: %s", action)
             raise HTTPException(
-                422, "No surface" if str(exc) == "No surface" else "Unsupported model or scene"
+                503, "Render worker unavailable", headers={"Retry-After": "1"}
             ) from None
