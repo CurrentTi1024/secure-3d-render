@@ -29,4 +29,8 @@
 
 本轮 20 个审查面均给出证据或限制。仍不能宣称零生产风险。正式入口必须验证真实 SSO、剥离并重写身份头、限制整个 multipart 请求体；生产平台须完成真实生成服务联调、存储恢复演练，给 PostgreSQL 上线连接池/迁移与保留策略，并在目标 K8s 用真实模型、配额、冷/热缓存进行 75 组峰值与长稳测试。不要把本机 75 个独立目录读取当作 75 人同时拖动。
 
-核对工具：`npm run test:visual`、`npm run test:screens`、`node tests/e2e/workshop-demo-build.test.cjs`（传入本机预览 URL）、`python -m benchmarks.verify_workshop_v2 --docker --seconds 30`（带上 API / Frontend 工作区路径），以及 `python -m benchmarks.v2_render_pressure --help`。本机基线合计 51 个真实 VTK 测试、31 个 API 测试、10 个前端单测；另外逐页、角色隔离、真实浏览器操作和供应商样例不可与单测重复计数。
+核对工具：`npm run test:visual`、`npm run test:screens`、`node tests/e2e/workshop-demo-build.test.cjs`（传入本机预览 URL）、`python -m benchmarks.verify_workshop_v2 --docker --seconds 30`（带上 API / Frontend 工作区路径），以及 `python -m benchmarks.v2_render_pressure --help`。本机基线合计 51 个真实 VTK 测试、32 个 API 测试、10 个前端单测；另外逐页、角色隔离、真实浏览器操作和供应商样例不可与单测重复计数。
+
+### 填充态补审：生成结果 → 单体 URDF 校准
+
+正式前端按原型补齐了两张等高面板、六个方形视图区以及可展开的真实任务详情。用 Chrome/Edge + PostgreSQL + 私有 TLS MinIO + 原生 VTK 重跑。Chrome 从任务结果经过「保存并校准」调整原生关节到下边界，保存后关闭、再开仍读回同值；Edge 验证「仅保存」。API 另覆盖姿态驱动预览变化、非法关节、旧 revision、幂等重试、标称尺寸不变以及旧组装版本固定。验证是本机、合成数据和确定性生成适配，不改变生产验收门槛。

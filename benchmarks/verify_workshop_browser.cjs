@@ -159,16 +159,38 @@ async function verify(channel) {
       await dialog.getByRole("button", { name: "返回六向预览", exact: true }).click();
       await dialog.waitFor({ state: "hidden" });
     }
+    const calibrate = channel === "chrome";
     const saved = page.waitForResponse(r => r.url().endsWith("/decide"));
-    await page.getByRole("button", { name: "仅保存", exact: true }).click();
+    await page.getByRole("button", { name: calibrate ? "保存并校准" : "仅保存", exact: true }).click();
     const receipt = await (await saved).json();
     assert.equal(receipt.code, 0, JSON.stringify(receipt));
     assert.ok(receipt.data.assetId);
     await views.waitFor({ state: "hidden" });
-    await page.getByText("结果已保存到我的模型。", { exact: true }).waitFor();
     assert.equal(new Set(images.filter(p => /\/api\/jobs\/[^/]+\/preview\//.test(p))).size, 6);
-    const assetPreview = page.getByRole("dialog", { name: taskName, exact: true });
-    await assetPreview.getByRole("button", { name: "关闭预览", exact: true }).click();
+    if (calibrate) {
+      const slider = page.getByRole("slider", { name: "axis", exact: true });
+      await slider.waitFor();
+      const changed = page.waitForResponse(r => {
+        if (!r.url().endsWith("/drafts/frame")) return false;
+        return r.request().postDataJSON()?.scene?.instances?.[0]?.joints?.axis === -1.57;
+      });
+      await slider.press("Home");
+      assert.equal((await (await changed).json()).code, 0);
+      const savedPose = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
+      await page.getByRole("button", { name: "保存", exact: true }).click();
+      assert.equal((await (await savedPose).json()).code, 0);
+      const newAsset = page.locator("article.card").filter({
+        has: page.getByRole("heading", { name: taskName, exact: true }),
+      });
+      await newAsset.getByRole("button", { name: "尺寸校准", exact: true }).click();
+      await slider.waitFor();
+      assert.equal(await slider.inputValue(), "-1.57");
+      await page.getByRole("button", { name: "返回", exact: true }).click();
+    } else {
+      await page.getByText("结果已保存到我的模型。", { exact: true }).waitFor();
+      const assetPreview = page.getByRole("dialog", { name: taskName, exact: true });
+      await assetPreview.getByRole("button", { name: "关闭预览", exact: true }).click();
+    }
     const icon = page.getByRole("button", { name: "删除 " + taskName, exact: true });
     const confirmDelete = page.getByRole("dialog", { name: "删除", exact: true });
     const deleteRequests = [];
