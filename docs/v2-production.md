@@ -46,7 +46,16 @@ python -m benchmarks.verify_workshop_v2 --api-root ..\api --frontend-root ..\fro
 
 没有浏览器环境时可以省略 `--frontend-root`，但不算完成 UI 验收；省略 `--docker` 使用临时 SQLite 和本地文件，只适合冒烟检查。测试专用 MinIO 镜像不是生产部署建议。验收不使用厂内照片或公司凭证。
 
-只想看实际运行的页面时，使用相同命令去掉 --docker 和 --output，增加 --preview-minutes 30。脚本输出本机链接并准备合成组装，不会访问生产存储。
+### Windows 本机预览与离线动画
+
+从 Scene 根目录运行。联网只在初次安装依赖或构建前端时需要；以下启动器不拉取 Docker 镜像，也不连接正式数据库。默认打开固定地址 `http://127.0.0.1:52946/`，最长运行 120 分钟；关闭或到期后重跑同一命令。保持 PowerShell 窗口打开，可用 Ctrl+C 提前停止。端口被占用时用 `-Port 52947`，不关闭其他应用。
+
+```powershell
+.\benchmarks\start_workshop_preview.ps1
+.\benchmarks\start_workshop_preview.ps1 -OfflineDemo
+```
+
+工作台标题旁点「播放操作演示」，在独立页手动点「播放」，也可用「上一步／下一步」。`-OfflineDemo` 直接打开同一份定版 HTML，不需要端口、Python 或 Docker；仍然只是演示，不连接模型库。若仓库不使用默认相邻目录，传 `-ApiRoot`、`-FrontendRoot`，在首次准备后也可传 `-PythonExe`、`-MesaRoot` 或 `-Dependencies`。本机预览只使用合成数据和已在仓库中的公开机器人样例；不要把厂内资产上传到演示环境。见 [动画与本机预览 20 项复审](v2-animation-recheck.md)。
 
 本轮逐屏复刻、20 轮独立审查和复测结论见 [发布审查记录](v2-release-review.md)。当前 Scene 对仓库已有 8 个公开 URDF ZIP 复测：148 个文件哈希一致、58 个独立关节端点及越界拒绝通过；实际 Worker 对每个包返回 native rig 元数据及可用 GLB。未导入或发布厂内样例。
 

@@ -15,7 +15,7 @@ MAX_REQUEST_BYTES = 33 * 1024 * 1024
 
 
 @contextmanager
-def browser_gateway(api_url: str, static_dir: Path, fixture_headers: dict):
+def browser_gateway(api_url: str, static_dir: Path, fixture_headers: dict, *, port: int = 0):
     root = static_dir.resolve(strict=True)
     if not (root / "index.html").is_file():
         raise RuntimeError("Build the frontend before running browser acceptance.")
@@ -88,7 +88,7 @@ def browser_gateway(api_url: str, static_dir: Path, fixture_headers: dict):
                     },
                 )
 
-        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:

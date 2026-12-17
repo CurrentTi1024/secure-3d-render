@@ -669,7 +669,10 @@ def run(args):
             print("v2 flow", json.dumps(checks), flush=True)
             if args.frontend_root:
                 with browser_gateway(
-                    address, args.frontend_root / "dist", production_headers or {}
+                    address,
+                    args.frontend_root / "dist",
+                    production_headers or {},
+                    port=args.preview_port,
                 ) as web:
                     if args.preview_minutes:
                         key = (production_headers or {}).get(
@@ -741,9 +744,21 @@ if __name__ == "__main__":
         "--frontend-root", type=Path, help="Use this checkout's built dist and local Playwright"
     )
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--preview-minutes", type=int, choices=range(31), default=0)
+    parser.add_argument("--preview-minutes", type=int, default=0)
+    parser.add_argument("--preview-port", type=int, default=0)
 
     args = parser.parse_args()
+    if not 0 <= args.preview_minutes <= 480:
+        parser.error("--preview-minutes must be 0–480")
+    if args.preview_port and (
+        not args.preview_minutes or not 1024 <= args.preview_port <= 65535
+    ):
+        parser.error("--preview-port requires preview mode and a port between 1024 and 65535")
+    if args.preview_port:
+        with socket.socket() as check:
+            check.settimeout(0.25)
+            if check.connect_ex(("127.0.0.1", args.preview_port)) == 0:
+                parser.error("preview port unavailable; choose a different --preview-port")
     if args.preview_minutes and not args.frontend_root:
         parser.error("--preview-minutes requires --frontend-root")
     if not 1 <= args.seconds <= 1800 or not args.api_root.is_dir():

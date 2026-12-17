@@ -29,7 +29,7 @@ async function verify(channel) {
     await page.goto(origin, { waitUntil: "domcontentloaded" });
     const [demo] = await Promise.all([
       context.waitForEvent("page"),
-      page.getByRole("link", { name: /查看操作演示/ }).click(),
+      page.getByRole("link", { name: /播放操作演示/ }).click(),
     ]);
     const demoRequests = [];
     demo.on("request", req => {
