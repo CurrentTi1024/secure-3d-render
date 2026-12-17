@@ -2,7 +2,15 @@
 
 更新于 2026-12-17。编号对应[需求](requirements.md)。开发前查阅[设计](design.md)、[决策](decisions.md)和[验证记录](verification.md)。
 
-## 最新增量 · 2026-12-17 真实 URDF 兼容
+## 最新增量 · 2026-12-17 公共 API 与真实样例交付
+
+三仓使用 feat/workshop-scene。API [47be5d2](https://github.com/CurrentTi1024/secure-3d-render-api/commit/47be5d2b1f558cf31dd1ad671016ec1ad9bef60a) 和前端 [343ee21](https://github.com/CurrentTi1024/secure-3d-render-frontend/commit/343ee216efe6f324e7769edee40bd557483b7c90) 必须配套。Render 从 d82636d 继续。先读 design.md §1.1、§1.2 与 D14–D15。
+
+- 评审原型及其回归脚本已放入[前端开发分支](https://github.com/CurrentTi1024/secure-3d-render-frontend/blob/feat/workshop-scene/prototype.html)，与 8cf4da5 内容相同。正式 React 入口使用新 JSON 协议。
+- 8 个公开 ZIP、来源和许可已放入 [Render 开发分支](https://github.com/CurrentTi1024/secure-3d-render/tree/feat/workshop-scene/benchmarks/fixtures)，可从仓库离线复测。此记录替代早先的仅本机保存安排。
+- 图像与视频产出 GLB，文字可产出 URDF 原档。用户上传依赖包时使用一个 ZIP。业务错误按 code 判断。企业 AI、网关、正式存储与容量仍按原计划验收。
+
+## 早期增量 · 2026-12-17 真实 URDF 兼容
 
 开发分支 feat/workshop-scene。Render 从 1fc06fa 继续，API 552be17，Frontend bb749be。先读本段和 [真实模型测试结果](verification.md)，下方首轮提交仅作历史基线。
 
