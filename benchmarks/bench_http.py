@@ -20,7 +20,7 @@ def serve(cpu, port):
 
     from workshop_render import main as worker
     from workshop_render import renderer
-    from workshop_render.glb import read
+    from workshop_render.geometry.glb import read
     from workshop_render.samples import fixture
 
     worker.configure_device()

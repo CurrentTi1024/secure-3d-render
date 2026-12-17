@@ -41,7 +41,7 @@ def sample(case):
     if heavy:
         import trimesh as tm
 
-        from workshop_render.glb import binary
+        from workshop_render.geometry.glb import binary
 
         mesh = tm.creation.icosphere(
             subdivisions=7 if case == "texture" else 6, radius=0.42
@@ -102,7 +102,7 @@ def check(expected):
 
 def run(args):
     from workshop_render import renderer
-    from workshop_render.glb import posed, read
+    from workshop_render.geometry.glb import posed, read
 
     print(
         "cpu",

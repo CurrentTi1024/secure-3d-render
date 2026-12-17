@@ -4,7 +4,7 @@ import statistics
 from time import perf_counter, process_time
 
 from workshop_render import renderer
-from workshop_render.glb import posed, read
+from workshop_render.geometry.glb import posed, read
 from workshop_render.samples import fixture
 
 

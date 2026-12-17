@@ -1,5 +1,9 @@
 # 验证记录 · 2026-12-16
 
+## 2026-12-17 · 三仓主线整合与目录重构
+
+R01–R12 目录迁移回归。Windows、VTK 9.7.2、Chrome，API 6b2fcdc、Frontend ae59c18、Render 基于 beb667c。python -m pytest -q 通过 35 项。python -m benchmarks.check_editor 通过 11 项 API 测试、React 17 宿主嵌入 React 18、上传错误、关节松手刷新、移动和保存重开。Starlette TestClient 仍有 httpx 弃用警告。python -m benchmarks.vendor_models benchmarks/fixtures 通过 8 包、58 关节及机台与夹爪组合。前端 TypeScript、Vite 构建、4 项手势与原型浏览器回归通过。修复首次进入单体目录尚未加载 revision 就上传导致的 409。真实企业服务和压力未复测。
+
 Windows，Python 3.14.2，VTK 9.7.2，NVIDIA RTX 4070 / OpenGL 4.5，Node 24。测试资产为代码生成的机台、标准手臂和尺寸基准块。未使用企业数据。
 
 ## 2026-12-16 · 原仓库联调与 75 组模拟
@@ -142,7 +146,7 @@ Render feat/workshop-scene（85e99f2 + 7844d7d 及本轮实现），API 1ccf74e�
 npm.cmd ci
 node node_modules/typescript/bin/tsc --noEmit
 node node_modules/vite/bin/vite.js build
-node --experimental-strip-types --test handles.test.mjs
+npm test
 # Render，使用已安装依赖的 Python
 python -m pytest -q --tb=short
 python -m benchmarks.check_editor

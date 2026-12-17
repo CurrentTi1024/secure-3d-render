@@ -1,5 +1,9 @@
 # 开发进度与交接
 
+## 2026-12-17 · 三仓主线整合与目录重构
+
+三仓以 main 作为开发入口。Render 包含 beb667c 和轻量化分支，API 6b2fcdc，Frontend ae59c18（包含原型 8cf4da5）。下文分支号是历史记录。请使用同级目录，按 README 安装依赖。原型在前端 prototypes/prototype.html。后续验证企业网关、真实生成服务及并发容量。
+
 更新于 2026-12-17。编号对应[需求](requirements.md)。开发前查阅[设计](design.md)、[决策](decisions.md)和[验证记录](verification.md)。
 
 ## 最新增量 · 2026-12-17 公共 API 与真实样例交付
@@ -19,7 +23,7 @@
 
 ## 正式代码 · 2026-12-17
 
-三仓开发分支均为 `feat/workshop-scene`。Render [分支](https://github.com/CurrentTi1024/secure-3d-render/tree/feat/workshop-scene) 以 main 85e99f2 为基线，包含 PR #1 的 7844d7d。API [1ccf74e](https://github.com/CurrentTi1024/secure-3d-render-api/commit/1ccf74e8537e6417ab59f58f1f69495bbf7e8e07)，Frontend [e472992](https://github.com/CurrentTi1024/secure-3d-render-frontend/commit/e472992b6cae0eb1cb2e6e8c5bca8d34c9bffc82)。三仓一起检出后按 [验证记录](verification.md) 复测。main/dev 尚未合入正式代码。原型 8cf4da5 只作交互参考。
+三仓开发分支均为 `feat/workshop-scene`。Render [分支](https://github.com/CurrentTi1024/secure-3d-render/tree/feat/workshop-scene) 以 main 85e99f2 为基线，包含 PR #1 的 7844d7d。API [1ccf74e](https://github.com/CurrentTi1024/secure-3d-render-api/commit/1ccf74e8537e6417ab59f58f1f69495bbf7e8e07)，Frontend [e472992](https://github.com/CurrentTi1024/secure-3d-render-frontend/commit/e472992b6cae0eb1cb2e6e8c5bca8d34c9bffc82)。三仓一起检出后按 [验证记录](verification.md) 复测。该记录对应合并前的开发阶段。原型 8cf4da5 只作交互参考。
 
 | 任务 | 已交付到开发分支 | 继续开发与验收 |
 |---|---|---|

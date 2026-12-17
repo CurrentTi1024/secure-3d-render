@@ -1,5 +1,9 @@
 # Secure 3D Render
 
+## 目录与入口
+
+Render 入口为 src/workshop_render/main.py。geometry/ 负责 GLB、URDF、网格解析、轻量化和装配，renderer.py 负责 VTK 出图。tests/ 为回归测试，benchmarks/ 为性能与跨仓联调工具，docs/ 为三仓共享规格。
+
 Robotic Workshop 复赛的静态 3D 编辑器渲染服务。浏览器发送视角、位姿和拾取坐标，业务 API 从私有存储读取模型，Render 返回 PNG 图层及量测结果。导入后的模型和组合文件只在服务端流转。
 
 **试点建议**　先用两个单核 CPU Worker 验证轻量模型，限制拖动预览频率。5 件轻量场景每秒 8 次编辑请求的 P95 为 220 ms，10 件时升到 7.53 s。高面数贴图模型需要单独验证，当前数据不足以承诺 75 组并发。
@@ -54,8 +58,8 @@ $env:WORKSHOP_API_PORT = '8920'
 $renderPort = 8921
 $env:RENDER_URL = "http://127.0.0.1:$renderPort"
 & .\benchmarks\device.ps1 cpu   # 使用显卡时将 cpu 改为 gpu
-$renderProcess = Start-Process $py -ArgumentList "-m uvicorn worker:app --host 127.0.0.1 --port $renderPort" -RedirectStandardError "$PWD\render.log" -WindowStyle Hidden -PassThru
-$apiProcess = Start-Process $py -WorkingDirectory $api -ArgumentList "-m uvicorn api:app --host 127.0.0.1 --port $env:WORKSHOP_API_PORT" -WindowStyle Hidden -PassThru
+$renderProcess = Start-Process $py -ArgumentList "-m uvicorn --app-dir src workshop_render.main:app --host 127.0.0.1 --port $renderPort" -RedirectStandardError "$PWD\render.log" -WindowStyle Hidden -PassThru
+$apiProcess = Start-Process $py -WorkingDirectory $api -ArgumentList "-m uvicorn --app-dir src workshop_api.main:app --host 127.0.0.1 --port $env:WORKSHOP_API_PORT" -WindowStyle Hidden -PassThru
 for ($i = 0; $i -lt 30; $i++) {
     if ($renderProcess.HasExited -or (Select-String -Quiet -Path .\render.log -Pattern 'Application startup complete')) { break }
     Start-Sleep -Seconds 1
@@ -117,7 +121,15 @@ try {
 | 332,648 面、2048² 贴图 | 10 s | 9,094 ms | 1,803 MiB |
 | 86,888 面、512² 贴图 | 12 s | 527 ms | 537 MiB |
 
-优先验证轻量副本用于交互，原模型用于最终量测和导出。自动生成副本尚未实现。完整 14 档共 1,104 次请求，详见[原始统计与限制](docs/capacity.md)。
+优先验证轻量副本用于交互，原模型用于最终量测和导出。现已实现自动生成，以上历史压测仍为独立样本。完整 14 档共 1,104 次请求，详见[原始统计与限制](docs/capacity.md)。
+
+### GLB 和 URDF 交互副本
+
+部署顺序为 Render → API → 前端。URDF 或 ZIP 先按零关节位姿转换成完整静态 GLB，再与直接上传及 AI 生成的 GLB 共用入库检查。校准后重新生成。内部 inspect 的 options 加入 interactionProxy=true，成功时额外返回 Base64 proxy、originalFaces、proxyFaces。单独调用 urdf 仍返回完整 GLB。已有资产未批量回填。
+
+每个至少 4,096 面的网格按位置、UV 和顶点色合并重复点，用 VTK DecimatePro 尝试删除 75% 的面，保留拓扑和边界点。纹理最长边限制为 512。副本重新解析后，若体积未减小、面数不一致或包围盒任一端偏移超过最长边的 0.5%，则不用副本。包围盒检查不能保证局部精度。仅拖动旋转和环视用副本，松手、点选、量测、尺寸校准、六视图及提交使用完整模型。
+
+Linux EGL llvmpipe、VTK 9.7.2 合成球体单例，2048² 纯色贴图，固定等轴测，预热 1 次后取 10 次解析和渲染中位数。81,920 → 20,480 面，1,820,388 → 453,944 字节，132.5 → 53.8 ms，轮廓 IoU 0.9996。生成耗时约 397 ms。未计网络、存储及并发，真实 SAM 和机械件仍需验证。
 
 ## 3. MinIO 如何存储
 
@@ -128,8 +140,9 @@ try {
 | 对象键 | 何时写入 | 用途 |
 |---|---|---|
 | `2027/team01/assets/{asset_id}/model.glb` | 上传、生成或校准 | 当前可编辑的静态模型，校准时覆盖 |
+| `2027/team01/assets/{asset_id}/interaction.glb` | 入库或校准时按需生成 | 拖动预览，缺失或摘要不符回退原模型 |
 | `2027/team01/assets/{asset_id}/source.urdf` | 输入为独立 URDF | 保留含基本几何体的原始描述 |
-| `2027/team01/assets/{asset_id}/source.zip` | 输入为 URDF 依赖包 | 原样保存唯一 URDF 及其引用的 STL/OBJ，保留相对路径 |
+| `2027/team01/assets/{asset_id}/source.zip` | 输入为 URDF 依赖包 | 原样保存唯一 URDF 及其引用的 STL、OBJ、静态 DAE 或 PLY，保留相对路径 |
 | `2027/team01/assets/{asset_id}/previews/{version}-{view}.png` | 首次请求对应视图 | 按版本缓存，尺寸更新后使用新版本 |
 | `2027/team01/assemblies/{assembly_id}/model.glb` | 提交组合 | 独立静态快照，后续修改草稿不改变该文件 |
 | `2027/team01/assemblies/{assembly_id}/previews/{version}-{view}.png` | 首次查看组合 | 评委和展示页读取的图片 |

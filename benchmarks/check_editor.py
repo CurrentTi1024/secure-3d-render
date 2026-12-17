@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 API = ROOT.with_name("secure-3d-render-api")
 
 
-def start(stack, env, directory, endpoint, check):
+def start(stack, env, directory, endpoint, check, expected_assets=0):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -26,6 +26,8 @@ def start(stack, env, directory, endpoint, check):
             sys.executable,
             "-m",
             "uvicorn",
+            "--app-dir",
+            "src",
             endpoint,
             "--host",
             "127.0.0.1",
@@ -46,13 +48,16 @@ def start(stack, env, directory, endpoint, check):
             try:
                 response = client.get(url + check)
                 response.raise_for_status()
-                expected = (
-                    {"backend": "llvmpipe"}
-                    if check == "/health"
-                    else {"demo": True, "assets": []}
-                )
-                if not expected.items() <= response.json().items():
+                expected = {"backend": "llvmpipe"} if check == "/health" else {"demo": True}
+                payload = response.json()
+                if check == "/api/state":
+                    if payload["code"] != 0:
+                        raise RuntimeError(payload["message"])
+                    payload = payload["data"]
+                if not expected.items() <= payload.items():
                     raise RuntimeError(f"Unexpected {endpoint} environment")
+                if check == "/api/state" and len(payload["assets"]) != expected_assets:
+                    raise RuntimeError("Unexpected fixture count")
                 return port
             except (httpx.ConnectError, httpx.ConnectTimeout):
                 time.sleep(0.1)
@@ -73,9 +78,9 @@ def main():
         )
         for key in ("DATABASE_URL", "MINIO_ENDPOINT", "AI_TOKEN", "AI_URL"):
             env.pop(key, None)
-        port = start(stack, env, ROOT, "worker:app", "/health")
+        port = start(stack, env, ROOT, "workshop_render.main:app", "/health")
         env["RENDER_URL"] = f"http://127.0.0.1:{port}"
-        env["DEMO_API_PORT"] = str(start(stack, env, API, "api:app", "/api/state"))
+        env["DEMO_API_PORT"] = str(start(stack, env, API, "workshop_api.main:app", "/api/state"))
         subprocess.run(
             [
                 sys.executable,
@@ -87,7 +92,7 @@ def main():
                 "no:cacheprovider",
                 "--basetemp",
                 str(Path(temp) / "tests"),
-                "test_integration.py",
+                "tests",
             ],
             env=env,
             cwd=API,
@@ -95,6 +100,9 @@ def main():
         )
         env.pop("WORKER_TOKEN")
         subprocess.run(["node", "benchmarks/host_compat.mjs"], env=env, cwd=ROOT, check=True)
+        frontend = ROOT.with_name("secure-3d-render-frontend")
+        env["WORKSHOP_API_PORT"] = env["DEMO_API_PORT"]
+        subprocess.run(["node", "tests/e2e/studio.test.mjs"], env=env, cwd=frontend, check=True)
 
 
 if __name__ == "__main__":

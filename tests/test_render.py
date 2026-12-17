@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from workshop_render.glb import binary, inspect_glb, posed, read, resized
+from workshop_render.geometry.glb import binary, inspect_glb, posed, read, resized
 from workshop_render.renderer import render
 from workshop_render.samples import fixture
 

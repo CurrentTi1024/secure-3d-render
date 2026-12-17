@@ -5,8 +5,8 @@ import pytest
 import trimesh as tm
 from defusedxml.common import DefusedXmlException
 
-from workshop_render.glb import read
-from workshop_render.urdf import convert
+from workshop_render.geometry.glb import read
+from workshop_render.geometry.urdf import convert
 
 
 def package(xml, path, data):
@@ -21,7 +21,7 @@ def robot(shape):
     return f'<robot name="r"><link name="base"><visual><geometry>{shape}</geometry></visual></link></robot>'.encode()
 
 
-@pytest.mark.parametrize("ext", ["stl", "obj"])
+@pytest.mark.parametrize("ext", ["stl", "obj", "ply"])
 def test_mesh_dependency(ext):
     mesh = tm.creation.box(extents=[1, 2, 3])
     data = mesh.export(file_type=ext)
@@ -54,3 +54,90 @@ def test_joint_origin():
 def test_rejected_inputs(data):
     with pytest.raises((ValueError, DefusedXmlException)):
         convert(data)
+
+
+def test_obj_concave_polygon_with_guides():
+    # Concave face, relative indices, auxiliary lines/points and an unused distant vertex.
+    data = b"""mtllib color.mtl
+v 0 0 0
+v 2 0 0
+v 2 2 0
+v 1 1 0
+v 0 2 0
+usemtl red
+f -5 -4 -3 -2 -1
+v 0 0 1
+f 1 2 6
+v 100 200 300
+p 7
+l 1 7
+"""
+    scene = read(convert(package(robot('<mesh filename="a.obj"/>'), "kit/a.obj", data)))
+    assert scene.extents == pytest.approx([2, 1, 2])
+    assert scene.area == pytest.approx(4)
+
+
+def test_line_only_auxiliary_and_missing_material():
+    xml = robot('<mesh filename="line.obj"/>').replace(
+        b"</link>",
+        b'<visual><geometry><box size="1 2 3"/></geometry><material name="missing"/></visual></link>',
+    )
+    line = b"v 0 0 0\nv 2 2 2\nl 1 2\n"
+    assert read(convert(package(xml, "kit/line.obj", line))).extents == pytest.approx([1, 3, 2])
+    with pytest.raises(ValueError, match="No renderable surface"):
+        convert(package(robot('<mesh filename="line.obj"/>'), "kit/line.obj", line))
+
+
+@pytest.mark.parametrize(
+    ("kind", "indices"),
+    [(b"polylist", b"0 1 2 3"), (b"tristrips", b"0 1 3 2"), (b"trifans", b"0 1 2 3")],
+)
+def test_collada_units_transform_and_mixed_primitives(kind, indices):
+    from workshop_render.geometry.surfaces import dae_surface
+
+    data = b"""<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema">
+    <asset><unit meter="0.001"/><up_axis>Z_UP</up_axis></asset>
+    <library_geometries><geometry id="g"><mesh>
+    <source id="p"><float_array>0 0 0 100 0 0 100 50 0 0 50 0</float_array>
+    <technique_common><accessor count="4" stride="3"/></technique_common></source>
+    <vertices id="v"><input semantic="POSITION" source="#p"/></vertices>
+    <lines/><polylist><input semantic="VERTEX" source="#v" offset="0"/>
+    <vcount>4</vcount><p>0 1 2 3</p></polylist></mesh></geometry></library_geometries>
+    <library_visual_scenes><visual_scene id="s"><node><translate>0 0 45</translate>
+    <instance_geometry url="#g"/></node></visual_scene></library_visual_scenes>
+    <scene><instance_visual_scene url="#s"/></scene></COLLADA>"""
+    data = data.replace(b"polylist", kind).replace(b"0 1 2 3", indices)
+    if kind != b"polylist":
+        data = data.replace(b"<vcount>4</vcount>", b"")
+        repeated = data.replace(b"<p>" + indices + b"</p>", b"<p>0 1 2</p><p>0 2 3</p>")
+        assert dae_surface(repeated).face_normals[:, 2] == pytest.approx([1, 1])
+        for invalid in (b"0 1", b"0 1 6", b"-1 1 2"):
+            with pytest.raises(ValueError):
+                dae_surface(data.replace(indices, invalid))
+    result = dae_surface(data)
+    assert result.area == pytest.approx(0.005)
+    assert result.face_normals[:, 2] == pytest.approx([1, 1])
+    assert result.extents == pytest.approx([0.1, 0.05, 0])
+    assert result.bounds[0, 2] == pytest.approx(0.045)
+    with pytest.raises(ValueError):
+        dae_surface(data.replace(b"#g", b"https://example.invalid/mesh"))
+
+
+def test_negative_mimic_intersection():
+    from workshop_render.geometry.urdf import articulate
+
+    xml = robot('<box size="1 1 1"/>').replace(
+        b"</robot>",
+        b"""
+    <link name="left"/><link name="right"/>
+    <joint name="drive" type="prismatic"><parent link="base"/><child link="left"/>
+    <limit lower="0" upper=".06"/></joint>
+    <joint name="follow" type="prismatic"><parent link="base"/><child link="right"/>
+    <limit lower="-.03" upper=".01"/><mimic joint="drive" multiplier="-2" offset=".01"/></joint>
+    </robot>""",
+    )
+    _, frames, controls = articulate(xml, {"drive": 0.02})
+    assert controls[0]["upper"] == pytest.approx(0.02)
+    assert frames["right"][0, 3] == pytest.approx(-0.03)
+    with pytest.raises(ValueError):
+        articulate(xml, {"drive": 0.03})

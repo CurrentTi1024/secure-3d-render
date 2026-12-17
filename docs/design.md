@@ -1,5 +1,9 @@
 # Robotic Workshop 复赛｜3D 场景与机器人装配平台
 
+## 2026-12-17 · 三仓主线整合与目录重构
+
+Render 使用 src/workshop_render，geometry 子包统一存放 GLB、URDF、网格解析、轻量化和装配。API 使用 src/workshop_api，分离认证、数据契约、资产处理、渲染客户端、生成与存储。两个服务分别以 workshop_render.main:app 和 workshop_api.main:app 启动，未安装包时指定 --app-dir src。前端 src/main.tsx 组合应用，生成与编辑按 features 分离，shared 承载请求、类型和共享组件。旧入口保留在 legacy，原型与生产构建分离。三个项目根目录均保留构建配置。HTTP 契约不变。
+
 **设计基线 2026-12-16** · 75 组跨厂团队。复赛完成静态布局、尺寸核对、作品提交与资产沉淀。本期增加手动正向运动学调姿，交付当前姿态的装配结果。详见[业务需求](requirements.md)、[决策记录](decisions.md)、[进度](progress.md)及[验收](verification.md)。下文第 2 至 5 节以服务端路径为基线，部署与容量数字为规划假设。
 
 页面架构与保存规则见 [需求 R11–R12](requirements.md)，三仓增量接口见第 6 节。旧版静态路径仅用于兼容。

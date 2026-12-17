@@ -5,7 +5,7 @@ import itertools
 import numpy as np
 import trimesh as tm
 
-from .glb import binary
+from .geometry.glb import binary
 
 
 def fixture(name):
