@@ -230,7 +230,7 @@ Render 的 /internal/rig 返回 link 名称与可调关节。/internal/frame 和
 ## 8. R02 外部 URDF 网格与关节边界
 
 - 导入独立 URDF 或仅含一份已展开 URDF 的 ZIP。mesh 依赖按相对路径或 package:// 在包内解析。支持 STL、OBJ、静态 COLLADA DAE、PLY 表面。仍要求有可渲染表面和有效三维范围。点和线不参与量测，纯线框、纯点云、缺失或歧义依赖、未展开 Xacro、DAE 骨骼控制器与带孔多边形不在当前支持范围。
-- OBJ 忽略辅助点、线、材质指令和无引用顶点。面支持相对索引和简单凹多边形。DAE 解析本地几何引用、单位、上轴、节点变换、triangles、polylist、polygons，跳过辅助线。多边形每面最多 4096 个顶点。源包保留，材质缺失时允许默认外观，不读取外部纹理。OBJ/DAE 外部材质与贴图保真未验收。
+- OBJ 忽略辅助点、线、材质指令和无引用顶点。面支持相对索引和简单凹多边形。DAE 解析本地几何引用、单位、上轴、节点变换、triangles、polylist、polygons、tristrips、trifans，跳过辅助线。多边形每面最多 4096 个顶点。源包保留，材质缺失时允许默认外观，不读取外部纹理。OBJ/DAE 外部材质与贴图保真未验收。
 - 单包 32 MiB，展开共 64 MiB，256 个 ZIP 条目，URDF XML 2 MiB。每个 Worker 在内存中按扩展名和 SHA-256 缓存原始网格，顶点与面数组预算 64 MiB、最多 128 条，实际进程开销另计。每个 visual 按副本变换，授权、文件校验继续由 API 执行。
 - revolute、prismatic 从 limit 读取。mimic 通过 multiplier 和 offset 反推独立关节可用区间并求交集，锁定关节隐藏。continuous 界面给出单圈范围。无有效关节限位不得猜测。界面度与毫米仅作显示，接口沿用弧度和米。
 - 相机自动适应后首次编辑固定画面中心及比例，避免单件平移时被重新居中。拾取帧直接用于高亮。

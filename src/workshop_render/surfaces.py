@@ -100,7 +100,7 @@ def dae_geometry(mesh):
         if primitive.tag in ("source", "vertices", "lines", "linestrips", "extra"):
             continue
         if (
-            primitive.tag not in ("triangles", "polylist", "polygons")
+            primitive.tag not in ("triangles", "polylist", "polygons", "tristrips", "trifans")
             or primitive.find("ph") is not None
         ):
             raise ImportIssue("DAE supports static triangles and polygons without holes.")
@@ -118,6 +118,20 @@ def dae_geometry(mesh):
             continue
         if primitive.tag == "triangles":
             faces = np.concatenate(groups).reshape(-1, 3)
+        elif primitive.tag in ("tristrips", "trifans"):
+            require(int(primitive.get("count", len(groups))) == len(groups))
+            require(all(len(g) >= 3 for g in groups))
+            require(total + sum(len(g) - 2 for g in groups) <= FACE_LIMIT)
+            batches = []
+            for g in groups:
+                batch = np.column_stack((g[:-2], g[1:-1], g[2:]))
+                if primitive.tag == "trifans":
+                    batch[:, 0] = g[0]
+                else:
+                    # Alternating strip winding restarts at every p element.
+                    batch[1::2, :2] = batch[1::2, 1::-1].copy()
+                batches.append(batch)
+            faces = np.concatenate(batches)
         else:
             if primitive.tag == "polylist":
                 sizes = array(primitive.findtext("vcount"), np.int64)

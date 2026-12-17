@@ -204,3 +204,7 @@ Render feat/workshop-scene、API 47be5d2、Frontend 343ee21。新协议实测 11
 python -m benchmarks.vendor_fixtures benchmarks/fixtures
 python -m benchmarks.vendor_models benchmarks/fixtures
 ```
+
+### 2026-12-17 T02–T04、T06 静态 DAE 补测
+
+Windows CPU，Render feat/workshop-scene 基线 87efdcb，API 47be5d2，Frontend 343ee21。python -m pytest -q --tb=short 共 35 项通过。合成 DAE 覆盖辅助线与三角带、三角扇混用，多段起始绕序、面积与法向、非法索引和过短序列。python -m benchmarks.vendor_models benchmarks/fixtures 通过 8 包、58 关节端点、缩略图及七视角，机台、OMY 和模拟 Text2CAD 夹爪安装、开合、J2、保存重开通过。厂内原包与真实 Agent 待验，公开样例回归不代表包含新增图元。

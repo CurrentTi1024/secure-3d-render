@@ -88,7 +88,11 @@ def test_line_only_auxiliary_and_missing_material():
         convert(package(robot('<mesh filename="line.obj"/>'), "kit/line.obj", line))
 
 
-def test_collada_units_transform_and_mixed_primitives():
+@pytest.mark.parametrize(
+    ("kind", "indices"),
+    [(b"polylist", b"0 1 2 3"), (b"tristrips", b"0 1 3 2"), (b"trifans", b"0 1 2 3")],
+)
+def test_collada_units_transform_and_mixed_primitives(kind, indices):
     from workshop_render.surfaces import dae_surface
 
     data = b"""<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema">
@@ -102,7 +106,17 @@ def test_collada_units_transform_and_mixed_primitives():
     <library_visual_scenes><visual_scene id="s"><node><translate>0 0 45</translate>
     <instance_geometry url="#g"/></node></visual_scene></library_visual_scenes>
     <scene><instance_visual_scene url="#s"/></scene></COLLADA>"""
+    data = data.replace(b"polylist", kind).replace(b"0 1 2 3", indices)
+    if kind != b"polylist":
+        data = data.replace(b"<vcount>4</vcount>", b"")
+        repeated = data.replace(b"<p>" + indices + b"</p>", b"<p>0 1 2</p><p>0 2 3</p>")
+        assert dae_surface(repeated).face_normals[:, 2] == pytest.approx([1, 1])
+        for invalid in (b"0 1", b"0 1 6", b"-1 1 2"):
+            with pytest.raises(ValueError):
+                dae_surface(data.replace(indices, invalid))
     result = dae_surface(data)
+    assert result.area == pytest.approx(0.005)
+    assert result.face_normals[:, 2] == pytest.approx([1, 1])
     assert result.extents == pytest.approx([0.1, 0.05, 0])
     assert result.bounds[0, 2] == pytest.approx(0.045)
     with pytest.raises(ValueError):
