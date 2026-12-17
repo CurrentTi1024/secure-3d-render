@@ -238,3 +238,11 @@ Render 的 /internal/rig 返回 link 名称与可调关节。/internal/frame 和
 - 单包 32 MiB，展开共 64 MiB，256 个 ZIP 条目，URDF XML 2 MiB。每个 Worker 在内存中按扩展名和 SHA-256 缓存原始网格，顶点与面数组预算 64 MiB、最多 128 条，实际进程开销另计。每个 visual 按副本变换，授权、文件校验继续由 API 执行。
 - revolute、prismatic 从 limit 读取。mimic 通过 multiplier 和 offset 反推独立关节可用区间并求交集，锁定关节隐藏。continuous 界面给出单圈范围。无有效关节限位不得猜测。界面度与毫米仅作显示，接口沿用弧度和米。
 - 相机自动适应后首次编辑固定画面中心及比例，避免单件平移时被重新居中。拾取帧直接用于高亮。
+
+## 代码组织与依赖方向
+
+- React 页面组合业务功能。目录请求由自定义 Hook 管理防抖、依赖更新和过期响应。关节滑杆与坐标输入单独维护提交时机。共享客户端检查 HTTP 和业务码，泛型只约束编译期，不代替逐字段响应校验。
+- FastAPI 入口负责应用装配与全局错误策略。目录、草稿和兼容接口按 APIRouter 分组，场景版本与装配数据由 scenes 模块解析。生成任务保留依赖注入入口。
+- Render 的 main 负责内部鉴权和请求解析，runtime 负责设备生命周期，scene 负责场景计算与输出，geometry 负责文件格式与运动学。沿用原有服务地址和 HTTP 契约。
+
+参考 [React 自定义 Hook](https://react.dev/learn/reusing-logic-with-custom-hooks)、[FastAPI 多模块应用](https://fastapi.tiangolo.com/tutorial/bigger-applications/)、[PEP 8](https://peps.python.org/pep-0008/) 与 [Ruff 配置](https://docs.astral.sh/ruff/configuration/)。具体目录按本项目职责划分。

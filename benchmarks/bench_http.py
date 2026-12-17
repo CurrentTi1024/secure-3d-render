@@ -23,7 +23,8 @@ def serve(cpu, port):
     from workshop_render.geometry.glb import read
     from workshop_render.samples import fixture
 
-    worker.configure_device()
+    from workshop_render.runtime import configure_device
+    configure_device()
     renderer.render(read(fixture("block")), {"view": "iso"})
     check("llvmpipe")
     uvicorn.run(worker.app, host="127.0.0.1", port=port, log_level="warning")

@@ -64,7 +64,10 @@ def resolve(uri, origin, files):
     require(uri and not uri.startswith("/") and ":" not in uri and "\\" not in uri)
     name = posixpath.normpath(posixpath.join(posixpath.dirname(origin), uri))
     if name.startswith("../") or name not in files:
-        raise ImportIssue("Package the URDF and its dependencies in a ZIP preserving relative paths. Missing mesh: " + uri[:160])
+        raise ImportIssue(
+            "Package the URDF and its dependencies in a ZIP preserving relative paths. Missing mesh: "
+            + uri[:160]
+        )
     return name
 
 
@@ -327,7 +330,9 @@ def articulate(data, values=None, scale=None):
                 local[:3, :] = (axes.T @ np.diag(scale) @ axes) @ local[:3, :]
             scene.add_geometry(mesh, node_name=f"{name}_{i}", transform=world[name] @ local)
     if not faces:
-        raise ImportIssue("No renderable surface found. Lines and points alone cannot be picked.")
+        raise ImportIssue(
+            "No renderable surface found. Lines and points alone cannot be picked."
+        )
     require(
         faces
         and np.isfinite(scene.bounds).all()

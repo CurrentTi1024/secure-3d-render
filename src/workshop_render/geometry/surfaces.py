@@ -31,7 +31,9 @@ def triangulate(vertices, indices):
     if not polygon.TriangulateLocalIds(0, ids) or ids.GetNumberOfIds() != 3 * (
         len(indices) - 2
     ):
-        raise ImportIssue("Cannot triangulate this polygon. Check for intersections or duplicate vertices.")
+        raise ImportIssue(
+            "Cannot triangulate this polygon. Check for intersections or duplicate vertices."
+        )
     return [
         [indices[ids.GetId(i + j)] for j in range(3)] for i in range(0, ids.GetNumberOfIds(), 3)
     ]
@@ -197,7 +199,9 @@ def dae_surface(data):
             elif x.tag == "scale":
                 mat = mat @ np.diag([*array(x.text).reshape(3), 1])
             elif x.tag in ("instance_controller", "instance_node", "skew", "lookat"):
-                raise ImportIssue("Export the DAE as a static mesh without skinning or unresolved transforms.")
+                raise ImportIssue(
+                    "Export the DAE as a static mesh without skinning or unresolved transforms."
+                )
         require(np.isfinite(mat).all() and np.allclose(mat[3], [0, 0, 0, 1]))
         stack.extend((child, mat) for child in node.findall("node"))
         for item in node.findall("instance_geometry"):

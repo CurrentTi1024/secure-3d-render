@@ -1,5 +1,9 @@
 # 验证记录 · 2026-12-16
 
+## 2026-12-17 · 模块分层与编码检查
+
+Windows 本机，Python 3.14、VTK CPU、Node 24、Chrome。两个 Python 服务的 ruff check src tests 与 ruff format --check src tests 通过。Render 执行 python -m pytest -q 通过 35 项。前端 Prettier、tsc --noEmit、Vite 构建、5 项 Node 单测和原型 Chrome 测试通过。python -m benchmarks.check_editor 通过 11 项 API 测试及宿主和编辑器流程，Starlette TestClient 仍有 httpx 弃用警告。python -m benchmarks.vendor_models benchmarks/fixtures 通过 8 包、58 个关节限位以及 OMY 与夹爪安装、开合、调姿、保存、重开。未复测 GPU、生产并发及企业网关。
+
 ## 2026-12-17 · 三仓主线整合与目录重构
 
 R01–R12 目录迁移回归。Windows、VTK 9.7.2、Chrome，API 6b2fcdc、Frontend ae59c18、Render 基于 beb667c。python -m pytest -q 通过 35 项。python -m benchmarks.check_editor 通过 11 项 API 测试、React 17 宿主嵌入 React 18、上传错误、关节松手刷新、移动和保存重开。Starlette TestClient 仍有 httpx 弃用警告。python -m benchmarks.vendor_models benchmarks/fixtures 通过 8 包、58 关节及机台与夹爪组合。前端 TypeScript、Vite 构建、4 项手势与原型浏览器回归通过。修复首次进入单体目录尚未加载 revision 就上传导致的 409。真实企业服务和压力未复测。

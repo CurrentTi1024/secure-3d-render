@@ -6,10 +6,11 @@ import numpy as np
 import pytest
 import trimesh as tm
 from PIL import Image
+
 from workshop_render.geometry.glb import binary, read
 from workshop_render.geometry.proxy import build, count, optional_proxy
-from workshop_render.samples import fixture
 from workshop_render.geometry.urdf import convert
+from workshop_render.samples import fixture
 
 
 def test_lightweight_and_fallback(monkeypatch):

@@ -3,8 +3,8 @@ import pytest
 
 from workshop_render.geometry.assembly import assemble
 from workshop_render.geometry.glb import binary, posed, read
-from workshop_render.samples import fixture
 from workshop_render.geometry.urdf import articulate
+from workshop_render.samples import fixture
 
 ROBOT = b"""<robot name="synthetic">
 <link name="base"><visual><geometry><box size=".1 .04 .06"/></geometry></visual></link>

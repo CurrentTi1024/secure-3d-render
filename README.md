@@ -165,3 +165,9 @@ Linux EGL llvmpipe、VTK 9.7.2 合成球体单例，2048² 纯色贴图，固定
 - 校准更新当前 GLB 和数据库版本，保留 URDF 源文件、源摘要和原始尺寸。若从原始 URDF 重建，需要按当前尺寸重新应用校准。直接上传的 GLB 当前没有独立原档备份。
 - 提交会另存组合 GLB，数据库记录各实例引用、位姿和资产版本。业务版本号不会自动保留历次 GLB，若要回滚需另行配置桶版本管理或不可变对象键。
 - 浏览器通过业务 API 获取画面。模型转换、缩放、导出均由内部带 Bearer 认证的 Render 接口执行。正式 PostgreSQL、MinIO 和网关联调仍待验证。
+
+## 模块边界与提交前检查
+
+HTTP 边界在 main.py，VTK 设备配置、预热和驱动检查在 runtime.py。scene.py 负责实例校验、组装、出图与导出，geometry/ 处理格式和运动学。几何模块不得依赖 FastAPI 路由。
+
+使用 python -m pip install -e ".[test]" 安装开发依赖。提交前执行 ruff check src tests、ruff format --check src tests 和 python -m pytest -q。Ruff 检查导入顺序、未定义名称和基本风格。测试所需环境见本仓库说明，完整联调从 Render 执行 python -m benchmarks.check_editor。
