@@ -1,5 +1,6 @@
-"""Configure and verify the VTK rendering backend."""
+"""Configure and verify the pinned VTK rendering backend."""
 
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -8,6 +9,7 @@ from pathlib import Path
 from . import renderer
 from .geometry.glb import read
 from .samples import fixture
+from .scheduling import PinnedWorker
 
 
 def configure_device():
@@ -30,17 +32,14 @@ def configure_device():
     return device
 
 
-@asynccontextmanager
-async def lifespan(app):
-    requested = configure_device()
-    # Warm the same persistent GL context used by /internal/frame.
+def warm_worker(requested):
     renderer.render(read(fixture("block")), {"view": "front"})
-    window = renderer.window
+    window = renderer.current_window()
     driver = next(
         (
-            s.partition(":")[2].strip()
-            for s in window.ReportCapabilities().splitlines()
-            if "OpenGL renderer string:" in s
+            row.partition(":")[2].strip()
+            for row in window.ReportCapabilities().splitlines()
+            if "OpenGL renderer string:" in row
         ),
         "unknown",
     )
@@ -49,8 +48,20 @@ async def lifespan(app):
         not software or window.GetClassName() != "vtkOSOpenGLRenderWindow"
     ):
         raise RuntimeError(f"CPU mode requires OSMesa llvmpipe, got {driver}")
-    app.state.backend = "llvmpipe" if software else "auto"
     logging.getLogger("uvicorn.error").info(
         "Render backend: %s, %s", window.GetClassName(), driver
     )
-    yield
+    return "llvmpipe" if software else "auto"
+
+
+@asynccontextmanager
+async def lifespan(app):
+    requested = configure_device()
+    worker = PinnedWorker()
+    app.state.worker = worker
+    try:
+        app.state.backend = await worker.run_lifecycle(warm_worker, requested)
+        yield
+    finally:
+        await asyncio.to_thread(worker.close, renderer.close_window)
+        del app.state.worker

@@ -1,0 +1,194 @@
+"""Functional and bounded-overload verification using synthetic assets."""
+import asyncio
+import base64
+import io
+import json
+import threading
+
+import httpx
+import numpy as np
+import pytest
+from PIL import Image
+
+from workshop_render import renderer
+from workshop_render.geometry.glb import posed, read
+from workshop_render.scheduling import PinnedWorker
+from workshop_render.samples import fixture
+
+NODE = {"id": "scene", "asset": "block", "position": [0, 0, 0], "rotation": [0, 0, 0]}
+
+
+def encoded(nodes, **extra):
+    return {"options": json.dumps({"nodes": nodes, **extra})}
+
+
+def files():
+    return {"block": ("synthetic.glb", fixture("block"))}
+
+
+def worker_module(monkeypatch):
+    monkeypatch.setenv("WORKER_TOKEN", "local-synthetic-token-for-worker-tests")
+    from workshop_render import main
+
+    return main
+
+
+def test_preview_set_is_image_only(monkeypatch):
+    module = worker_module(monkeypatch)
+
+    async def scenario():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=module.app), base_url="http://local"
+        ) as client:
+            denied = await client.post("/internal/preview-six", json={})
+            assert denied.status_code == 403
+            headers = {"Authorization": "Bearer " + module.TOKEN}
+            other = {**NODE, "id": "scene_0", "position": [650, 400, 460]}
+            response = await client.post(
+                "/internal/preview-six", files=files(), headers=headers,
+                data=encoded([NODE, other], selected="scene", interactionProxy=True),
+            )
+            assert response.status_code == 200, response.text
+            assert "no-store" in response.headers["cache-control"]
+            output = response.json()
+            assert list(output) == ["views"]
+            assert tuple(output["views"]) == renderer.PREVIEW_VIEWS
+            frames = []
+            for raster in output["views"].values():
+                png = base64.b64decode(raster, validate=True)
+                image = Image.open(io.BytesIO(png))
+                assert image.format == "PNG" and image.size == renderer.PREVIEW_SIZE
+                assert image.mode == "RGBA"
+                alpha = np.asarray(image)[:, :, 3]
+                assert alpha[0, 0] == 0 and (alpha == 255).any()
+                frames.append(png)
+            assert len(set(frames)) == 6
+            # Reusing the same GL context for low-resolution previews must not resize editor frames.
+            frame = await client.post(
+                "/internal/frame", files=files(), headers=headers, data=encoded([{**NODE, "parentId": "", "linkId": ""}], view="bottom"),
+            )
+            full = Image.open(io.BytesIO(base64.b64decode(frame.json()["image"])))
+            assert full.size == (renderer.W, renderer.H)
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("options", [
+    {"view": "orbit", "azimuth": 0, "elevation": 90},
+    {"view": "front", "points": [[.3, 1.01]]},
+    {"view": "front", "points": [[.3, .5]] * 3},
+    {"view": "front", "points": [[True, .5]]},
+    {"view": "front", "span": 1000},
+    {"view": "front", "selected": "missing-instance"},
+])
+def test_reject_invalid_view_options(monkeypatch, options):
+    module = worker_module(monkeypatch)
+
+    async def scenario():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=module.app), base_url="http://local"
+        ) as client:
+            response = await client.post(
+                "/internal/frame", files=files(), data=encoded([NODE], **options),
+                headers={"Authorization": "Bearer " + module.TOKEN},
+            )
+            assert response.status_code == 422
+            assert "image" not in response.json()
+
+    asyncio.run(scenario())
+
+
+def test_shared_meshes_and_ambiguous_labels():
+    model = read(fixture("block"))
+    scene = posed([
+        ({**NODE, "id": "world"}, model),
+        ({**NODE, "id": "world_0", "position": [0, 0, 500]}, model),
+    ])
+    assert len(scene.geometry) == 1
+    assert len(scene.graph.nodes_geometry) == 2
+    assert set(scene.metadata["owners"].values()) == {"world", "world_0"}
+    frame = renderer.render(scene, {"view": "front", "points": [[.5, .5]]})
+    assert frame["selected"] == "world_0"
+
+
+def test_admission_rejects_parallel_preview_and_keeps_health_available(monkeypatch):
+    module = worker_module(monkeypatch)
+    pool = PinnedWorker(capacity=1)
+    monkeypatch.setattr(module.app.state, "worker", pool, raising=False)
+    monkeypatch.setattr(module.app.state, "backend", "test", raising=False)
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow(action, opts, payloads):
+        started.set()
+        assert release.wait(3)
+        return {"views": {}}
+
+    fixture_files = files()
+    monkeypatch.setattr(module, "compute", slow)
+
+    async def scenario():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=module.app), base_url="http://local",
+            headers={"Authorization": "Bearer " + module.TOKEN},
+        ) as client:
+            pending = asyncio.create_task(
+                client.post("/internal/preview-six", files=fixture_files, data=encoded([NODE]))
+            )
+            try:
+                assert await asyncio.to_thread(started.wait, 2)
+                health = await asyncio.wait_for(client.get("/health"), timeout=.7)
+                assert health.status_code == 200
+                assert health.json()["ready"]
+                busy = await client.post(
+                    "/internal/frame", files=fixture_files, data=encoded([NODE], view="front"),
+                )
+                assert busy.status_code == 503
+                assert busy.headers["retry-after"] == "1"
+                assert "no-store" in busy.headers["cache-control"]
+            finally:
+                release.set()
+            assert (await pending).status_code == 200
+            assert (await client.post(
+                "/internal/preview-six", files=fixture_files, data=encoded([NODE])
+            )).status_code == 200
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        pool.close(lambda: None)
+
+
+def test_disconnected_caller_holds_native_slot_until_completion():
+    pool = PinnedWorker(capacity=1)
+    started, release, complete = threading.Event(), threading.Event(), threading.Event()
+
+    def native_work():
+        started.set()
+        assert release.wait(3)
+        complete.set()
+
+    async def wait_for_call():
+        with pool.slot() as slot:
+            assert slot.acquired
+            await slot.run(native_work)
+
+    async def scenario():
+        job = asyncio.create_task(wait_for_call())
+        assert await asyncio.to_thread(started.wait, 2)
+        job.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await job
+        with pool.slot() as next_job:
+            assert not next_job.acquired
+        release.set()
+        assert await asyncio.to_thread(complete.wait, 2)
+        await pool.run_lifecycle(lambda: None)
+        with pool.slot() as next_job:
+            assert next_job.acquired
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        release.set()
+        pool.close(lambda: None)

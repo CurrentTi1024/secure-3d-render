@@ -5,14 +5,16 @@ import logging
 import os
 import secrets
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request
+from starlette.datastructures import UploadFile
 
+from . import renderer
 from .geometry import urdf
-from .geometry.glb import MAX_BYTES, read, require, resized
-from .geometry.proxy import optional_proxy
+from .geometry.glb import MAX_BYTES, require
+from .protocol import identifier, validate_options
 from .runtime import lifespan
-from .samples import fixture
-from .scene import render_scene
+from .scene import compute
+from .scheduling import PinnedWorker
 
 TOKEN = os.environ["WORKER_TOKEN"]
 if len(TOKEN) < 24:
@@ -35,65 +37,69 @@ async def health():
     return {"ready": True, "backend": app.state.backend}
 
 
+ACTIONS = frozenset({"inspect", "resize", "frame", "preview-six", "export", "demo", "urdf", "rig"})
+_test_worker = PinnedWorker()
+
+
+async def parse_payload(request, action):
+    if action == "demo":
+        opts = await request.json()
+        require(isinstance(opts, dict))
+        return opts, {}
+    async with request.form(max_files=24, max_fields=2, max_part_size=256 * 1024) as form:
+        if action in {"urdf", "rig"}:
+            require(len(form.multi_items()) == 1 and isinstance(form.get("file"), UploadFile))
+            file = form["file"]
+            require(file.size and file.size <= MAX_BYTES)
+            data = await file.read(MAX_BYTES + 1)
+            require(0 < len(data) <= MAX_BYTES)
+            return {}, {"file": data}
+        options = form.getlist("options")
+        require(len(options) == 1 and isinstance(options[0], str), "Expected JSON options")
+        opts = json.loads(options[0])
+        validate_options(opts, action, renderer.ANGLES)
+        files = {}
+        for name, file in form.multi_items():
+            if name == "options":
+                continue
+            require(
+                identifier(name) and name not in files and isinstance(file, UploadFile)
+                and file.size and 0 < file.size <= MAX_BYTES
+            )
+            data = await file.read(MAX_BYTES + 1)
+            require(0 < len(data) <= MAX_BYTES)
+            files[name] = data
+        require(files)
+        return opts, files
+
+
 @app.post("/internal/{action}")
 async def run(action: str, request: Request):
     auth = request.headers.get("authorization", "")
     if not auth.isascii() or not secrets.compare_digest(auth, "Bearer " + TOKEN):
         raise HTTPException(403)
-    if action not in {"inspect", "resize", "frame", "export", "demo", "urdf", "rig"}:
+    if action not in ACTIONS:
         raise HTTPException(404)
     length = request.headers.get("content-length", "")
     if not (
-        length.isascii()
-        and length.isdigit()
-        and len(length) <= 9
-        and 0 < int(length) <= 68 * 1024**2
+        length.isascii() and length.isdigit() and len(length) <= 9
+        and 0 < int(length) <= ((8 * 1024) if action == "demo" else (68 * 1024**2))
     ):
         raise HTTPException(413)
-    try:
-        if action == "demo":
-            name = (await request.json())["name"]
-            require(name in ["chamber", "arm", "block"])
-            return Response(fixture(name), media_type="model/gltf-binary")
-        async with request.form(max_files=24, max_fields=2) as form:
-            if action in ("urdf", "rig"):
-                require(len(form.getlist("file")) == 1)
-                upload = form["file"]
-                require(upload.size and upload.size <= MAX_BYTES)
-                if action == "rig":
-                    _, links, sliders = urdf.articulate(await upload.read())
-                    return {"links": list(links), "controls": sliders}
-                return Response(
-                    urdf.convert(await upload.read()),
-                    media_type="model/gltf-binary",
-                    headers={"Cache-Control": "no-store"},
-                )
-            require(len(form.getlist("options")) == 1)
-            opts = json.loads(form["options"])
-            assets = {}
-            for k, f in form.multi_items():
-                if k != "options":
-                    require(k not in assets and 0 < f.size <= MAX_BYTES)
-                    data = await f.read()
-                    assets[k] = data if k in opts.get("rigs", []) else read(data)
-            require(assets)
-            model = next(iter(assets.values()))
-            if action == "inspect":
-                info = {"dimensions": (model.extents * 1000).round(4).tolist()}
-                if opts.get("interactionProxy") is True and len(assets) == 1:
-                    info.update(optional_proxy(model, form[next(iter(assets))].size))
-                return info
-            if action == "resize":
-                return Response(
-                    resized(model, opts["dimensions"]), media_type="model/gltf-binary"
-                )
-            return render_scene(action, opts, assets)
-    except urdf.ImportIssue as exc:
-        raise HTTPException(422, "URDF · " + str(exc)) from None
-    except Exception as exc:
-        if os.getenv("DEBUG_LOCAL") == "1":
-            logging.getLogger("uvicorn.error").exception("Worker request failed")
-        raise HTTPException(
-            422,
-            "No surface" if str(exc) == "No surface" else "Unsupported model or scene",
-        ) from None
+    worker = getattr(app.state, "worker", _test_worker)
+    with worker.slot(preview=action == "preview-six") as slot:
+        if not slot.acquired:
+            raise HTTPException(503, "Render worker busy", headers={"Retry-After": "1"})
+        try:
+            opts, payloads = await parse_payload(request, action)
+            return await slot.run(compute, action, opts, payloads)
+        except HTTPException:
+            raise
+        except urdf.ImportIssue as exc:
+            raise HTTPException(422, "URDF · " + str(exc)) from None
+        except Exception as exc:
+            if os.getenv("DEBUG_LOCAL") == "1":
+                logging.getLogger("uvicorn.error").exception("Worker request failed")
+            raise HTTPException(
+                422, "No surface" if str(exc) == "No surface" else "Unsupported model or scene"
+            ) from None

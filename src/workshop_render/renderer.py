@@ -2,6 +2,8 @@
 
 import base64
 import io
+import threading
+from contextlib import contextmanager
 
 import numpy as np
 import vtk
@@ -82,63 +84,125 @@ def actor(mesh, mat):
     return obj
 
 
-def render(scene, opts):
+PREVIEW_SIZE = (512, 360)
+PREVIEW_VIEWS = ("front", "back", "left", "right", "top", "bottom")
+_context = threading.local()
+
+
+def current_window():
+    """Return the context owned by the current compute thread."""
     global window
-    if window is None:
-        window = vtk.vtkRenderWindow()
-        window.SetOffScreenRendering(1)
-        window.SetMultiSamples(0)
-        window.SetAlphaBitPlanes(1)
-        window.SetSize(W, H)
+    if not hasattr(_context, "window"):
+        target = vtk.vtkRenderWindow()
+        target.SetOffScreenRendering(1)
+        target.SetMultiSamples(0)
+        target.SetAlphaBitPlanes(1)
+        _context.window = target
+        window = target  # legacy local benchmark observer
+    return _context.window
+
+
+def close_window():
+    target = getattr(_context, "window", None)
+    if target is not None:
+        target.Finalize()
+        del _context.window
+
+
+def instance(template, mat):
+    obj = vtk.vtkActor()
+    obj.ShallowCopy(template)
+    m = vtk.vtkMatrix4x4()
+    m.DeepCopy(mat.ravel())
+    obj.SetUserMatrix(m)
+    return obj
+
+
+@contextmanager
+def scene_renderer(scene, size):
+    target = current_window()
+    target.SetSize(*size)
     ren = vtk.vtkRenderer()
     ren.SetBackground(0, 0, 0)
     ren.SetBackgroundAlpha(0)
-    window.AddRenderer(ren)
+    target.AddRenderer(ren)
     try:
-        owners = {}
-        links = {}
+        owners, links, templates = {}, {}, {}
         for name in scene.graph.nodes_geometry:
             mat, key = scene.graph[name]
-            obj = actor(scene.geometry[key], mat)
-            owners[obj] = name.rsplit("_", 1)[0]
+            if key not in templates:
+                templates[key] = actor(scene.geometry[key], np.eye(4))
+            obj = instance(templates[key], mat)
+            owners[obj] = scene.metadata.get("owners", {}).get(name, name.rsplit("_", 1)[0])
             links[obj] = scene.metadata.get("links", {}).get(name)
             ren.AddActor(obj)
+        yield target, ren, owners, links
+    finally:
+        target.RemoveRenderer(ren)
+        ren.RemoveAllViewProps()
+
+
+def set_camera(ren, scene, view, opts):
+    if view == "orbit":
+        yaw, pitch = np.radians([opts["azimuth"], opts["elevation"]])
+        direction = np.array(
+            [np.sin(yaw) * np.cos(pitch), np.sin(pitch), np.cos(yaw) * np.cos(pitch)]
+        )
+    else:
+        direction = np.array(ANGLES[view], float)
+    direction /= np.linalg.norm(direction)
+    up = [0, 0, -1] if view in ("top", "bottom") else [0, 1, 0]
+    right = np.cross(up, direction)
+    right /= np.linalg.norm(right)
+    up = np.cross(direction, right)
+    span = opts.get("span", 0) / 1000 or max(
+        float(np.linalg.norm(scene.extents)) * 1.12, 0.01
+    )
+    center = (
+        np.array(opts["center"]) / 1000 if opts.get("span") else scene.bounds.mean(axis=0)
+    )
+    cam = ren.GetActiveCamera()
+    cam.ParallelProjectionOn()
+    cam.SetParallelScale(span / 2)
+    cam.SetFocalPoint(*center)
+    cam.SetPosition(
+        *(center + direction * max(10, np.linalg.norm(scene.extents) * 3 + np.linalg.norm(center)))
+    )
+    cam.SetViewUp(*up)
+    ren.ResetCameraClippingRange()
+    return direction, right, up, span, center
+
+
+def capture(target, size):
+    target.Render()
+    snap = vtk.vtkWindowToImageFilter()
+    snap.SetInput(target)
+    snap.ReadFrontBufferOff()
+    snap.SetInputBufferTypeToRGBA()
+    snap.ShouldRerenderOff()
+    snap.Update()
+    w, h = size
+    arr = vtk_to_numpy(snap.GetOutput().GetPointData().GetScalars()).reshape(h, w, 4)
+    buf = io.BytesIO()
+    Image.fromarray(arr[::-1]).save(buf, "PNG", compress_level=2)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def render_preview_set(scene):
+    """Capture six bounded orthographic PNGs using one shared actor graph and framing."""
+    with scene_renderer(scene, PREVIEW_SIZE) as (target, ren, _, _):
+        views = {}
+        for name in PREVIEW_VIEWS:
+            set_camera(ren, scene, name, {})
+            views[name] = capture(target, PREVIEW_SIZE)
+        return views
+
+
+def render(scene, opts):
+    size = (W, H)
+    with scene_renderer(scene, size) as (target, ren, owners, links):
         view = opts["view"]
-        if view == "orbit":
-            yaw, pitch = np.radians([opts["azimuth"], opts["elevation"]])
-            direction = np.array(
-                [
-                    np.sin(yaw) * np.cos(pitch),
-                    np.sin(pitch),
-                    np.cos(yaw) * np.cos(pitch),
-                ]
-            )
-        else:
-            direction = np.array(ANGLES[view], float)
-        direction /= np.linalg.norm(direction)
-        up = [0, 0, -1] if view in ("top", "bottom") else [0, 1, 0]
-        right = np.cross(up, direction)
-        right /= np.linalg.norm(right)
-        up = np.cross(direction, right)
-        span = opts.get("span", 0) / 1000 or max(
-            float(np.linalg.norm(scene.extents)) * 1.12, 0.01
-        )
-        center = (
-            np.array(opts["center"]) / 1000 if opts.get("span") else scene.bounds.mean(axis=0)
-        )
-        cam = ren.GetActiveCamera()
-        cam.ParallelProjectionOn()
-        cam.SetParallelScale(span / 2)
-        cam.SetFocalPoint(*center)
-        cam.SetPosition(
-            *(
-                center
-                + direction
-                * max(10, np.linalg.norm(scene.extents) * 3 + np.linalg.norm(center))
-            )
-        )
-        cam.SetViewUp(*up)
-        ren.ResetCameraClippingRange()
+        direction, right, up, span, center = set_camera(ren, scene, view, opts)
         points = opts.get("points", [])
         selected = opts.get("selected", "")
         hits = []
@@ -154,24 +218,11 @@ def render(scene, opts):
         if len(hits) == 2:
             return {"distance": round(float(np.linalg.norm(hits[1] - hits[0]) * 1000), 3)}
 
-        def capture():
-            window.Render()
-            snap = vtk.vtkWindowToImageFilter()
-            snap.SetInput(window)
-            snap.ReadFrontBufferOff()
-            snap.SetInputBufferTypeToRGBA()
-            snap.ShouldRerenderOff()
-            snap.Update()
-            arr = vtk_to_numpy(snap.GetOutput().GetPointData().GetScalars()).reshape(H, W, 4)
-            buf = io.BytesIO()
-            Image.fromarray(arr[::-1]).save(buf, "PNG", compress_level=2)
-            return base64.b64encode(buf.getvalue()).decode()
-
         result = {
             "view": view,
             "azimuth": float(np.degrees(np.arctan2(direction[0], direction[2]))),
             "elevation": float(np.clip(np.degrees(np.arcsin(direction[1])), -89.99, 89.99)),
-            "image": capture(),
+            "image": capture(target, size),
             "span": span * 1000,
             "center": (center * 1000).tolist(),
             "right": right.tolist(),
@@ -183,11 +234,8 @@ def render(scene, opts):
         if selected and selected in owners.values():
             for obj, node in owners.items():
                 obj.SetVisibility(node != selected)
-            result["background"] = capture()
+            result["background"] = capture(target, size)
             for obj, node in owners.items():
                 obj.SetVisibility(node == selected)
-            result["layer"] = capture()
+            result["layer"] = capture(target, size)
         return result
-    finally:
-        window.RemoveRenderer(ren)
-        ren.RemoveAllViewProps()
