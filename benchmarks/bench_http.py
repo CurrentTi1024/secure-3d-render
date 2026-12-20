@@ -21,9 +21,8 @@ def serve(cpu, port):
     from workshop_render import main as worker
     from workshop_render import renderer
     from workshop_render.geometry.glb import read
-    from workshop_render.samples import fixture
-
     from workshop_render.runtime import configure_device
+    from workshop_render.samples import fixture
     configure_device()
     renderer.render(read(fixture("block")), {"view": "iso"})
     check("llvmpipe")

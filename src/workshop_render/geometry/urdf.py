@@ -2,11 +2,15 @@
 
 import hashlib
 import io
+import os
 import posixpath
 import stat
+import subprocess
+import sys
 from collections import OrderedDict
 from pathlib import PurePosixPath
 from threading import Lock
+from typing import NamedTuple
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import numpy as np
@@ -14,14 +18,68 @@ import trimesh as tm
 from defusedxml.ElementTree import fromstring
 
 from ..errors import decode_input
-from .glb import MAX_BYTES, binary, require
+from . import sevenzip_decode as sevenzip
+from .glb import MAX_BYTES, binary, read_visual_mesh, require
 from .surfaces import FACE_LIMIT, ImportIssue, dae_surface, obj_surface
 
 XML_LIMIT = 2 * 1024**2
 
 
+_archive_cache = None
+_archive_lock = Lock()
+_SEVENZIP_ERRORS = {
+    sevenzip.MALFORMED: "Unreadable 7z. Use one complete, unsplit 7z or ZIP archive.",
+    sevenzip.ENCRYPTED: "Encrypted 7z is not supported. Repack without a password.",
+    sevenzip.INVALID_CONTENTS: (
+        "Use exactly one expanded .urdf with relative dependencies. "
+        "Links, nested archives and unsafe paths are not supported."
+    ),
+    sevenzip.LIMIT: "7z exceeds import limits. Use a smaller archive or repack as ZIP.",
+    sevenzip.UNAVAILABLE: "7z decoder unavailable. Repack the URDF dependencies as ZIP.",
+}
+
+
+def _normalized_7z(data):
+    global _archive_cache
+
+    key = hashlib.sha256(data).digest()
+    with _archive_lock:
+        if _archive_cache is not None and _archive_cache[0] == key:
+            return _archive_cache[1]
+    env = {
+        name: os.environ[name]
+        for name in ("PATH", "PYTHONPATH", "SYSTEMROOT", "WINDIR", "LANG", "LC_ALL")
+        if name in os.environ
+    }
+    try:
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "workshop_render.geometry.sevenzip_decode"],
+            input=data,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=6,
+            env=env,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.LIMIT]) from None
+    except OSError:
+        raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.UNAVAILABLE]) from None
+    if result.returncode != 0:
+        raise ImportIssue(_SEVENZIP_ERRORS.get(result.returncode, _SEVENZIP_ERRORS[sevenzip.LIMIT]))
+    if not result.stdout.startswith(b"PK") or len(result.stdout) > sevenzip.MAX_EXPANDED + 1024**2:
+        raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.INVALID_CONTENTS])
+    # One bounded entry makes native frame updates reuse decoded bytes.
+    with _archive_lock:
+        _archive_cache = (key, result.stdout)
+    return result.stdout
+
+
 def bundle(data):
     require(0 < len(data) <= MAX_BYTES)
+    if data.startswith(sevenzip.MAGIC):
+        data = _normalized_7z(data)
     if not data.startswith(b"PK"):
         require(len(data) <= XML_LIMIT)
         return data, "", {}
@@ -46,7 +104,7 @@ def bundle(data):
             files[name] = archive.read(info)
     urdfs = [name for name in files if name.lower().endswith(".urdf")]
     if len(urdfs) != 1:
-        raise ImportIssue("Include exactly one expanded .urdf in the ZIP. Expand Xacro first.")
+        raise ImportIssue("Include exactly one expanded .urdf in the archive. Expand Xacro first.")
     return files[urdfs[0]], urdfs[0], files
 
 
@@ -60,13 +118,13 @@ def resolve(uri, origin, files):
             tail = rel.split("/", 1)[1]
             names = [k for k in files if k == tail or k.endswith("/" + tail)]
         if len(names) != 1:
-            raise ImportIssue("Missing or ambiguous ZIP mesh path: " + rel[:160])
+            raise ImportIssue("Missing or ambiguous archive mesh path: " + rel[:160])
         return names[0]
     require(uri and not uri.startswith("/") and ":" not in uri and "\\" not in uri)
     name = posixpath.normpath(posixpath.join(posixpath.dirname(origin), uri))
     if name.startswith("../") or name not in files:
         raise ImportIssue(
-            "Package the URDF and its dependencies in a ZIP preserving relative paths. Missing mesh: "
+            "Package the URDF and its dependencies in a ZIP or 7z preserving relative paths. Missing mesh: "
             + uri[:160]
         )
     return name
@@ -93,6 +151,8 @@ def controls(root, values):
     definitions = {}
     for joint in root.findall("joint"):
         kind = joint.get("type")
+        if kind not in {"fixed", "revolute", "continuous", "prismatic"}:
+            raise ImportIssue("Unsupported joint type for " + str(joint.get("name"))[:100])
         if kind == "fixed":
             require(joint.find("mimic") is None)
             continue
@@ -185,8 +245,6 @@ def poses(root, values=None, scale=None):
     parents = set()
     joints = set()
     for joint in root.findall("joint"):
-        if joint.get("type") not in {"fixed", "revolute", "continuous", "prismatic"}:
-            raise ImportIssue("Unsupported joint type for " + str(joint.get("name"))[:100])
         name = joint.get("name")
         require(name and name not in joints)
         joints.add(name)
@@ -225,6 +283,14 @@ def poses(root, values=None, scale=None):
 MESH_BUDGET = 64 * 1024**2
 _meshes = OrderedDict()
 _mesh_lock = Lock()
+MAX_GLB_MESH_PIXELS = 8_388_608
+MAX_URDF_GLB_PIXELS = 16_777_216
+IDENTITY = np.eye(4)
+
+
+class VisualMesh(NamedTuple):
+    parts: tuple
+    texture_pixels: int = 0
 
 
 def mesh_file(name, data):
@@ -233,16 +299,47 @@ def mesh_file(name, data):
         if key in _meshes:
             _meshes.move_to_end(key)
             return _meshes[key][0]
-    mesh = decode_mesh(name, data)
-    if mesh is None:
-        return None
-    size = mesh.vertices.nbytes + mesh.faces.nbytes
+    if key[0] == ".glb":
+        visual = decode_glb_visual(data)
+    else:
+        mesh = decode_mesh(name, data)
+        visual = VisualMesh(((mesh, IDENTITY),)) if mesh is not None else VisualMesh(())
+    size = visual.texture_pixels * 4 + sum(
+        mesh.vertices.nbytes + mesh.faces.nbytes + mesh.vertices.shape[0] * 32
+        for mesh, _ in visual.parts
+    )
     if size <= MESH_BUDGET:
         with _mesh_lock:
-            _meshes[key] = (mesh, size)
+            _meshes[key] = (visual, size)
             while len(_meshes) > 128 or sum(n for _, n in _meshes.values()) > MESH_BUDGET:
                 _meshes.popitem(last=False)
-    return mesh
+    return visual
+
+
+def decode_glb_visual(data):
+    try:
+        src, pixels = read_visual_mesh(data, max_texture_pixels=MAX_GLB_MESH_PIXELS)
+        parts = []
+        rendered_pixels = 0
+        for key in src.graph.nodes_geometry:
+            matrix, geometry = src.graph[key]
+            mesh = src.geometry[geometry]
+            require(isinstance(mesh, tm.Trimesh) and len(mesh.faces) > 0)
+            require(np.isfinite(mesh.vertices).all() and np.isfinite(matrix).all())
+            require(np.allclose(matrix[3], [0, 0, 0, 1]))
+            if mesh.visual.kind == "texture":
+                material = mesh.visual.material
+                image = getattr(material, "baseColorTexture", None)
+                if image is None:
+                    image = getattr(material, "image", None)
+                if image is not None:
+                    rendered_pixels += image.width * image.height
+            parts.append((mesh, matrix))
+        return VisualMesh(tuple(parts), max(rendered_pixels, pixels))
+    except (ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError, OSError) as exc:
+        raise ImportIssue(
+            "Use a valid static GLB visual mesh with embedded resources within texture limits."
+        ) from exc
 
 
 def decode_mesh(name, data):
@@ -260,7 +357,7 @@ def decode_mesh(name, data):
             return None
         obj = tm.Trimesh(vertices=result["vertices"], faces=result["faces"], process=False)
     else:
-        raise ImportIssue("Use STL, OBJ, static DAE or PLY meshes.")
+        raise ImportIssue("Use STL, OBJ, static DAE, PLY or self-contained static GLB visual meshes.")
     if obj is None:
         return None
     require(0 < len(obj.faces) <= FACE_LIMIT and np.isfinite(obj.vertices).all())
@@ -298,11 +395,11 @@ def _articulate(data, values, scale):
 
     scene = tm.Scene()
     cache = {}
-    faces = vertices = 0
+    faces = vertices = pixels = 0
     for link in root.findall("link"):
         name = link.attrib["name"]
-        for i, visual in enumerate(link.findall("visual")):
-            require(len(scene.geometry) < 512)
+        part_index = 0
+        for visual in link.findall("visual"):
             geom = visual.find("geometry")
             require(geom is not None and len(geom) == 1)
             shape = geom[0]
@@ -310,31 +407,44 @@ def _articulate(data, values, scale):
                 path = resolve(shape.attrib["filename"], origin, files)
                 if path not in cache:
                     cache[path] = mesh_file(path, files[path])
-                mesh = cache[path]
-                if mesh is None:
-                    continue
-            else:
-                mesh = primitive(shape)
-            faces += len(mesh.faces)
-            vertices += len(mesh.vertices)
-            require(faces <= FACE_LIMIT and vertices <= 1_500_000)
-            if shape.tag == "mesh":
-                mesh = mesh.copy()
+                decoded = cache[path]
                 mesh_scale = numbers(shape.get("scale", "1 1 1"))
-                require((mesh_scale > 0).all())
-                mesh.apply_scale(mesh_scale)
+                if not (mesh_scale > 0).all():
+                    raise ImportIssue(
+                        "URDF mesh scale must be positive. Export mirrored visuals "
+                        "as geometry instead of negative scale."
+                    )
+            else:
+                decoded = VisualMesh(((primitive(shape), IDENTITY),))
+                mesh_scale = np.ones(3)
+            pixels += decoded.texture_pixels
+            require(pixels <= MAX_URDF_GLB_PIXELS, "URDF GLB texture budget exceeded")
             material = visual.find("material")
             if material is not None and material.find("color") is None:
                 material = palette.get(material.get("name"))
             if material is not None and material.find("color") is not None:
                 rgba = numbers(material.find("color").attrib["rgba"], 4)
                 require((rgba >= 0).all() and (rgba <= 1).all())
-                mesh.visual.vertex_colors = np.rint(rgba * 255).astype(np.uint8)
+            else:
+                rgba = None
             local = transform(visual)
             if scale is not None:
                 axes = rest[name][:3, :3]
                 local[:3, :] = (axes.T @ np.diag(scale) @ axes) @ local[:3, :]
-            scene.add_geometry(mesh, node_name=f"{name}_{i}", transform=world[name] @ local)
+            parent = world[name] @ local @ np.diag([*mesh_scale, 1])
+            for mesh, mesh_transform in decoded.parts:
+                faces += len(mesh.faces)
+                vertices += len(mesh.vertices)
+                require(faces <= FACE_LIMIT and vertices <= 1_500_000 and part_index < 512)
+                require(len(scene.geometry) < 512)
+                mesh = mesh.copy()
+                if rgba is not None:
+                    mesh.visual.vertex_colors = np.rint(rgba * 255).astype(np.uint8)
+                scene.add_geometry(
+                    mesh, node_name=f"{name}_{part_index}", transform=parent @ mesh_transform,
+                )
+                part_index += 1
+    scene.metadata["urdf_glb_texture_pixels"] = pixels
     if not faces:
         raise ImportIssue(
             "No renderable surface found. Lines and points alone cannot be picked."

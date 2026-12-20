@@ -7,8 +7,8 @@ from zipfile import BadZipFile
 from zlib import error as ZlibError
 
 from defusedxml.common import DefusedXmlException
-from PIL.Image import DecompressionBombError
 from PIL import UnidentifiedImageError
+from PIL.Image import DecompressionBombError
 
 
 class InvalidInput(ValueError):

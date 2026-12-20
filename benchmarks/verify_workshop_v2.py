@@ -28,11 +28,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from workshop_render.samples import fixture
 
 from .browser_gateway import browser_gateway
+from .preview_segmentation import annotated_reference, preview_mask
 from .storage_docker import production_storage
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,8 +60,9 @@ def encode_image(fmt: str, val: int) -> str:
 
 
 @contextmanager
-def fake_ai(token: str):
+def fake_ai(token: str, sample_path: Path | None = None):
     glb = fixture("block")
+    reference = annotated_reference(sample_path)
     jobs = {}
     attempts = Counter()
     guard = threading.Lock()
@@ -93,28 +95,17 @@ def fake_ai(token: str):
             fields = json.loads(self.rfile.read(length))
             if self.path == "/segment":
                 jpeg = base64.b64decode(fields["frame"], validate=True)
-                with Image.open(io.BytesIO(jpeg), formats=["JPEG"]) as frame:
-                    width, height = frame.size
-                if max(width, height) > 2048:
-                    self.reply(400, {})
-                    return
-                mask = Image.new("L", (width, height))
-                draw = ImageDraw.Draw(mask)
                 points = fields["points"]
-                for positive in (True, False):
-                    for point in (p for p in points if p["positive"] == positive):
-                        x, y = point["x"] * width, point["y"] * height
-                        u, v = (
-                            (width * 0.22, height * 0.29)
-                            if positive
-                            else (width * 0.1, height * 0.1)
-                        )
-                        draw.ellipse((x - u, y - v, x + u, y + v), fill=240 if positive else 0)
+                with Image.open(io.BytesIO(jpeg), formats=["JPEG"]) as frame:
+                    if max(frame.size) > 2048:
+                        self.reply(400, {})
+                        return
+                    mask, kind = preview_mask(frame, points, reference)
                 with io.BytesIO() as buffer:
                     mask.save(buffer, "PNG")
                     encoded = base64.b64encode(buffer.getvalue()).decode()
                 key = hashlib.sha256(jpeg + json.dumps(points).encode()).hexdigest()[:24]
-                self.reply(200, {"maskId": "test-mask-" + key, "maskPng": encoded})
+                self.reply(200, {"maskId": f"test-mask-{kind}-{key}", "maskPng": encoded})
                 return
             if self.path not in {"/generate", "/reconstruct"}:
                 self.reply(404, {})
@@ -248,13 +239,13 @@ def flow(api: Public, attempts: Counter):
     require("mask" in mask and "preview" in mask, "no mask returned")
     png_content(base64.b64decode(mask["preview"], validate=True))
     phase_revision = api.rev()
-    image = api.generate("Raw machine", "image", mask=mask["mask"])
+    image = api.generate("SINGLE-Raw machine", "image", mask=mask["mask"])
     api.wait_job(image, "ready")
     require(api.rev() == phase_revision, "generation status should not invalidate drafts")
     hashes = [api.image(f"/api/jobs/{image}/preview/{view}") for view in VIEWS]
     require(len(set(hashes)) >= 3, "orthographic views look identical")
     api.json("GET", f"/api/jobs/{image}/preview/assets", code=422)
-    machine = api.accept(image, "Machine")
+    machine = api.accept(image, "SINGLE-Machine")
     single = api.json("GET", f"/api/drafts/{machine['id']}")["scene"]
     single["instances"][0]["dimensionsMm"] = [1200, 600, 300]
     calibration = api.json(
@@ -265,7 +256,7 @@ def flow(api: Public, attempts: Counter):
             requestId="calibrate-machine",
             kind="single",
             id=machine["id"],
-            name="Machine",
+            name="SINGLE-Machine",
             scene=single,
         ),
     )
@@ -294,7 +285,7 @@ def flow(api: Public, attempts: Counter):
         "calibrated two-point measurement",
     )
 
-    retry = api.generate("Arm with tool joint", "text", prompt="retry-fixture")
+    retry = api.generate("SINGLE-Arm with tool joint", "text", prompt="retry-fixture")
     api.wait_job(retry, "failed")
     past = api.json("GET", "/api/tasks")["total"]
     again = api.json("POST", f"/api/jobs/{retry}/retry")
@@ -302,9 +293,9 @@ def flow(api: Public, attempts: Counter):
     api.wait_job(retry, "ready")
     require(api.json("GET", "/api/tasks")["total"] == past, "retry duplicated the task")
     require(attempts["retry-fixture"] == 2, "unexpected provider attempts")
-    arm = api.accept(retry, "Arm with tool joint")
+    arm = api.accept(retry, "SINGLE-Arm with tool joint")
     require(arm.get("controls") and "tool" in arm.get("links", []), "lost source joint data")
-    discarded = api.generate("Variant not needed", "text", prompt="discard-fixture")
+    discarded = api.generate("SINGLE-Variant not needed", "text", prompt="discard-fixture")
     api.wait_job(discarded, "ready")
     decision = dict(expectedRevision=api.rev(), requestId="discard-variant", action="discard")
     out = api.json("POST", f"/api/jobs/{discarded}/decide", json=decision)
@@ -350,7 +341,7 @@ def flow(api: Public, attempts: Counter):
         expectedRevision=rev,
         requestId="default-save",
         kind="assembly",
-        name="V2 stockroom assembly",
+        name="ASSEMBLY-V2 stockroom assembly",
         scene=scene,
     )
     # A retry from another request thread must replay the same committed response.
@@ -570,22 +561,32 @@ def seed_preview_library(directory, api_root, env, project_key):
 
     fixtures = ROOT / "benchmarks/fixtures"
     entries = [
-        ("KUKA LWR · 示例", "arm", (fixtures / "kuka.zip").read_bytes()),
-        ("Panda · 示例", "arm", (fixtures / "panda.zip").read_bytes()),
+        ("KUKA LWR · 示例", "arm", "kuka", "KUKA", (fixtures / "kuka.zip").read_bytes()),
+        (
+            "Panda · 示例",
+            "arm",
+            "franka-robotics",
+            "Franka Robotics",
+            (fixtures / "panda.zip").read_bytes(),
+        ),
         (
             "xArm 夹爪 · 示例",
             "gripper",
+            "ufactory",
+            "UFACTORY",
             gripper((fixtures / "xarm6_with_gripper.zip").read_bytes()),
         ),
     ]
     catalog = []
-    for i, (name, category, data) in enumerate(entries):
+    for i, (name, category, vendor, vendor_name, data) in enumerate(entries):
         filename = f"public-demo-{i}.zip"
         (directory / filename).write_bytes(data)
         catalog.append(
             dict(
                 name=name,
                 category=category,
+                vendor=vendor,
+                vendorName=vendor_name,
                 file=filename,
                 sha256=hashlib.sha256(data).hexdigest(),
             )
@@ -604,7 +605,11 @@ def seed_preview_library(directory, api_root, env, project_key):
 def run(args):
     with tempfile.TemporaryDirectory(prefix="workshop-v2-") as temp, ExitStack() as stack:
         token = secrets.token_hex(24)
-        endpoint, attempts = stack.enter_context(fake_ai(token))
+        sample_path = (
+            args.frontend_root / "public" / "demo" / "cleanroom-sample.png"
+            if args.frontend_root else None
+        )
+        endpoint, attempts = stack.enter_context(fake_ai(token, sample_path))
         env = dict(
             os.environ,
             DATA_ROOT=temp,
@@ -670,7 +675,7 @@ def run(args):
             if args.frontend_root:
                 with browser_gateway(
                     address,
-                    args.frontend_root / "dist",
+                    args.frontend_dist or args.frontend_root / "dist",
                     production_headers or {},
                     port=args.preview_port,
                 ) as web:
@@ -743,6 +748,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--frontend-root", type=Path, help="Use this checkout's built dist and local Playwright"
     )
+    parser.add_argument("--frontend-dist", type=Path, help="Use a separate built dist for browser verification")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--preview-minutes", type=int, default=0)
     parser.add_argument("--preview-port", type=int, default=0)
@@ -759,6 +765,10 @@ if __name__ == "__main__":
             check.settimeout(0.25)
             if check.connect_ex(("127.0.0.1", args.preview_port)) == 0:
                 parser.error("preview port unavailable; choose a different --preview-port")
+    if args.frontend_dist and not args.frontend_root:
+        parser.error("--frontend-dist requires --frontend-root for Playwright and demo fixtures")
+    if args.frontend_dist and not (args.frontend_dist / "index.html").is_file():
+        parser.error("--frontend-dist must contain index.html")
     if args.preview_minutes and not args.frontend_root:
         parser.error("--preview-minutes requires --frontend-root")
     if not 1 <= args.seconds <= 1800 or not args.api_root.is_dir():

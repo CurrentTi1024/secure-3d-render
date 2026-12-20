@@ -226,8 +226,8 @@ def test_zip_dependency_and_multipart_errors_are_not_previews(module):
         })
         async with request_one(module) as client:
             for data, message in (
-                (ambiguous, "Missing or ambiguous ZIP mesh path"),
-                (make_package({"arm.urdf": xml}), "Missing or ambiguous ZIP mesh path"),
+                (ambiguous, "Missing or ambiguous archive mesh path"),
+                (make_package({"arm.urdf": xml}), "Missing or ambiguous archive mesh path"),
                 (make_package({"arm.urdf": xml, "other.urdf": xml}), "exactly one"),
                 (arm_package()[:-20], "Unsupported model or scene"),
             ):

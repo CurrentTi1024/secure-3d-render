@@ -12,8 +12,8 @@ from PIL import Image
 
 from workshop_render import renderer
 from workshop_render.geometry.glb import posed, read
-from workshop_render.scheduling import PinnedWorker
 from workshop_render.samples import fixture
+from workshop_render.scheduling import PinnedWorker
 
 NODE = {"id": "scene", "asset": "block", "position": [0, 0, 0], "rotation": [0, 0, 0]}
 

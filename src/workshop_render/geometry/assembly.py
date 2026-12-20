@@ -6,7 +6,6 @@ import trimesh as tm
 from . import urdf
 from .glb import require
 
-
 SCENE_FACE_LIMIT = 1_500_000
 
 
@@ -16,7 +15,7 @@ def assemble(nodes, assets):
     resolved = {}
     local_models = {}
     parts = []
-    faces = 0
+    faces = embedded_pixels = 0
     while remaining:
         ready = [
             n for n in remaining.values() if not n.get("parentId") or n["parentId"] in resolved
@@ -48,6 +47,8 @@ def assemble(nodes, assets):
             # Reusing a model never exempts its instances from the visible face budget.
             faces += num_faces
             require(faces <= SCENE_FACE_LIMIT, "Scene triangle budget exceeded")
+            embedded_pixels += model.metadata.get("urdf_glb_texture_pixels", 0) if links else 0
+            require(embedded_pixels <= 32_000_000, "Scene URDF GLB texture budget exceeded")
             world = tm.transformations.euler_matrix(*np.radians(node["rotation"]))
             world[:3, 3] = np.array(node["position"]) / 1000
             basis = np.eye(3)

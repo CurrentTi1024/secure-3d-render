@@ -5,6 +5,7 @@ param(
     [string]$PythonExe,
     [string]$MesaRoot,
     [string]$Dependencies,
+    [string[]]$ExtraDependencies = @(),
     [ValidateRange(1024, 65535)][int]$Port = 52946,
     [ValidateRange(1, 480)][int]$Minutes = 120,
     [switch]$OfflineDemo,
@@ -71,6 +72,9 @@ if ($Dependencies) {
     $previewPaths += (Resolve-Path -LiteralPath $Dependencies).Path
 } elseif ($legacy -and (Test-Path -LiteralPath (Join-Path $legacy '.deps') -PathType Container)) {
     $previewPaths += (Join-Path $legacy '.deps')
+}
+foreach ($dependency in $ExtraDependencies) {
+    $previewPaths += (Resolve-Path -LiteralPath $dependency -ErrorAction Stop).Path
 }
 if (!$MesaRoot -and $legacy -and (Test-Path -LiteralPath (Join-Path $legacy '.local/mesa') -PathType Container)) {
     $MesaRoot = Join-Path $legacy '.local/mesa'

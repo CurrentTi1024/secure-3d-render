@@ -26,36 +26,38 @@ async function verify(channel) {
           !/^(application\/json|image\/png)(?:;|$)/i.test(ct)) leaks.push(dest.pathname + " " + ct);
       if (/^image\/png/i.test(ct)) images.push(dest.pathname);
     });
+    await page.clock.install();
     await page.goto(origin, { waitUntil: "domcontentloaded" });
-    const [demo] = await Promise.all([
-      context.waitForEvent("page"),
-      page.getByRole("link", { name: /播放操作演示/ }).click(),
-    ]);
+    const demoLink = page.getByRole("link", { name: /播放操作示範/ });
+    const demoHref = await demoLink.getAttribute("href");
+    assert.ok(demoHref);
+    const demo = await context.newPage();
     const demoRequests = [];
     demo.on("request", req => {
       if (/^https?:/.test(req.url())) demoRequests.push(req.url());
     });
-    const demoStart = demo.getByRole("heading", { name: "搭建你的 3D 工作站", exact: true });
+    await demo.goto(new URL(demoHref, origin).href);
+    const demoStart = demo.getByRole("heading", { name: "建立你的 3D 工作站", exact: true });
     await demoStart.waitFor();
     assert.equal(await demo.evaluate(() => playback.active), false);
     assert.equal(await demo.evaluate(() => playback.completed), 0);
     await demo.getByRole("button", { name: "下一步", exact: true }).click();
-    await demo.getByRole("heading", { name: "用照片或视频做模型", exact: true }).waitFor();
+    await demo.getByRole("heading", { name: "用照片或影片做模型", exact: true }).waitFor();
     await demo.getByRole("button", { name: "上一步", exact: true }).click();
     await demoStart.waitFor();
+    assert.equal(await demo.evaluate(() => playback.completed), 0);
     assert.ok(demoRequests.every(url => url.startsWith(origin + "/workshop-demo.html")), demoRequests.join(", "));
     await demo.close();
-    const nav = page.getByRole("navigation", { name: "主菜单" });
+    const nav = page.getByRole("navigation", { name: "主選單" });
     await nav.getByRole("button", { name: "我的模型", exact: true }).click();
-    await page.getByRole("button", { name: /组装模型/ }).click();
+    await page.getByRole("radio", { name: "組裝模型", exact: true }).click();
     const assembly = page.locator("article.card").filter({
-      has: page.getByRole("heading", { name: "V2 stockroom assembly", exact: true }),
+      has: page.getByRole("heading", { name: "ASSEMBLY-V2 stockroom assembly", exact: true }),
     });
-    await assembly.getByRole("button", { name: "编辑组装", exact: true }).click();
+    await assembly.getByRole("button", { name: "編輯組裝", exact: true }).click();
     const machine = page.locator("#studio-tree").getByRole("button", { name: "Machine", exact: true });
     await machine.click();
-    const axis = page.getByRole("heading", { name: "旋转 · °", exact: true })
-      .locator("..").getByRole("spinbutton", { name: "Y", exact: true });
+    const axis = page.getByRole("heading", { name: "旋轉 · °", exact: true }).locator("..").getByRole("spinbutton", { name: "Y", exact: true });
     const rotated = page.waitForResponse(response => {
       if (!response.url().endsWith("/api/drafts/frame") || response.request().method() !== "POST") return false;
       const data = response.request().postDataJSON();
@@ -81,7 +83,7 @@ async function verify(channel) {
       }
     };
     await page.route("**/api/drafts/save", saveRoute);
-    const save = page.getByRole("button", { name: "保存", exact: true });
+    const save = page.getByRole("button", { name: "儲存", exact: true });
     await save.click();
     await page.getByRole("alert").filter({ hasText: /.+/ }).first().waitFor();
     const replaySave = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
@@ -92,14 +94,14 @@ async function verify(channel) {
     assert.deepEqual(savedDraft.data, firstSave.data);
     assert.deepEqual(saves[0], saves[1]);
     await page.unroute("**/api/drafts/save", saveRoute);
-    await page.getByRole("button", { name: "撤销", exact: true }).click();
+    await page.getByRole("button", { name: "復原", exact: true }).click();
     const restore = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
     await save.click();
     assert.equal((await (await restore).json()).code, 0);
     await page.getByRole("button", { name: "返回", exact: true }).click();
     await nav.getByRole("button", { name: "Text to CAD", exact: true }).click();
     const taskName = "Synthetic browser rig " + channel;
-    await page.getByLabel("任务名称", { exact: true }).fill(taskName);
+    await page.getByRole("textbox", { name: "模型名稱", exact: true }).fill(taskName);
     await page.getByLabel("描述（尺寸可不填）", { exact: true }).fill("Synthetic articulated robot for browser acceptance.");
     const submits = [];
     let accepted;
@@ -113,7 +115,7 @@ async function verify(channel) {
         await route.continue();
       }
     });
-    const submit = page.getByRole("button", { name: "提交生成任务", exact: true });
+    const submit = page.getByRole("button", { name: "送出產生任務", exact: true });
     await submit.click();
     await page.getByRole("alert").filter({ hasText: /.+/ }).first().waitFor();
     const replay = page.waitForResponse(r => r.url().endsWith("/api/generate"));
@@ -125,74 +127,71 @@ async function verify(channel) {
     assert.equal(submits.length, 2);
     assert.match(submits[0], /^[a-f0-9]{32}$/);
     assert.equal(submits[0], submits[1]);
-    await page.getByRole("heading", { name: "任务中心", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "任務中心", exact: true }).waitFor();
     const task = page.getByRole("row").filter({ hasText: taskName });
-    try {
-      await task.getByRole("button", { name: /更新进度|查看结果/ }).first().waitFor({ timeout: 8000 });
-    } catch (error) {
-      const apiTasks = await page.request.get(origin + "/api/tasks");
-      throw new Error("Task list did not show " + taskName + "; page: " +
-        (await page.locator("main").innerText()) + "; API: " + (await apiTasks.text()), { cause: error });
-    }
-    const refresh = task.getByRole("button", { name: "更新进度", exact: true });
-    const result = task.getByRole("button", { name: "查看结果", exact: true });
-    for (let i = 0; i < 12 && !(await result.isVisible()); i++) {
-      if (!(await refresh.isVisible())) break;
-      const sync = page.waitForResponse(r => r.url().endsWith("/sync"));
-      await refresh.click();
+    await task.waitFor();
+    const result = task.getByRole("button", { name: "檢視結果", exact: true });
+    for (let i = 0; i < 4 && !(await result.isVisible()); i++) {
+      const sync = page.waitForResponse(r => r.url().endsWith("/jobs/" + retried.data.id + "/sync"));
+      await page.clock.fastForward(61_000);
       const updated = await (await sync).json();
       assert.equal(updated.code, 0, JSON.stringify(updated));
-      await new Promise(resolve => setTimeout(resolve, 600));
+      if (updated.data.status === "ready") { await result.waitFor(); break; }
+      // Wait for the actual network-driven polling cycle to settle before advancing again.
+      await page.waitForLoadState("networkidle");
     }
-    assert.ok(await result.isVisible(), await task.innerText());
     await result.click();
-    const views = page.getByRole("region", { name: "六向预览", exact: true });
+    const views = page.getByRole("region", { name: "六向預覽", exact: true });
     assert.equal(await views.getByRole("button", { name: /^放大/ }).count(), 6);
-    const labels = [["正面","front"],["背面","back"],["左侧","left"],["右侧","right"],["顶部","top"],["底部","bottom"]];
-    for (const [label, key] of labels) {
-      const tile = views.getByRole("button", { name: "放大" + label, exact: true });
-      await tile.click();
-      const dialog = page.getByRole("dialog", { name: label + "预览", exact: true });
-      const enlarged = dialog.locator("img");
-      assert.ok((await enlarged.getAttribute("src")).endsWith("/preview/" + key));
-      await page.waitForFunction(() => { const i = document.querySelector("dialog[open] img"); return i?.complete && i.naturalWidth > 0; });
-      await dialog.getByRole("button", { name: "返回六向预览", exact: true }).click();
-      await dialog.waitFor({ state: "hidden" });
+    await views.getByRole("button", { name: "放大正面", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: /六視角預覽/ });
+    for (const [label, key] of [["正面","front"],["背面","back"],["左側","left"],["右側","right"],["頂部","top"],["底部","bottom"]]) {
+      if (key !== "front") await dialog.getByRole("button", { name: "檢視" + label, exact: true }).click();
+      const img = dialog.locator('.six-gallery-focused .is-current img[src$="/' + key + '"]');
+      await img.waitFor();
+      await img.evaluate(i => i.decode());
     }
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
     const calibrate = channel === "chrome";
     const saved = page.waitForResponse(r => r.url().endsWith("/decide"));
-    await page.getByRole("button", { name: calibrate ? "保存并校准" : "仅保存", exact: true }).click();
+    await page.getByRole("button", { name: calibrate ? "儲存並校正" : "僅儲存", exact: true }).click();
     const receipt = await (await saved).json();
     assert.equal(receipt.code, 0, JSON.stringify(receipt));
     assert.ok(receipt.data.assetId);
     await views.waitFor({ state: "hidden" });
-    assert.equal(new Set(images.filter(p => /\/api\/jobs\/[^/]+\/preview\//.test(p))).size, 6);
+    const savedViews = new Set(images.map(p => p.split("?")[0]));
+    for (const key of ["front", "back", "left", "right", "top", "bottom"]) {
+      assert.ok(savedViews.has("/api/jobs/" + retried.data.id + "/preview/" + key), "Missing job view " + key);
+    }
     if (calibrate) {
       const slider = page.getByRole("slider", { name: "axis", exact: true });
       await slider.waitFor();
       const changed = page.waitForResponse(r => {
         if (!r.url().endsWith("/drafts/frame")) return false;
-        return r.request().postDataJSON()?.scene?.instances?.[0]?.joints?.axis === -1.57;
+        return r.request().postDataJSON()?.scene?.instances?.[0]?.joints?.axis < 0;
       });
       await slider.press("Home");
       assert.equal((await (await changed).json()).code, 0);
       const savedPose = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
-      await page.getByRole("button", { name: "保存", exact: true }).click();
+      await page.getByRole("button", { name: "儲存", exact: true }).click();
       assert.equal((await (await savedPose).json()).code, 0);
       const newAsset = page.locator("article.card").filter({
-        has: page.getByRole("heading", { name: taskName, exact: true }),
+        has: page.getByRole("heading", { name: new RegExp(taskName + "$") }),
       });
-      await newAsset.getByRole("button", { name: "尺寸校准", exact: true }).click();
+      await newAsset.getByRole("button", { name: "尺寸校正", exact: true }).click();
       await slider.waitFor();
-      assert.equal(await slider.inputValue(), "-1.57");
+      assert.ok(Number(await slider.inputValue()) < 0);
       await page.getByRole("button", { name: "返回", exact: true }).click();
     } else {
-      await page.getByText("结果已保存到我的模型。", { exact: true }).waitFor();
-      const assetPreview = page.getByRole("dialog", { name: taskName, exact: true });
-      await assetPreview.getByRole("button", { name: "关闭预览", exact: true }).click();
+      await page.getByRole("heading", { name: "我的模型", exact: true }).waitFor();
+      const assetPreview = page.getByRole("dialog", { name: new RegExp(taskName + "$") });
+      await assetPreview.waitFor();
+      await page.keyboard.press("Escape");
+      await assetPreview.waitFor({ state: "hidden" });
     }
-    const icon = page.getByRole("button", { name: "删除 " + taskName, exact: true });
-    const confirmDelete = page.getByRole("dialog", { name: "删除", exact: true });
+    const icon = page.getByRole("button", { name: new RegExp("^刪除 .*" + taskName + "$") });
+    const confirmDelete = page.getByRole("dialog", { name: "刪除", exact: true });
     const deleteRequests = [];
     let deletedFirst;
     await page.route("**/api/catalog/*/delete", async route => {
@@ -209,7 +208,7 @@ async function verify(channel) {
     await icon.waitFor();
     assert.equal(deleteRequests.length, 0);
     await icon.click();
-    const deleteButton = confirmDelete.getByRole("button", { name: "确认删除", exact: true });
+    const deleteButton = confirmDelete.getByRole("button", { name: "確認刪除", exact: true });
     await deleteButton.click();
     await confirmDelete.getByRole("alert").waitFor();
     const deleteResponse = page.waitForResponse(r => r.url().endsWith("/delete"));

@@ -30,6 +30,23 @@ def test_mesh_dependency(ext):
     assert scene.extents == pytest.approx([0.1, 0.3, 0.2])
 
 
+def test_unsupported_joint_type_has_actionable_error():
+    xml = robot('<box size="1 1 1"/>').replace(
+        b"</robot>",
+        b'<link name="tip"/><joint name="floating_base" type="floating">'
+        b'<parent link="base"/><child link="tip"/></joint></robot>',
+    )
+    with pytest.raises(ValueError, match="Unsupported joint type for floating_base"):
+        convert(xml)
+
+
+def test_negative_visual_scale_has_actionable_error():
+    mesh = tm.creation.box().export(file_type="stl")
+    xml = robot('<mesh filename="mesh.stl" scale="-1 1 1"/>')
+    with pytest.raises(ValueError, match="mesh scale must be positive"):
+        convert(package(xml, "kit/mesh.stl", mesh))
+
+
 def test_joint_origin():
     xml = robot('<box size="1 1 1"/>').replace(
         b"</robot>",

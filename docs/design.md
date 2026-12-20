@@ -14,13 +14,13 @@ Render 使用 src/workshop_render，geometry 子包统一存放 GLB、URDF、网
 |---|---|---|
 | 参赛者 | 图片或视频选帧 → 正负点修正 SAM 3 Mask → 确认 → SAM 3D Objects | 分割绑定原帧。单帧与掩膜送入重建服务，验收产物为自包含 GLB。校验通过后暂存，用户确认才入库 |
 | 参赛者 | Prompt → 内部 Text to CAD Agent | Agent 可直接返回 URDF、含依赖的 URDF ZIP 或自包含 GLB。URDF 是原始可编辑资产，保留关节树、限位、联动与网格。静态预览和姿态快照按需派生 GLB |
-| 参赛者 | 上传自包含 GLB、独立 URDF 或一个 URDF 依赖 ZIP，选择团队资产或 Robot Library | GLB 须自包含。库中所有模型尺寸锁定，允许移动和旋转，组合后仍禁止整体缩放绕过 |
+| 参赛者 | 上传自包含 GLB、独立 URDF 或一个 URDF 依赖 ZIP／7z，选择团队资产或 Robot Library | GLB 须自包含。库中所有模型尺寸锁定，允许移动和旋转，组合后仍禁止整体缩放绕过 |
 | 参赛者 | 选中 → 校准 → 量测 → 组装 → 提交 | 同一资产可重复引用。不同实例独立位姿。提交快照与草稿分离 |
 | 评委与展示页 | 经授权查看已发布作品的预生成图片 | 无编辑权，不占常驻渲染进程，浏览器不接收可复用模型 |
 
 ### 1.1 导入规则
 
-每次调用 POST /api/upload，multipart 表单包含 file、name、revision。每个模型使用一个文件。GLB 须自包含。仅使用内置几何的 URDF 可直接上传。引用外部网格时，选择一个 ZIP，保留原目录层级、文件名大小写和 package:// 包名，包含一个已展开的 .urdf 及依赖。例：kit/urdf/arm.urdf 引用 ../meshes/base.stl 时，ZIP 内应同时存在 kit/meshes/base.stl。单包上限 32 MiB。服务器不访问用户电脑的绝对路径或网络地址。缺失依赖时返回 code=422 并提示重新打包。
+每次调用 POST /api/upload，multipart 表单包含 file、name、revision。每个模型使用一个文件。GLB 须自包含。仅使用内置几何的 URDF 可直接上传。引用外部网格时，选择一个未加密的 ZIP 或 7z，保留原目录层级、文件名大小写和 package:// 包名，包含一个已展开的 .urdf 及依赖。例：kit/urdf/arm.urdf 引用 ../meshes/base.stl 时，封装内应同时存在 kit/meshes/base.stl。单包上限 32 MiB。服务器不访问用户电脑的绝对路径或网络地址。缺失依赖时返回 code=422 并提示重新打包。
 
 ### 1.2 公共 API 返回协议
 
@@ -98,7 +98,7 @@ flowchart LR
 
 ## 4. 数据、安全与恢复
 
-- MinIO 键为 robotic-workshop/{赛季年份}/{team_id}/{assets|assemblies}/{asset_id}/model.glb，同目录 previews/ 与可选 source.zip。名称不进路径。同项目 single- 与 assembly- 共用名称空间，去首尾空白、NFKC、大小写折叠后唯一。业务覆盖和桶历史版本分开管理。
+- MinIO 键为 robotic-workshop/{赛季年份}/{team_id}/{assets|assemblies}/{asset_id}/model.glb，同目录 previews/ 与可选的私有原件 source.zip 或 source.7z。名称不进路径。同项目 single- 与 assembly- 共用名称空间，去首尾空白、NFKC、大小写折叠后唯一。业务覆盖和桶历史版本分开管理。
 - PostgreSQL 持久化项目、成员、资产、场景节点、revision、任务与提交清单。以服务端项目授权为准。并发写校验 revision，业务冲突 code=409，刷新后再改。正式发布需提交幂等键、对象校验和及失败补偿机制。
 - 目标 AI 契约为 segment(mediaId,frame,points) → maskId + PNG，reconstruct(mediaId,frame,maskId) 和 generate(prompt) → jobId，查询任务返回状态和受控预览，确认保存后才返回 assetId。仅允许服务内传输模型，禁止把预签名 URL 转给浏览器。
 - 网关校验身份、项目和角色，TLS、限流、审计、图片水印、no-store。Render 仅允许 API 访问，限制文件字节、展开面数、纹理、进程内存与运行时长，拒绝外链。浏览器仍可截图或多视角近似重建。生产禁止开发身份、开放桶和裸内部端口。
@@ -233,9 +233,9 @@ Render 的 /internal/rig 返回 link 名称与可调关节。/internal/frame 和
 
 ## 8. R02 外部 URDF 网格与关节边界
 
-- 导入独立 URDF 或仅含一份已展开 URDF 的 ZIP。mesh 依赖按相对路径或 package:// 在包内解析。支持 STL、OBJ、静态 COLLADA DAE、PLY 表面。仍要求有可渲染表面和有效三维范围。点和线不参与量测，纯线框、纯点云、缺失或歧义依赖、未展开 Xacro、DAE 骨骼控制器与带孔多边形不在当前支持范围。
+- 导入独立 URDF 或仅含一份已展开 URDF 的未加密 ZIP 或 7z。mesh 依赖按相对路径或 package:// 在包内解析。支持 STL、OBJ、静态 COLLADA DAE、PLY，以及 URDF 档案包内的静态自包含 GLB 2.0 视觉网格。GLB 保留本地节点变换，不走单体 GLB 的自动置中。仍要求有可渲染表面和有效三维范围。点和线不参与量测，纯线框、纯点云、缺失或歧义依赖、未展开 Xacro、DAE 骨骼控制器与带孔多边形不在当前支持范围。
 - OBJ 忽略辅助点、线、材质指令和无引用顶点。面支持相对索引和简单凹多边形。DAE 解析本地几何引用、单位、上轴、节点变换、triangles、polylist、polygons、tristrips、trifans，跳过辅助线。多边形每面最多 4096 个顶点。源包保留，材质缺失时允许默认外观，不读取外部纹理。OBJ/DAE 外部材质与贴图保真未验收。
-- 单包 32 MiB，展开共 64 MiB，256 个 ZIP 条目，URDF XML 2 MiB。每个 Worker 在内存中按扩展名和 SHA-256 缓存原始网格，顶点与面数组预算 64 MiB、最多 128 条，实际进程开销另计。每个 visual 按副本变换，授权、文件校验继续由 API 执行。
+- 单包 32 MiB，展开共 64 MiB，256 个封装条目，URDF XML 2 MiB。每个 Worker 在内存中按扩展名和 SHA-256 缓存原始网格，顶点与面数组预算 64 MiB、最多 128 条，实际进程开销另计。每个 visual 按副本变换，授权、文件校验继续由 API 执行。
 - revolute、prismatic 从 limit 读取。mimic 通过 multiplier 和 offset 反推独立关节可用区间并求交集，锁定关节隐藏。continuous 界面给出单圈范围。无有效关节限位不得猜测。界面度与毫米仅作显示，接口沿用弧度和米。
 - 相机自动适应后首次编辑固定画面中心及比例，避免单件平移时被重新居中。拾取帧直接用于高亮。
 

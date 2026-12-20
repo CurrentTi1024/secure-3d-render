@@ -60,3 +60,30 @@ python -m benchmarks.bench_http --cpus 2 8 --plan proxy:3:edit proxy:5:edit
 python -m benchmarks.bench_http --cpus 0 6 --plan 5:5:preview 5:8:mix
 python -m benchmarks.bench_http --cpus 2 8 --seconds 30 --plan proxy:5:mix
 ```
+
+
+## 2026-12-21：百万面 CPU / GPU 对照
+
+75 组复赛的 4 Pod 估算、降面预算和试跑门槛见[复赛容量规划](competition-capacity.md)。
+
+机器：Intel Core i5-12400F（6 核／12 线程），约 32 GB RAM（31.82 GiB 可见），RTX 4070 12 GB（驱动 610.88），Windows 11 Pro 10.0.26300，Python 3.14.2，VTK 9.7.2。CPU 实测是 VTK OSMesa / llvmpipe（LLVM 20.1.8，单线程）；GPU 是 VTK 原生 Win32 OpenGL，实际 renderer 标识为 NVIDIA RTX 4070。不是把「默认后端」当作 GPU。
+
+| 合成输入 | 软件 CPU 帧耗时 | RTX 4070 帧耗时 |
+|---|---:|---:|
+| 99,458 三角面 | 142–221 ms | 115–130 ms |
+| 500,000 三角面 | 537–552 ms | 442–462 ms |
+| 999,698 三角面，实际 GLB 约 17.18 MiB | **1202–1534 ms** | **773–849 ms** |
+| 3 × 500,000 面的共享网格实例 | 858–939 ms | 404–426 ms |
+| 2 × 999,698 面 | 拒绝：场景超限 | 拒绝：场景超限 |
+
+同一机器、每案例两次预热后的进程内采样；未锁定其它负载，区间不是置信区间或 p95。共享网格的结果不能外推到三个独立模型；几何空间分布、遮挡、纹理、缓存和编码都可能改变耗时。每模型 100 万面、整个场景 150 万面的上限独立于设备。基于不同构造的轻几何套件，实际 20 MiB／32 MiB 上传约 621／742 ms，40 MiB 声明长度在读取请求体前返回 HTTP 413；这只隔离验证上传字节限制（32 MiB），不是 40 MiB 百万面可渲染的证据。
+
+**建议**：CPU 部署应有交互降面，先将约 10 万面作为画质／延迟评估的起点而非 SLA。私有保存原档，高模仍供正式预览、量测与精确拾取；只为交互生成低模。静态 GLB 优先简化且保住轮廓、材质分区和 UV，URDF 按 link 简化，保留坐标、原点、关节层级、独立控制与 mimic，量测仍读原网格。当前服务对符合条件的非 rig 静态模型有可选交互代理，正式 Web 拖曳仍可用已有的 2D 过渡，不能认为所有的 URDF 已自动降面。将正式 Image to CAD 输出按三角面、材质、纹理与文件体积分别取样，在目标 K8s CPU 配额再做冷、热、混合并发和长稳。先不要为了 40 MiB 单独调大请求上限。
+
+复测入口（CPU 环境变量见本页上段；GPU 使用干净终端）：
+
+```powershell
+python -m benchmarks.bench_high_density --device cpu --samples 2 --output density-cpu.json
+python -m benchmarks.bench_high_density --device auto --samples 2 --output density-gpu.json
+python -m benchmarks.bench_upload_size --help
+```

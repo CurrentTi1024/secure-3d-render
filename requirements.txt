@@ -6,3 +6,4 @@ trimesh
 numpy
 pillow
 defusedxml>=0.7.1,<1
+py7zr==1.1.4

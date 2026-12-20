@@ -18,7 +18,7 @@ def require(ok, msg="Invalid or unsupported GLB"):
         raise InvalidInput(msg)
 
 
-def inspect_glb(data):
+def inspect_glb(data, *, max_texture_pixels=32_000_000):
     require(28 <= len(data) <= MAX_BYTES)
     magic, version, total, size, kind = struct.unpack_from("<4sIII4s", data)
     require((magic, version, total, kind) == (b"glTF", 2, len(data), b"JSON"))
@@ -60,7 +60,8 @@ def inspect_glb(data):
             io.BytesIO(data[off : off + view["byteLength"]]), formats=["JPEG", "PNG"]
         ) as im:
             pixels += im.width * im.height
-            require(max(im.size) <= 4096 and pixels <= 32_000_000)
+            require(max(im.size) <= 4096 and pixels <= max_texture_pixels,
+                    "GLB texture budget exceeded")
             im.verify()
     parents = set()
     for node in meta["nodes"]:
@@ -90,6 +91,16 @@ def inspect_glb(data):
                     // 3
                 )
     require(0 < faces <= 1_000_000, "Triangle budget exceeded")
+    return pixels
+
+
+def read_visual_mesh(data, *, max_texture_pixels):
+    """Decode a URDF submesh without changing the authored local origin."""
+    pixels = inspect_glb(data, max_texture_pixels=max_texture_pixels)
+    src = tm.load_scene(io.BytesIO(data), file_type="glb", process=False, allow_remote=False)
+    require(0 < len(src.graph.nodes_geometry) <= 512)
+    require(np.isfinite(src.bounds).all() and np.abs(src.bounds).max() <= 1000)
+    return src, pixels
 
 
 def read(data):
