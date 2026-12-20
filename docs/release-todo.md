@@ -11,6 +11,8 @@
 - [x] **原檔高密度壓測與離線降面工具**：四進程已測原始 URDF、近百萬面合成 GLB 與組裝，記錄 CPU／RSS 峰值及超限恢復。獨立工具只處理符合條件的靜態 GLB，不自動開啟、不改原檔。
 - [x] **關鍵技術鏈路與 URDF 語法**：維護[實作 Mermaid](technical-pipeline.md)與[可讀的 URDF／Mesh 示例](urdf-worked-example.md)，說明原始幾何、關節姿態、私有 PNG、正式 Web 過渡及 Canvas 2D 為何是不同層。
 
+- [x] **管理員廠商、分類與私有匯入**：遠端單選／新增，實際 API 收件至 MinIO，以 ASCII 路徑保留原始包；見[管理員契約](library-admin.md)。正式官網 managed ingress 仍須依 P0-3 驗收。
+
 ## 上線前依序完成
 
 | 優先 | 待辦 | 完成判準 |

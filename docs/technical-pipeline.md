@@ -114,7 +114,7 @@ flowchart TD
 
 ### 正式 Web、localhost 樣式預覽與官網權限
 
-正式 standalone Web 不預設提供 Robot Library 管理入口。只有使用 `local-preview` 建置模式、且地址為 loopback 時，standalone 才顯示**僅供查看介面的管理樣式**；這個 adapter 不含上傳方法，不會寫入資料。這不是離線 HTML 示範的一部分。官網若要開啟真正的管理功能，須注入 `LibraryAdminAdapter`、以正式身分查驗權限，且上傳服務必須獨立驗證；前端藏按鈕或可顯示表單都不是授權。未接入官網前不宣稱已驗證正式管理上傳。
+正式 Web 只有在受信任入口查驗管理員後，才顯示 Robot Library 管理上傳。實際新增廠商／分類和上傳由第一方 API 分別授權，MinIO 物件路徑用 ASCII ID，詳見[管理員匯入與私有儲存](library-admin.md)。本機 loopback 的 `local-preview` 模式仍只供查看，不會退回可寫的 adapter；離線 HTML 不包含正式介面。隔離測試不代表已串接正式官網。
 ## 實作位置與查核入口
 
 | 倉庫 | 實作 |
