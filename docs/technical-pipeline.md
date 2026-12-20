@@ -51,6 +51,8 @@ sequenceDiagram
 
 ### URDF 定義與產品支援的區別
 
+[一個完整的 URDF XML 示例](urdf-worked-example.md)用一軸前臂並列 visual GLB、collision STL、關節限位與骨架計算，適合先從語法看起。
+
 | 項目 | 本平台已實作的範圍 |
 | --- | --- |
 | 連桿與關節 | 一個根節點、無循環且所有連桿可達的樹，最多 256 個連桿。支援 `fixed`、`revolute`、`continuous`、`prismatic`；有限角關節、平移關節與 mimic 相依限制皆會檢核。不是任意 URDF 規格功能全覆蓋，也不處理 Xacro 展開。 |

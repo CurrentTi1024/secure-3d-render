@@ -1,5 +1,8 @@
 # URDF dependency bundles
 
+See the [worked URDF XML example](urdf-worked-example.md) for visual versus
+collision, reference paths, joint transforms, and the renderer boundary.
+
 One self-contained expanded URDF can be uploaded directly. Include its URDF and
 all relative dependencies in one ZIP or 7z archive when it references meshes.
 Keep the original relative paths, including the package directory for ROS
