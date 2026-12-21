@@ -270,3 +270,10 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 - Linux 隔离环境：Scene `python -m pytest -q -p no:cacheprovider` 通过 87 项（含 16 项实际 HTTP 网关路由检查）；API 使用真实 VTK EGL／Mesa llvmpipe worker、临时储存和本机测试身份运行全套，53 项通过，保留一条 Starlette TestClient 弃用提示。
 - Chromium 加载正式 Vite 产物，经 Scene 预览网关、真实 API 与 VTK 验证页面切换、前进／后退、刷新、任务与已保存编辑器深链接，以及 API 与静态资源 404。独立前端夹具另覆盖根路径、子路径、管理员拒绝和离开未保存组装；这不是正式官网验证。
 - 不能用这批结果替代官网实际 Ingress、SSO、PostgreSQL／MinIO 部署压力、目标 K8s 或正式发布管线验收。
+
+## 2026-12-22：Robot Library 選型與分頁
+
+- Windows 獨立 Docker PostgreSQL／私人 TLS MinIO、真實 CPU VTK 執行 `python -m benchmarks.verify_library_taxonomy` 通過。授權管理員可上傳合成 URDF ZIP 並增改清除參考連結；普通 editor 或其他專案拒絕寫入。廠商選項依分類變動；六個視角各回 PNG。既有模型版本和 MinIO 原始 ZIP 位元未改。容器已清理，正式網站未連線。
+- Linux 隔離 worker 驗收 API 完整測試：55 項通過，包括相容的每頁 9／18／36、管理授權、跨專案、名稱搜尋、目錄版本與參考連結。
+- Chromium 的前端回歸覆蓋分類／廠商聯動、改變每頁筆數、六視角放大與雙向滾輪、管理參考連結與撤權、編輯器按廠商獨立載入、舊搜尋回應丟棄，以及窄螢幕與 RTL。這些 UI 回歸使用隔離回應；真實儲存與算圖另由上一項 Windows 環境驗證。Text to CAD 的短「描述」已驗 18 個語系，仍可以不填尺寸。
+- 官網 Layout、SSO 與生產資源仍須依[官網整合指南](workshop-website-integration.md)聯調。
