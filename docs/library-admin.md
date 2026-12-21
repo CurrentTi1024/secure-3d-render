@@ -29,6 +29,9 @@ sequenceDiagram
 | 廠商和分類 | `GET /api/library-admin/taxonomy?kind=vendor&query=...`；用 `kind=category` 搜尋分類。`POST /api/library-admin/taxonomy` 接受 `{kind,name}`，正規化同名重複不另新增。目錄用 `GET /api/library/taxonomy` 取選項，不為取得分類載入整批模型；文字顯示可用中文。 |
 | 上傳 | `POST /api/library-admin/assets` 以 multipart 傳 `file,name,vendorId,category,revision,requestId`。廠商與分類用既存 ID，不用使用者輸入路徑；依模型匯入既有限制做格式、內容與相依校驗。只有成功才可被對應專案的 Robot Library 列表讀到。重送相同 requestId 不應建立第二份資料。 |
 | 存放 | `<MINIO_BUCKET>/robotic_workshop/robot_library/{vendor-id}/{category-id}/{asset-id}/`。ID 和物件名稱採 ASCII，檔名使用固定 `model.glb`、`source.urdf`／`source.zip`／`source.7z` 等，不使用瀏覽器上的原始檔名做 storage key。原始 URDF 家族獨立保留；各物件為私有，專案歸屬在 PostgreSQL 中檢查，不依賴路徑是否可猜。舊資產不搬動。 |
+| 型號參考連結 | 上傳可附 `referenceUrl`。既有資產以 `POST /api/library-admin/assets/{id}/reference` 提交連結與目錄版本；`null` 清除。只有受信入口驗證的管理員可維護。它是外部參考資料，不下載、不代理，不改幾何版本。 |
 | 本機預覽 | 可看表單和示意選項，但不放寬寫入權限。正式官網串接後才能在真實入口使用管理員身分；本機隔離驗收不等同正式部署。 |
 
-獨立回歸：`python -m benchmarks.verify_library_taxonomy`（需要隔離用 PostgreSQL／MinIO Docker 映像、Scene CPU 渲染設定及相鄰 API checkout）。同時測試無權、跨專案、同名正規化、原始 ZIP 重送、ASCII 路徑及 PNG。僅用合成 URDF，不讀正式資料。
+參賽者由 [Robot Library 選型指引](robot-library-selection.md)區分庫內可用模型及原廠產品總覽。
+
+獨立回歸：`python -m benchmarks.verify_library_taxonomy`（需要隔離用 PostgreSQL／MinIO Docker 映像、Scene CPU 渲染設定及相鄰 API checkout）。覆蓋管理員與跨專案隔離、原始 ZIP 重送、ASCII 物件路徑、廠商選項、參考連結更新清除及六張 PNG。僅用合成 URDF，不讀正式資料。

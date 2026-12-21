@@ -1,5 +1,9 @@
 # 开发进度与交接
 
+## 2026-12-22 · Robot Library 选型
+
+Frontend 负责联动筛选、统一六视角、每页笔数、编輯器厂商层和管理员入口；API 负责项目内厂商维度、型号参考网址与分页选项；Render 无运行时逻辑变化。[原厂选型目录](robot-library-selection.md)、[官網整合指南](workshop-website-integration.md)与[管理员权限说明](library-admin.md)为共同交付口径。普通 Windows 演示不是管理员身份，不能用于正式上架。
+
 ## 2026-12-22 · R11 网页路由与发布入口
 
 | 仓库 | 范围 |

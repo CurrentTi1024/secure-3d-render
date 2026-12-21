@@ -20,6 +20,8 @@ from .verify_workshop_v2 import RIG, ROOT, start_service
 ADMIN = "/api/library-admin/taxonomy"
 PUBLIC = "/api/library/taxonomy"
 AUTH = "X-Workshop-Library-Admin"
+FIRST_REFERENCE = "https://www.fanuc.eu/eu-en/robot-finder"
+SECOND_REFERENCE = "https://www.fanuctaiwan.com.tw/product-fa.php?t=2"
 
 
 def result(response: httpx.Response, code: int = 0):
@@ -31,7 +33,10 @@ def result(response: httpx.Response, code: int = 0):
 
 def run() -> None:
     api_root = (ROOT.parent / "api").resolve()
-    with tempfile.TemporaryDirectory(prefix="workshop-acl-test-") as data_root, ExitStack() as stack:
+    with (
+        tempfile.TemporaryDirectory(prefix="workshop-acl-test-") as data_root,
+        ExitStack() as stack,
+    ):
         directory = Path(data_root)
         storage, _ = stack.enter_context(production_storage(directory))
         token = secrets.token_hex(32)
@@ -81,25 +86,50 @@ def run() -> None:
             assert result(client.get("/api/access", headers=administrator))["libraryAdmin"]
             for unauthorized, status in ((headers, 403), (judge, 401)):
                 result(
-                    client.post(ADMIN, json={"kind": "vendor", "name": "Reject me"}, headers=unauthorized),
+                    client.post(
+                        ADMIN,
+                        json={"kind": "vendor", "name": "Reject me"},
+                        headers=unauthorized,
+                    ),
                     status,
                 )
             vendor = result(
-                client.post(ADMIN, json={"kind": "vendor", "name": "Fab Tooling"}, headers=administrator)
+                client.post(
+                    ADMIN, json={"kind": "vendor", "name": "Fab Tooling"}, headers=administrator
+                )
             )
             assert vendor["name"] == "Fab Tooling"
-            assert result(
-                client.post(ADMIN, json={"kind": "vendor", "name": "ＦＡＢ tooling"}, headers=administrator)
-            )["id"] == vendor["id"]
-            category = result(
-                client.post(ADMIN, json={"kind": "category", "name": "量測治具"}, headers=administrator)
+            assert (
+                result(
+                    client.post(
+                        ADMIN,
+                        json={"kind": "vendor", "name": "ＦＡＢ tooling"},
+                        headers=administrator,
+                    )
+                )["id"]
+                == vendor["id"]
             )
-            assert vendor in result(
-                client.get(ADMIN, params={"kind": "vendor", "query": "ｔｏｏｌ"}, headers=administrator)
-            )["items"]
-            assert vendor not in result(
-                client.get(ADMIN, params={"kind": "vendor", "query": "tool"}, headers=other)
-            )["items"]
+            category = result(
+                client.post(
+                    ADMIN, json={"kind": "category", "name": "量測治具"}, headers=administrator
+                )
+            )
+            assert (
+                vendor
+                in result(
+                    client.get(
+                        ADMIN,
+                        params={"kind": "vendor", "query": "ｔｏｏｌ"},
+                        headers=administrator,
+                    )
+                )["items"]
+            )
+            assert (
+                vendor
+                not in result(
+                    client.get(ADMIN, params={"kind": "vendor", "query": "tool"}, headers=other)
+                )["items"]
+            )
             assert category in result(client.get(PUBLIC, headers=headers))["categories"]
             assert category not in result(client.get(PUBLIC, headers=other))["categories"]
             query = {"scope": "library", "category": category["id"], "vendor": vendor["id"]}
@@ -118,6 +148,7 @@ def run() -> None:
                 "category": category["id"],
                 "revision": str(catalog["revision"]),
                 "requestId": secrets.token_hex(16),
+                "referenceUrl": FIRST_REFERENCE,
             }
             files = {"file": ("原始機械臂.zip", blob, "application/zip")}
             upload = "/api/library-admin/assets"
@@ -126,14 +157,40 @@ def run() -> None:
             repeat = result(client.post(upload, data=form, files=files, headers=administrator))
             assert first == repeat and first["revision"] == catalog["revision"] + 1
             changed_form = {**form, "name": "不能覆蓋已有收據"}
-            result(client.post(upload, data=changed_form, files=files, headers=administrator), 409)
+            result(
+                client.post(upload, data=changed_form, files=files, headers=administrator), 409
+            )
             catalog = result(client.get("/api/catalog", params=query, headers=headers))
             assert catalog["total"] == 1
             actual = catalog["items"][0]
             assert actual["id"] == first["id"]
             assert actual["category"] == category["id"] and actual["vendor"] == vendor["id"]
+            assert actual["referenceUrl"] == FIRST_REFERENCE
+            assert catalog["vendorFacets"] == [vendor]
+            other_category = result(
+                client.get(
+                    "/api/catalog",
+                    params={"scope": "library", "category": "arm"},
+                    headers=headers,
+                )
+            )
+            assert other_category["vendorFacets"] == [] and vendor in other_category["vendors"]
+            reference = f"/api/library-admin/assets/{actual['id']}/reference"
+            patch = {"referenceUrl": SECOND_REFERENCE, "expectedRevision": catalog["revision"]}
+            result(client.post(reference, json=patch, headers=headers), 403)
+            result(client.post(reference, json=patch, headers=other), 404)
+            updated = result(client.post(reference, json=patch, headers=administrator))
+            assert updated["revision"] == catalog["revision"] + 1
+            after = result(client.get(f"/api/catalog/{actual['id']}", headers=headers))
+            assert (
+                after["referenceUrl"] == SECOND_REFERENCE
+                and after["version"] == actual["version"]
+            )
+            result(client.post(reference, json=patch, headers=administrator), 409)
 
-            prefix = f"robotic_workshop/robot_library/{vendor['id']}/{category['id']}/{first['id']}/"
+            prefix = (
+                f"robotic_workshop/robot_library/{vendor['id']}/{category['id']}/{first['id']}/"
+            )
             assert prefix.isascii()
             bucket = env["MINIO_BUCKET"]
             minio = Minio(
@@ -141,9 +198,14 @@ def run() -> None:
                 access_key=env["MINIO_ACCESS_KEY"],
                 secret_key=env["MINIO_SECRET_KEY"],
                 secure=True,
-                http_client=PoolManager(cert_reqs="CERT_REQUIRED", ca_certs=env["MINIO_CA_BUNDLE"]),
+                http_client=PoolManager(
+                    cert_reqs="CERT_REQUIRED", ca_certs=env["MINIO_CA_BUNDLE"]
+                ),
             )
-            saved = {obj.object_name for obj in minio.list_objects(bucket, prefix=prefix, recursive=True)}
+            saved = {
+                obj.object_name
+                for obj in minio.list_objects(bucket, prefix=prefix, recursive=True)
+            }
             assert {prefix + "source.zip", prefix + "model.glb"}.issubset(saved), saved
             assert all(name.isascii() for name in saved), saved
             original = minio.get_object(bucket, prefix + "source.zip")
@@ -152,11 +214,28 @@ def run() -> None:
             finally:
                 original.close()
                 original.release_conn()
-            frame = client.get(f"/api/preview/{actual['id']}/front", headers=headers)
-            assert frame.status_code == 200 and frame.content.startswith(b"\x89PNG\r\n\x1a\n")
+            for view in ("front", "back", "left", "right", "top", "bottom"):
+                frame = client.get(f"/api/preview/{actual['id']}/{view}", headers=headers)
+                assert frame.status_code == 200 and frame.content.startswith(
+                    b"\x89PNG\r\n\x1a\n"
+                )
             result(client.get(f"/api/catalog/{actual['id']}", headers=other), 404)
+            result(
+                client.post(
+                    reference,
+                    headers=administrator,
+                    json={
+                        "referenceUrl": None,
+                        "expectedRevision": updated["revision"],
+                    },
+                )
+            )
+            cleared = result(client.get(f"/api/catalog/{actual['id']}", headers=headers))
+            assert "referenceUrl" not in cleared and cleared["version"] == actual["version"]
 
-    print("PASS: admin permission, duplicate, isolation, actual ZIP upload, ASCII MinIO and private PNG")
+    print(
+        "PASS: admin scope, vendor facets, reference lifecycle, actual ZIP upload, ASCII MinIO and six PNGs"
+    )
 
 
 if __name__ == "__main__":

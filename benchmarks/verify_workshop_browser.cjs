@@ -102,7 +102,7 @@ async function verify(channel) {
     await nav.getByRole("button", { name: "Text to CAD", exact: true }).click();
     const taskName = "Synthetic browser rig " + channel;
     await page.getByRole("textbox", { name: "模型名稱", exact: true }).fill(taskName);
-    await page.getByLabel("描述（尺寸可不填）", { exact: true }).fill("Synthetic articulated robot for browser acceptance.");
+    await page.getByLabel("描述", { exact: true }).fill("Synthetic articulated robot for browser acceptance.");
     const submits = [];
     let accepted;
     await page.route("**/api/generate", async route => {
