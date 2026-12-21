@@ -52,6 +52,8 @@ Render 使用 src/workshop_render，geometry 子包统一存放 GLB、URDF、网
 
 ## 2. 部署边界
 
+工作台以独立站点或官网子路径运行。浏览器路径承载页面及已保存目标，应用外壳的 HTML 回退只用于页面导航；`/api/`、静态资源及其错误不得进入回退。动态任务详情以绑定当前项目的 `GET /api/jobs/{id}` 取回与任务列表同形的最小摘要，不触发同步。API 与 Render 的角色授权、模型存储和像素回传边界不变。本机测试网关不能用作企业 Ingress。
+
 ```mermaid
 flowchart LR
   subgraph Browser[用户浏览器]

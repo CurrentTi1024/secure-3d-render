@@ -263,3 +263,10 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 本机 Docker PostgreSQL 16 与私有 HTTPS MinIO 已验证：多团队隔离、只回传受保护 PNG、重启 API 后读回版本与草稿。轻量业务流短测：3 RPS **30/30**、p95 **71.5 ms**；8 RPS **80/80**、p95 **73.4 ms**；75 个不同团队的目录查询约 30 RPS、p95 **38.9 ms**。以上负载不是 75 组同时拖曳，也不是 220 个真实模型或百万面并发渲染。
 
 最终回归：Scene 共 71 项（63 项原生基线、3 项清洁室样图分割、2 项文档 URDF 真算图、3 项离线降面），API 含真实 VTK 与连接器测试 48 项通过；任务来源、模型名、分页、活动数与团队隔离合约另以 Docker PostgreSQL 16 验证。真实前端经 Chrome／Edge + Docker PostgreSQL／私有 TLS MinIO 跑通读取已存组装、旋转、保留原任务 ID、关节、六向、软删和版本，浏览器无几何下发。Chrome 实际数据另核对 Image/Video＋已储存＋模型名切换到 Text 时保留交集条件；手机和 RTL 筛选、快切旧响应由浏览器场景验证。工作台逐项点开四步入口，离线原型 15 步完整播放、前一步复现。生产 SSO、真实生成供应端、正式报名写入、碰撞/实机物理和 K8s 长稳未纳入本轮。
+
+## 2026-12-22：R11 页面网址回归
+
+- 旧版在 Windows 预览地址对 `/` 和 `/api/access` 返回 200，但直接请求 `/tasks` 返回 404。前端原先用 React tab 状态切页，测试网关也只查找实物静态档案；旧点击流程验收没有覆盖地址栏、直达和重新整理。
+- Linux 隔离环境：Scene `python -m pytest -q -p no:cacheprovider` 通过 87 项（含 16 项实际 HTTP 网关路由检查）；API 使用真实 VTK EGL／Mesa llvmpipe worker、临时储存和本机测试身份运行全套，53 项通过，保留一条 Starlette TestClient 弃用提示。
+- Chromium 加载正式 Vite 产物，经 Scene 预览网关、真实 API 与 VTK 验证页面切换、前进／后退、刷新、任务与已保存编辑器深链接，以及 API 与静态资源 404。独立前端夹具另覆盖根路径、子路径、管理员拒绝和离开未保存组装；这不是正式官网验证。
+- 不能用这批结果替代官网实际 Ingress、SSO、PostgreSQL／MinIO 部署压力、目标 K8s 或正式发布管线验收。

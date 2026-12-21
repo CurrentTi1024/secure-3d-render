@@ -57,6 +57,8 @@ python -m benchmarks.verify_workshop_v2 --api-root ..\api --frontend-root ..\fro
 
 工作台标题旁点「播放操作演示」，在独立页手动点「播放」，也可用「上一步／下一步」。`-OfflineDemo` 直接打开同一份定版 HTML，不需要端口、Python 或 Docker；仍然只是演示，不连接模型库。若仓库不使用默认相邻目录，传 `-ApiRoot`、`-FrontendRoot`，在首次准备后也可传 `-PythonExe`、`-MesaRoot` 或 `-Dependencies`。本机预览只使用合成数据和已在仓库中的公开机器人样例；不要把厂内资产上传到演示环境。见 [动画与本机预览 20 项复审](v2-animation-recheck.md)。
 
+本机预览以根路径构建的前端为准。普通页面可以直接打开或刷新，例如 `http://127.0.0.1:52946/tasks` 和 `http://127.0.0.1:52946/library`。浏览器请求 HTML 时，已知路由返回 200；未知页面返回可显示「找不到页面」的 404 文档。缺失的 JS/CSS 和 API 请求不得返回该文档。此启动器不适用于生产网关；官网子路径的静态服务配置与路由验收以 Frontend 仓库为准。
+
 本轮逐屏复刻、20 轮独立审查和复测结论见 [发布审查记录](v2-release-review.md)。当前 Scene 对仓库已有 8 个公开 URDF ZIP 复测：148 个文件哈希一致、58 个独立关节端点及越界拒绝通过；实际 Worker 对每个包返回 native rig 元数据及可用 GLB。未导入或发布厂内样例。
 
 ## 原生 URDF 的单体校准

@@ -6,12 +6,54 @@ from contextlib import contextmanager, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from mimetypes import guess_type
 from pathlib import Path
+from re import compile as compile_pattern
 from threading import Thread
 from urllib.parse import urlsplit
 
 import httpx
 
 MAX_REQUEST_BYTES = 33 * 1024 * 1024
+
+# Mirrors the standalone frontend route table. Keep these in sync with its
+# production static host and the HTTP matrix in tests/test_browser_gateway.py.
+PAGES = (
+    "/",
+    "/generate/image",
+    "/generate/text",
+    "/tasks",
+    "/models",
+    "/models/assemblies",
+    "/library",
+    "/library/upload",
+    "/editor/new",
+    "/registration",
+    "/legacy",
+)
+DETAIL_PAGE = compile_pattern(r"/(?:tasks|editor/(?:assemblies|models))/[A-Za-z0-9_-]{1,128}")
+
+
+def _accepts_html(accept: str) -> bool:
+    for entry in accept.split(","):
+        media, *params = entry.lower().split(";")
+        if media.strip() != "text/html":
+            continue
+        quality = next((p.strip()[2:] for p in params if p.strip().startswith("q=")), "1")
+        try:
+            if 0 < float(quality) <= 1:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _document_status(path: str, accept: str) -> int | None:
+    if not _accepts_html(accept):
+        return None
+    parts = path.strip("/").split("/")
+    if parts[0] in {"assets", "api"} or any("." in part for part in parts):
+        return None
+    canonical = path.removesuffix("/") or "/"
+    return 200 if canonical in PAGES or DETAIL_PAGE.fullmatch(canonical) else 404
 
 
 @contextmanager
@@ -34,8 +76,11 @@ def browser_gateway(api_url: str, static_dir: Path, fixture_headers: dict, *, po
                 for key, value in headers.items():
                     self.send_header(key, value)
                 self.end_headers()
-                with suppress(ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
-                    self.wfile.write(body)
+                if self.command != "HEAD":
+                    with suppress(
+                        ConnectionAbortedError, ConnectionResetError, BrokenPipeError
+                    ):
+                        self.wfile.write(body)
 
             def proxy(self):
                 path = urlsplit(self.path)
@@ -69,23 +114,35 @@ def browser_gateway(api_url: str, static_dir: Path, fixture_headers: dict, *, po
             def do_POST(self):
                 self.proxy()
 
+            def do_HEAD(self):
+                self.do_GET()
+
             def do_GET(self):
                 path = urlsplit(self.path).path
                 if path.startswith("/api/"):
                     self.proxy()
                     return
                 target = (root / (path.lstrip("/") or "index.html")).resolve()
-                if not target.is_relative_to(root) or not target.is_file():
+                if not target.is_relative_to(root):
                     self.respond(404, b"", {})
                     return
+                status = 200
+                headers = {"X-Content-Type-Options": "nosniff"}
+                if not target.is_file():
+                    status = _document_status(path, self.headers.get("Accept", ""))
+                    if status is None:
+                        self.respond(404, b"", {"Vary": "Accept"})
+                        return
+                    target = root / "index.html"
+                    headers["Vary"] = "Accept"
+                    headers["Cache-Control"] = "no-store"
+                headers["Content-Type"] = (
+                    guess_type(target.name)[0] or "application/octet-stream"
+                )
                 self.respond(
-                    200,
+                    status,
                     target.read_bytes(),
-                    {
-                        "Content-Type": guess_type(target.name)[0]
-                        or "application/octet-stream",
-                        "X-Content-Type-Options": "nosniff",
-                    },
+                    headers,
                 )
 
         with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
