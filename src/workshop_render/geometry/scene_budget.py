@@ -68,17 +68,36 @@ def source_key(raw):
     return hashlib.sha256(raw).digest()
 
 
-def static_stats(raw, key, scope=None):
-    cache_key = (scope, key)
+def _cached_stats(kind, key, scope, load):
+    cache_key = (scope, kind, key)
     hit = _stats_cache.pop(cache_key, None) if scope is not None else None
     if hit is None:
-        scene = read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT)
-        hit = Stats(count(scene), corners(scene), scene.metadata["glb_texture_pixels"])
+        hit = load()
     if scope is not None:
         _stats_cache[cache_key] = hit
         while len(_stats_cache) > STATS_ENTRIES:
             _stats_cache.popitem(last=False)
     return hit
+
+
+def static_stats(raw, key, scope=None):
+    def load():
+        scene = read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT)
+        return Stats(count(scene), corners(scene), scene.metadata["glb_texture_pixels"])
+
+    return _cached_stats("glb", key, scope, load)
+
+
+def native_stats(raw, scope=None):
+    """Cache only bounded native preflight metadata, never a posed rig or mesh."""
+
+    def load():
+        scene, _, _ = urdf.articulate(raw)
+        return Stats(
+            count(scene), corners(scene), scene.metadata.get("urdf_glb_texture_pixels", 0)
+        )
+
+    return _cached_stats("urdf", source_key(raw), scope, load)
 
 
 def geometric_salience(stats, node):
@@ -89,6 +108,7 @@ def geometric_salience(stats, node):
     """
     span = np.ptp(stats.corners, axis=0) * np.asarray(node.get("scale", [1, 1, 1]))
     return float(max(1e-12, np.dot(span, span)))
+
 
 def allocate(counts, repeats, areas, protected, target):
     """One per-source cap; every visible occurrence consumes that cap.
@@ -192,9 +212,18 @@ def simplify_model(model, target):
 
 def _valid_proxy_bounds(model, stats):
     require(
-        np.max(np.abs(model.bounds - np.array([
-            stats.corners.min(axis=0), stats.corners.max(axis=0),
-        ]))) <= max(1e-12, float(np.linalg.norm(np.ptp(stats.corners, axis=0))))
+        np.max(
+            np.abs(
+                model.bounds
+                - np.array(
+                    [
+                        stats.corners.min(axis=0),
+                        stats.corners.max(axis=0),
+                    ]
+                )
+            )
+        )
+        <= max(1e-12, float(np.linalg.norm(np.ptp(stats.corners, axis=0))))
         * MAX_RELATIVE_DRIFT,
         "Display model bounds changed beyond tolerance",
     )
@@ -255,6 +284,7 @@ def proxy_model(raw, key, stats, cap, scope=None):
         shared.put(scope, key, cap, encoded)
     return restored
 
+
 def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=None):
     """Preflight and build only the display geometry required for explicit LOD.
 
@@ -271,11 +301,9 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
     original = 0
     for asset, raw in payloads.items():
         if asset in rigs:
-            model, _, _ = urdf.articulate(raw)
-            stats[asset] = Stats(
-                count(model), corners(model), model.metadata.get("urdf_glb_texture_pixels", 0)
-            )
-            del model
+            # Counts and rest-pose salience are source-invariant. Final assembly
+            # always articulates the original bytes at the requested joint pose.
+            stats[asset] = native_stats(raw, scope)
         else:
             keys[asset] = source_key(raw)
             stats[asset] = static_stats(raw, keys[asset], scope)
@@ -285,9 +313,7 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
             "Original scene exceeds display capacity; isolate a subset",
         )
         areas[asset] = max(
-            geometric_salience(stats[asset], n)
-            for n in nodes
-            if n["asset"] == asset
+            geometric_salience(stats[asset], n) for n in nodes if n["asset"] == asset
         )
     counts = {k: v.triangles for k, v in stats.items()}
     # A >1M admitted source is strictly display-only; never attempt to use

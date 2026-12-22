@@ -80,3 +80,4 @@ python benchmarks/v23_lod_soak.py capacity-result-lod-soak.json 90 2
 python benchmarks/v23_lod_soak.py capacity-result-lod-soak-1rps.json 60 1
 
 All capacity scripts are synthetic and local-only, no CAD source disclosure or remote side effects.
+2026-12-23 follow-up: real vendor URDF + synthetic million-face GLB four-replica mixed load (four independent workspaces) no longer supports 1 RPS as a no-rejection baseline. See [mixed vendor capacity and raw evidence](v23-mixed-vendor-capacity.md). Do not overwrite the synthetic historical results above; the mixed workload is a materially different and harder case.

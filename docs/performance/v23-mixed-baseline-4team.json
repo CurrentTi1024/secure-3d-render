@@ -1,0 +1,1112 @@
+{
+  "image": "sha256:2d080c858b4fae27ccab14d8ac103ac6a0d8aac7f4253bfd9c99d62252b8d3ad",
+  "samples": {
+    "arm": {
+      "bytes": 11767297,
+      "sha256": "51a26aea4f551fc813b460f0e5f196c3b5b4c5c7ec112ec8244800bce4e46670"
+    },
+    "gripper": {
+      "bytes": 1663860,
+      "sha256": "37a8d1639d07636460ccfd97df3d5e9f14a20e68e2f662c82e05e7eda9185691"
+    },
+    "dog": {
+      "bytes": 11225274,
+      "sha256": "d28ef53886117a85f15eb249e72a314d61acf8ce80dbd54f2bc37a92e6638504"
+    },
+    "humanoid": {
+      "bytes": 9134034,
+      "sha256": "5b3e2ac01dd3bc0b353a3dca244f5f3c314d13ae7a5ef9d43a89ac75869904b9"
+    },
+    "machine": {
+      "bytes": 18012172,
+      "sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30"
+    }
+  },
+  "memory_mib": 1536,
+  "teams": 4,
+  "warmup": [
+    {
+      "case": "fab_arm",
+      "action": "frame",
+      "http": 200,
+      "code": 0,
+      "message": "OK",
+      "wall_ms": 4497.993700089864,
+      "approximate": true,
+      "originalTriangles": 1297111,
+      "renderedTriangles": 999999
+    },
+    {
+      "case": "fab_dog",
+      "action": "frame",
+      "http": 200,
+      "code": 0,
+      "message": "OK",
+      "wall_ms": 6221.66559996549,
+      "approximate": true,
+      "originalTriangles": 1787105,
+      "renderedTriangles": 999999
+    },
+    {
+      "case": "dual_arm",
+      "action": "frame",
+      "http": 200,
+      "code": 0,
+      "message": "OK",
+      "wall_ms": 5079.675800050609,
+      "approximate": true,
+      "originalTriangles": 1553596,
+      "renderedTriangles": 1000000
+    },
+    {
+      "case": "fab_arm",
+      "action": "frame",
+      "http": 200,
+      "code": 0,
+      "message": "OK",
+      "wall_ms": 4299.498400068842,
+      "approximate": true,
+      "originalTriangles": 1297111,
+      "renderedTriangles": 999999
+    }
+  ],
+  "runs": [
+    {
+      "offered_rps": 0.5,
+      "seconds": 60,
+      "rows": [
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1739.7153999190778,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1693.7923999503255,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1349.986799992621,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1501.9157000351697,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5104.182200040668,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4689.257899997756,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7025.643700035289,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5199.569900054485,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7154.10070004873,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6336.611600010656,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000,
+          "dimensionsMm": [
+            5781.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4477.56680008024,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7380.357699934393,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4537.0703000808135,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6723.047300009057,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5318.4104999527335,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4592.3698000842705,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5195.682800025679,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4138.790600001812,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6579.395500011742,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5719.280399964191,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000,
+          "dimensionsMm": [
+            5781.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7014.5424999063835,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5399.5596000459045,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4346.880600089207,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6678.843399975449,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4236.196800018661,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6696.012099971995,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6053.756600013003,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4541.023800033145,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5092.1075999503955,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4321.029499988072,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999,
+          "dimensionsMm": [
+            4181.9155,
+            1377.9674,
+            239.9999
+          ]
+        }
+      ],
+      "counts": {
+        "200:0": 30
+      },
+      "success_rps": 0.48127342020808755,
+      "p50_ms": 5149.932500033174,
+      "p95_ms": 7154.10070004873,
+      "cgroups": [
+        {
+          "cpu_core_s": 39.881324,
+          "peak_mib": 1370.1328125,
+          "rss_hwm_mib": 1087.2109375
+        },
+        {
+          "cpu_core_s": 39.480582,
+          "peak_mib": 781.67578125,
+          "rss_hwm_mib": 975.83203125
+        },
+        {
+          "cpu_core_s": 34.241547,
+          "peak_mib": 689.1796875,
+          "rss_hwm_mib": 886.97265625
+        },
+        {
+          "cpu_core_s": 35.245777,
+          "peak_mib": 721.51171875,
+          "rss_hwm_mib": 908.5546875
+        }
+      ]
+    },
+    {
+      "offered_rps": 1.0,
+      "seconds": 60,
+      "rows": [
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4337.180400034413,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7124.596599955112,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5346.99410002213,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4494.45320002269,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 115.39619998075068
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 24.537399993278086
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 22.61830004863441
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 333.6443000007421
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7040.30349990353,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6129.842999973334,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000,
+          "dimensionsMm": [
+            5781.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5398.646099958569,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7103.694299934432,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 5.69359993096441
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 31.114400015212595
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 36.206800024956465
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 7.62729998677969
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5681.223000050522,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4611.351400031708,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7555.369699955918,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6506.642000051215,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000,
+          "dimensionsMm": [
+            5781.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 6.050199968740344
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 382.57719995453954
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 5.919900024309754
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 5.082099931314588
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4436.590100056492,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7009.588400018401,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5409.215899999253,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4730.361599940807,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 228.37210004217923
+        },
+        {
+          "case": "fab_arm",
+          "action": "preview-six",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 5.975100095383823
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 21.910800016485155
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 6.024100002832711
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7018.593300017528,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5769.318999955431,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4663.32420008257,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7048.18130005151,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 24.587699910625815
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 40.69109994452447
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 413.3059000596404
+        },
+        {
+          "case": "fab_arm",
+          "action": "preview-six",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 5.29680005274713
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5551.791400066577,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4639.351099962369,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 7071.440300089307,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5322.632999974303,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 6.346800015307963
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 240.8314999192953
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 21.31440001539886
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 18.107300042174757
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4433.371499995701,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 8311.194999958389,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999,
+          "dimensionsMm": [
+            3415.3159,
+            1786.1455,
+            482.0504
+          ]
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5868.32140001934,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4515.31819999218,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 138.3515999186784
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 6.68059999588877
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 4.942799918353558
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 296.2640000041574
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6555.749300052412,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 503,
+          "code": 503,
+          "message": "Render worker busy",
+          "wall_ms": 8.343099965713918
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4514.649400021881,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6708.980499999598,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999,
+          "dimensionsMm": [
+            3415.3159,
+            1786.1455,
+            482.0504
+          ]
+        }
+      ],
+      "counts": {
+        "200:0": 31,
+        "503:503": 29
+      },
+      "success_rps": 0.4716799852509896,
+      "p50_ms": 5681.223000050522,
+      "p95_ms": 7555.369699955918,
+      "cgroups": [
+        {
+          "cpu_core_s": 44.933225,
+          "peak_mib": 1373.71875,
+          "rss_hwm_mib": 1089.48046875
+        },
+        {
+          "cpu_core_s": 43.277452,
+          "peak_mib": 815.765625,
+          "rss_hwm_mib": 1004.12890625
+        },
+        {
+          "cpu_core_s": 44.180075,
+          "peak_mib": 761.61328125,
+          "rss_hwm_mib": 958.55859375
+        },
+        {
+          "cpu_core_s": 45.849386,
+          "peak_mib": 770.70703125,
+          "rss_hwm_mib": 963.1640625
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "running_before_removal": true,
+      "oom_killed": false,
+      "removed": true
+    },
+    {
+      "running_before_removal": true,
+      "oom_killed": false,
+      "removed": true
+    },
+    {
+      "running_before_removal": true,
+      "oom_killed": false,
+      "removed": true
+    },
+    {
+      "running_before_removal": true,
+      "oom_killed": false,
+      "removed": true
+    }
+  ],
+  "protected_overflow": {
+    "case": "protected_overflow",
+    "action": "frame",
+    "http": 200,
+    "code": 422,
+    "message": "Protected model minimum exceeds display capacity; isolate a subset",
+    "wall_ms": 1199.5732000796124
+  }
+}

@@ -105,7 +105,12 @@ def test_dynamic_proxy_preserves_authoritative_bounds_original_bytes_and_cache(m
         nodes,
         payloads,
         set(),
-        {"view": "orbit", "azimuth": 73, "elevation": 28, "cacheScope": "11111111-1111-4111-8111-111111111111"},
+        {
+            "view": "orbit",
+            "azimuth": 73,
+            "elevation": 28,
+            "cacheScope": "11111111-1111-4111-8111-111111111111",
+        },
         target=30_000,
     )
     assert warm == lod and count(cached) == lod["renderedTriangles"]
@@ -182,3 +187,49 @@ def test_exact_preflight_rejects_combined_budget_before_decode(monkeypatch):
     monkeypatch.setattr(scene, "inspect_glb", lambda *a, **k: (12, 20_000_000))
     with pytest.raises(ValueError, match="Scene texture pixel budget exceeded"):
         compute("frame", options, {"a": b"x", "b": b"y"})
+
+
+def test_native_metadata_cache_scopes_pose_and_eviction(monkeypatch):
+    scope = "11111111-1111-4111-8111-111111111111"
+    other = "22222222-2222-4222-8222-222222222222"
+    scope_key = scene_budget.validated_scope(scope)
+    other_key = scene_budget.validated_scope(other)
+    real = scene_budget.urdf.articulate
+    calls = []
+
+    def observed(raw, values=None, scale=None):
+        calls.append(values)
+        return real(raw, values, scale)
+
+    monkeypatch.setattr(scene_budget.urdf, "articulate", observed)
+    first = scene_budget.native_stats(URDF, scope_key)
+    assert first.triangles == 24
+    assert scene_budget.native_stats(URDF, scope_key) is first
+    assert len(calls) == 1
+    assert scene_budget.native_stats(URDF, other_key) is not first
+    assert scene_budget.native_stats(URDF) is not scene_budget.native_stats(URDF)
+    assert len(calls) == 4
+
+    # A source or scope change cannot reuse the old preflight key.
+    changed = URDF.replace(b".20 .04 .06", b".30 .04 .06")
+    assert scene_budget.native_stats(changed, scope_key) is not first
+    assert len(calls) == 5
+
+    def display(angle):
+        return scene_budget.display_scene(
+            [node("robot", "native", joints={"hinge": angle})],
+            {"native": URDF},
+            {"native"},
+            {"view": "front", "cacheScope": scope},
+        )[2]
+
+    before, after = display(0), display(0.7)
+    assert before["renderedTriangles"] == after["renderedTriangles"] == 24
+    assert before["dimensionsMm"] != after["dimensionsMm"]
+    assert len(calls) == 7  # only real requested pose, no duplicate rest-pose decode
+    with pytest.raises(ValueError):
+        display(5)  # cached stats cannot override invalid joint range
+    monkeypatch.setattr(scene_budget, "STATS_ENTRIES", 1)
+    scene_budget.native_stats(changed, scope_key)
+    assert len(scene_budget._stats_cache) == 1
+    assert scene_budget.native_stats(URDF, scope_key) is not first
