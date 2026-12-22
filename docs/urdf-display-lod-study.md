@@ -36,3 +36,5 @@ python benchmarks/urdf_display_lod_study.py combined <B1.zip> 600000 <G1.zip> 40
 python benchmarks/urdf_display_lod_study.py synthetic-uv
 
 The script requires Render runtime imports and VTK, as in the existing Docker image. No model/archive is committed or uploaded. Report is feasibility only; no default/prod feature behavior changes.
+
+This report and offline benchmark are included in the V2.3 candidate for reproducibility only. Native per-link LOD is not enabled or integrated in the live scene endpoint; exact original-source caps still apply.
