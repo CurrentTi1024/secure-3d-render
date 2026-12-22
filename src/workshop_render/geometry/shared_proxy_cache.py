@@ -11,12 +11,24 @@ import threading
 import time
 from concurrent.futures import Future, TimeoutError
 from functools import lru_cache
+from uuid import UUID
 
 LOG = logging.getLogger(__name__)
-VERSION = "vtk-decimatepro-9.7.3-bounds-sampled-v1"
+VERSION = "vtk-decimatepro-9.7.3-bounds-sampled-scoped-v2"
 MAX_OBJECT = 24 * 1024**2
 GET_WAIT_SECONDS = 0.75
 TIMEOUT_COOLDOWN_SECONDS = 10
+
+
+def validated_scope(value):
+    """Only a canonical, non-nil backend workspace UUID enables any cache."""
+    if not isinstance(value, str) or len(value) != 36:
+        return None
+    try:
+        parsed = UUID(value)
+        return parsed.bytes if parsed.int != 0 and str(parsed) == value else None
+    except ValueError:
+        return None
 
 
 class SharedProxyCache:
@@ -35,9 +47,10 @@ class SharedProxyCache:
         self._slot = threading.Lock()
         self._skip_until = 0.0
 
-    def key(self, source_digest, cap):
+    def key(self, scope, source_digest, cap):
+        assert isinstance(scope, bytes) and len(scope) == 16 and any(scope)
         assert len(source_digest) == 32 and 0 < cap <= 1_000_000
-        claim = VERSION.encode() + b"\x00" + source_digest + cap.to_bytes(4, "big")
+        claim = VERSION.encode() + b"\x00" + scope + source_digest + cap.to_bytes(4, "big")
         digest = hmac.new(self.secret, claim, hashlib.sha256).hexdigest()
         return f"display-proxy/v1/{digest}.glb"
 
@@ -85,8 +98,8 @@ class SharedProxyCache:
             response.close()
             response.release_conn()
 
-    def get(self, source_digest, cap):
-        future = self._submit(self._read, self.key(source_digest, cap))
+    def get(self, scope, source_digest, cap):
+        future = self._submit(self._read, self.key(scope, source_digest, cap))
         if future is None:
             return None
         try:
@@ -104,9 +117,9 @@ class SharedProxyCache:
             part_size=MAX_OBJECT, num_parallel_uploads=1,
         )
 
-    def put(self, source_digest, cap, raw):
+    def put(self, scope, source_digest, cap, raw):
         if 28 <= len(raw) <= MAX_OBJECT:
-            self._submit(self._write, self.key(source_digest, cap), raw)
+            self._submit(self._write, self.key(scope, source_digest, cap), raw)
 
 
 @lru_cache(maxsize=1)

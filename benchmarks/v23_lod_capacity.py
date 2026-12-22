@@ -12,11 +12,13 @@ from v23_four_pod_capacity import docker, fixture, health
 IMAGE="workshop-render:v23-lod-final-20261223"
 
 
-def body(assets,aliases,proxy,action):
+def body(assets,aliases,proxy,action,scope="11111111-1111-4111-8111-111111111111"):
     boundary="wk"+secrets.token_hex(12)
     options={"nodes":[{"id":f"m{i}","asset":a,"position":[i*1100,0,0],"rotation":[0,0,0]} for i,a in enumerate(aliases)]}
     if action=="frame": options["view"]="iso"
-    if proxy: options["interactionProxy"]=True
+    if proxy:
+        options["interactionProxy"]=True
+        options["cacheScope"]=scope
     parts=[f'--{boundary}\r\nContent-Disposition: form-data; name="options"\r\n\r\n'.encode()+json.dumps(options).encode()]
     for key,v in assets.items():
         parts.append(f'\r\n--{boundary}\r\nContent-Disposition: form-data; name="{key}"; filename="synthetic.glb"\r\nContent-Type: model/gltf-binary\r\n\r\n'.encode()+v)

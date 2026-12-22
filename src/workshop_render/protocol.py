@@ -36,6 +36,7 @@ def validate_options(opts, action, views):
     require(set(opts) <= {
         "rigs", "nodes", "view", "azimuth", "elevation", "points", "selected",
         "span", "center", "interactionProxy",
+        *({"cacheScope"} if action in {"frame", "preview-six"} else set()),
     }, "Unknown render option")
     require(type(opts.get("interactionProxy", False)) is bool, "Invalid proxy option")
     rigs = opts.get("rigs", [])

@@ -6,6 +6,11 @@ import pytest
 
 from workshop_render.geometry import shared_proxy_cache as cache
 
+SCOPE_UUID = "11111111-1111-4111-8111-111111111111"
+OTHER_UUID = "22222222-2222-4222-8222-222222222222"
+SCOPE = cache.validated_scope(SCOPE_UUID)
+OTHER = cache.validated_scope(OTHER_UUID)
+
 
 class Response:
     def __init__(self, payload, mac, size=None):
@@ -62,24 +67,27 @@ def test_two_brokers_signed_cache_roundtrip_and_tamper():
     a = cache.SharedProxyCache(store, "workshop-render-proxy-test", b"a" * 32)
     b = cache.SharedProxyCache(store, "workshop-render-proxy-test", b"a" * 32)
     digest, raw = b"d" * 32, b"x" * 32
-    a.put(digest, 4000, raw)
+    a.put(SCOPE, digest, 4000, raw)
     assert store.done.wait(1)
     wait_idle(a)
-    assert b.get(digest, 4000) == raw
+    assert b.get(SCOPE, digest, 4000) == raw
+    wait_idle(b)
+    assert b.key(OTHER, digest, 4000) != a.key(SCOPE, digest, 4000)
+    assert b.get(OTHER, digest, 4000) is None
     wait_idle(b)
     assert store.response.closed and store.response.released
-    assert b.get(digest, 4001) is None
+    assert b.get(SCOPE, digest, 4001) is None
     wait_idle(b)
-    key = (a.bucket, a.key(digest, 4000))
+    key = (a.bucket, a.key(SCOPE, digest, 4000))
     _, mac = store.objects[key]
     store.objects[key] = (b"y" * 32, mac)
-    assert b.get(digest, 4000) is None
+    assert b.get(SCOPE, digest, 4000) is None
     wait_idle(b)
     store.objects[key] = (raw, "bad")
-    assert b.get(digest, 4000) is None
+    assert b.get(SCOPE, digest, 4000) is None
     wait_idle(b)
     store.reject = True
-    assert b.get(digest, 4000) is None
+    assert b.get(SCOPE, digest, 4000) is None
 
 
 def test_cache_timeout_does_not_queue_or_block_fallback(monkeypatch):
@@ -89,12 +97,12 @@ def test_cache_timeout_does_not_queue_or_block_fallback(monkeypatch):
     a = cache.SharedProxyCache(store, "workshop-render-proxy-test", b"a" * 32)
     start = time.monotonic()
     try:
-        assert a.get(b"d" * 32, 4000) is None
+        assert a.get(SCOPE, b"d" * 32, 4000) is None
         assert time.monotonic() - start < .25
         assert a._slot.locked()
-        a.put(b"d" * 32, 4000, b"x" * 32)
+        a.put(SCOPE, b"d" * 32, 4000, b"x" * 32)
         assert not store.objects
-        assert a.get(b"d" * 32, 4000) is None
+        assert a.get(SCOPE, b"d" * 32, 4000) is None
     finally:
         store.block.set()
         wait_idle(a)
@@ -105,7 +113,7 @@ def test_declared_object_size_and_insecure_opt_in_disabled(monkeypatch):
     adapter = cache.SharedProxyCache(store, "workshop-render-proxy-test", b"a" * 32)
     response = Response(b"x" * 32, "a" * 64, cache.MAX_OBJECT + 1)
     monkeypatch.setattr(store, "get_object", lambda *_: response)
-    assert adapter.get(b"d" * 32, 4000) is None
+    assert adapter.get(SCOPE, b"d" * 32, 4000) is None
     wait_idle(adapter)
     assert response.closed and response.released
     monkeypatch.delenv("RENDER_PROXY_CACHE_ENABLED", raising=False)
@@ -123,11 +131,11 @@ def test_geometry_shared_hit_and_invalid_derivative_cold_fallback(monkeypatch):
     b = cache.SharedProxyCache(store, "workshop-render-proxy-test", b"a" * 32)
     raw = binary(surface(100))
     key = scene_budget.source_key(raw)
-    stats = scene_budget.static_stats(raw, key)
+    stats = scene_budget.static_stats(raw, key, SCOPE)
     target = 10000
     scene_budget.clear_cache()
     monkeypatch.setattr(scene_budget, "configured_cache", lambda: a)
-    first = scene_budget.proxy_model(raw, key, stats, target)
+    first = scene_budget.proxy_model(raw, key, stats, target, SCOPE)
     assert store.done.wait(1)
     wait_idle(a)
     scene_budget.clear_cache()
@@ -138,16 +146,16 @@ def test_geometry_shared_hit_and_invalid_derivative_cold_fallback(monkeypatch):
         raise AssertionError("Shared cache should avoid cold decimation")
 
     monkeypatch.setattr(scene_budget, "simplify_model", no_cold)
-    second = scene_budget.proxy_model(raw, key, stats, target)
+    second = scene_budget.proxy_model(raw, key, stats, target, SCOPE)
     assert scene_budget.count(first) == scene_budget.count(second) <= target
     wait_idle(b)
     # Authenticated but structurally invalid bytes must still never reach rendering.
-    name = b.key(key, target)
+    name = b.key(SCOPE, key, target)
     corrupt = b"x" * 32
     store.objects[b.bucket, name] = (corrupt, b.signature(name, corrupt))
     scene_budget.clear_cache()
     monkeypatch.setattr(scene_budget, "simplify_model", real_simplify)
-    fallback = scene_budget.proxy_model(raw, key, stats, target)
+    fallback = scene_budget.proxy_model(raw, key, stats, target, SCOPE)
     assert scene_budget.count(fallback) == scene_budget.count(first)
     wait_idle(b)
     scene_budget.clear_cache()
@@ -202,3 +210,44 @@ def test_invalid_ca_and_malformed_secrets_fail_soft(cache_env, tmp_path):
     cache_env.delenv("RENDER_PROXY_CACHE_CA_FILE")
     cache_env.setenv("RENDER_PROXY_CACHE_HMAC_HEX", "a " * 64)
     assert cache.configured_cache() is None
+
+@pytest.mark.parametrize("value", [None, "", "bad", {}, 12,
+    "00000000-0000-0000-0000-000000000000", "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA"])
+def test_invalid_scope_disables_cache(value):
+    assert cache.validated_scope(value) is None
+
+
+def test_local_stats_and_proxy_cache_are_isolated_or_disabled(monkeypatch):
+    from benchmarks.bench_high_density import surface
+    from workshop_render.geometry import scene_budget
+    from workshop_render.geometry.glb import binary
+
+    scene_budget.clear_cache()
+    raw = binary(surface(100))
+    key = scene_budget.source_key(raw)
+    monkeypatch.setattr(scene_budget, "configured_cache", lambda: None)
+    stats1 = scene_budget.static_stats(raw, key, SCOPE)
+    assert scene_budget.static_stats(raw, key, SCOPE) is stats1
+    assert scene_budget.static_stats(raw, key, OTHER) is not stats1
+    assert scene_budget.static_stats(raw, key) is not scene_budget.static_stats(raw, key)
+    real = scene_budget.simplify_model
+    calls = []
+
+    def counted(*args):
+        calls.append(True)
+        return real(*args)
+
+    monkeypatch.setattr(scene_budget, "simplify_model", counted)
+    try:
+        scene_budget.proxy_model(raw, key, stats1, 10000, SCOPE)
+        scene_budget.proxy_model(raw, key, stats1, 10000, SCOPE)
+        scene_budget.proxy_model(raw, key, stats1, 10000, OTHER)
+        def remote_forbidden():
+            raise AssertionError("Missing scope must not configure or access remote cache")
+        monkeypatch.setattr(scene_budget, "configured_cache", remote_forbidden)
+        scene_budget.proxy_model(raw, key, stats1, 10000)
+        scene_budget.proxy_model(raw, key, stats1, 10000)
+        assert len(calls) == 4
+        assert len(scene_budget._proxy_cache) == 2
+    finally:
+        scene_budget.clear_cache()

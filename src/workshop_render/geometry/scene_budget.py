@@ -22,7 +22,7 @@ from .glb import (
     require,
 )
 from .proxy import count, shrink, simplify
-from .shared_proxy_cache import configured_cache
+from .shared_proxy_cache import configured_cache, validated_scope
 
 # Render budget is separate from authoritative original complexity. A single
 # exact input remains limited to 1M triangles; display-only static GLB may reach 1.5M.
@@ -68,14 +68,16 @@ def source_key(raw):
     return hashlib.sha256(raw).digest()
 
 
-def static_stats(raw, key):
-    hit = _stats_cache.pop(key, None)
+def static_stats(raw, key, scope=None):
+    cache_key = (scope, key)
+    hit = _stats_cache.pop(cache_key, None) if scope is not None else None
     if hit is None:
         scene = read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT)
         hit = Stats(count(scene), corners(scene), scene.metadata["glb_texture_pixels"])
-    _stats_cache[key] = hit
-    while len(_stats_cache) > STATS_ENTRIES:
-        _stats_cache.popitem(last=False)
+    if scope is not None:
+        _stats_cache[cache_key] = hit
+        while len(_stats_cache) > STATS_ENTRIES:
+            _stats_cache.popitem(last=False)
     return hit
 
 
@@ -221,15 +223,15 @@ def _remember_proxy(cache_key, encoded):
         _proxy_bytes += size
 
 
-def proxy_model(raw, key, stats, cap):
-    cache_key = (key, cap)
-    hit = _proxy_cache.pop(cache_key, None)
+def proxy_model(raw, key, stats, cap, scope=None):
+    cache_key = (scope, key, cap)
+    hit = _proxy_cache.pop(cache_key, None) if scope is not None else None
     if hit is not None:
         _proxy_cache[cache_key] = hit
         return _restore_proxy(hit, stats, cap)
-    shared = configured_cache()
+    shared = configured_cache() if scope is not None else None
     if shared is not None:
-        encoded = shared.get(key, cap)
+        encoded = shared.get(scope, key, cap)
         if encoded is not None:
             try:
                 restored = _restore_proxy(encoded, stats, cap)
@@ -247,9 +249,10 @@ def proxy_model(raw, key, stats, cap):
     encoded = binary(model)
     del model
     restored = _restore_proxy(encoded, stats, cap)
-    _remember_proxy(cache_key, encoded)
+    if scope is not None:
+        _remember_proxy(cache_key, encoded)
     if shared is not None:
-        shared.put(key, cap, encoded)
+        shared.put(scope, key, cap, encoded)
     return restored
 
 def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=None):
@@ -262,6 +265,7 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
     """
     target = DISPLAY_FACE_LIMIT if target is None else target
     original_limit = ORIGINAL_VISIBLE_LIMIT if original_limit is None else original_limit
+    scope = validated_scope(opts.get("cacheScope"))
     repeats = Counter(n["asset"] for n in nodes)
     stats, keys, areas = {}, {}, {}
     original = 0
@@ -274,7 +278,7 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
             del model
         else:
             keys[asset] = source_key(raw)
-            stats[asset] = static_stats(raw, keys[asset])
+            stats[asset] = static_stats(raw, keys[asset], scope)
         original += stats[asset].triangles * repeats[asset]
         require(
             original <= original_limit,
@@ -315,7 +319,7 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
         if asset in rigs:
             assets[asset] = raw
         elif caps[asset] < counts[asset]:
-            assets[asset] = proxy_model(raw, keys[asset], stats[asset], caps[asset])
+            assets[asset] = proxy_model(raw, keys[asset], stats[asset], caps[asset], scope)
             visible_pixels += assets[asset].metadata["glb_texture_pixels"] * repeats[asset]
             require(visible_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
         else:

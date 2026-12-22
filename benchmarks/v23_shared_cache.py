@@ -92,7 +92,8 @@ def main():
                 except S3Error as exc: assert exc.code=="AccessDenied"
                 else: raise AssertionError("Unexpected access outside cache prefix")
             report["scoped_policy"]="STS GetObject/PutObject prefix only; list and existing source-key read/write denied"
-        def render(name, credential=cache_password, endpoint=store_name+":9000"):
+        def render(name, credential=cache_password, endpoint=store_name+":9000",
+                   scope="11111111-1111-4111-8111-111111111111"):
             ident=docker("run","-d","--name","wk-proxy-"+name+"-"+suffix,"--network",network,
                          "--cpus=1","--memory=1g","--memory-swap=1g","--read-only","--tmpfs","/tmp:size=256m",
                          "--cap-drop","ALL","--security-opt","no-new-privileges","-p","127.0.0.1::8921",
@@ -114,7 +115,8 @@ def main():
                 if status and status.get("ready"):break
                 time.sleep(.5)
             else:raise RuntimeError("Render not ready")
-            before=cgroup(ident); row=req(port,token,payload,boundary,"frame"); after=cgroup(ident)
+            frame_payload,frame_boundary=body(assets,["a","b"],True,"frame",scope=scope)
+            before=cgroup(ident); row=req(port,token,frame_payload,frame_boundary,"frame"); after=cgroup(ident)
             row.update(label=name,core_s=(after["cpu_usec"]-before["cpu_usec"])/1e6,
                        memory_peak_mib=after["memory_peak"]/2**20,
                        process_rss_peak_mib=after["rss_hwm_kib"]/1024)
@@ -133,6 +135,14 @@ def main():
         else:raise RuntimeError("Expected two independently persisted derivatives")
         report["cache_objects"]=[obj.size for obj in objects]
         b=render("shared-hit")
+        render("different-scope-cold", scope="22222222-2222-4222-8222-222222222222")
+        deadline=time.monotonic()+10
+        while time.monotonic()<deadline:
+            scoped_objects=list(client.list_objects(bucket,prefix="display-proxy/v1/",recursive=True))
+            if len(scoped_objects)==4:break
+            time.sleep(.2)
+        else:raise RuntimeError("Different workspace must create two independent derivatives")
+        report["cross_scope_objects"]=len(scoped_objects)
         # Cache body corruption with missing/wrong HMAC. Fresh Pod must render cold.
         for obj in objects:
             data=b"bad"*16

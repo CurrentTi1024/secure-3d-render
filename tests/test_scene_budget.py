@@ -77,7 +77,7 @@ def test_dynamic_proxy_preserves_authoritative_bounds_original_bytes_and_cache(m
         nodes,
         payloads,
         set(),
-        {"view": "iso"},
+        {"view": "iso", "cacheScope": "11111111-1111-4111-8111-111111111111"},
         target=100_000,
     )
     assert report["approximate"] is False
@@ -85,7 +85,7 @@ def test_dynamic_proxy_preserves_authoritative_bounds_original_bytes_and_cache(m
         nodes,
         payloads,
         set(),
-        {"view": "iso"},
+        {"view": "iso", "cacheScope": "11111111-1111-4111-8111-111111111111"},
         target=30_000,
     )
     assert lod["approximate"] is True and lod["renderedTriangles"] <= 30_000
@@ -105,7 +105,7 @@ def test_dynamic_proxy_preserves_authoritative_bounds_original_bytes_and_cache(m
         nodes,
         payloads,
         set(),
-        {"view": "orbit", "azimuth": 73, "elevation": 28},
+        {"view": "orbit", "azimuth": 73, "elevation": 28, "cacheScope": "11111111-1111-4111-8111-111111111111"},
         target=30_000,
     )
     assert warm == lod and count(cached) == lod["renderedTriangles"]
