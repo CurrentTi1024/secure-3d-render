@@ -141,3 +141,7 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 | PG／AI Worker | API repo 同名分支 | Render 不參與 PG Job admission；AI 六圖仍由生成服務返還。配額、資產原子覆寫、正式 SSO、官方模型端由 API/Frontend 開發與驗收。 |
 
 - 同日本機 CPU Docker image build 與 1CPU/1GiB read-only nonroot smoke 已過（僅 localhost 與小場景，詳見 verification.md），image 未推送。
+
+### V2.3 adaptive display follow-up (2026-12-23)
+
+Implemented dynamic original 3M / visible 1M triangle display budget, dense static source 1.5M preview-only, exact native articulation and precision operation separation; source/scene preflight, original bounds, topology/sample checks, bounded serialized LRU, stable geometry salience and one-slot admission. Verified in local actual CPU Docker and Windows fixtures (see verification/capacity reports). Pending cross-pod derived-cache prewarm, native per-link LOD for unusually heavy mixed rigs, target K8s soak/security acceptance and GPU if required; not a release claim of these pending items. Retain 32 MiB file limit until aligned larger-size validation across storage/API/Render.

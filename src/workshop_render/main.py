@@ -225,8 +225,25 @@ async def run(action: str, request: Request):
             return business(422, "URDF · " + str(exc))
         except NoSurface:
             return business(422, "No surface")
-        except (InvalidInput, json.JSONDecodeError, MultipartParseError,
-                UnicodeDecodeError, RecursionError):
+        except InvalidInput as exc:
+            detail = str(exc)
+            if detail in {
+                "Scene triangle budget exceeded",
+                "Scene texture pixel budget exceeded",
+                "Derived GLB exceeds 32 MiB limit",
+                "Triangle budget exceeded",
+                "Original scene exceeds display capacity; isolate a subset",
+                "Protected model minimum exceeds display capacity; isolate a subset",
+                "Display proxy cannot be used for pick, measurement or export",
+                "Topology-preserving display reduction could not reach its safe budget",
+                "Display proxy would change model bounds beyond tolerance",
+                "Display proxy sampled surface drift exceeds tolerance",
+                "Display model bounds changed beyond tolerance",
+                "Display triangle budget exceeded",
+            }:
+                return business(422, detail)
+            return business(422, "Unsupported model or scene")
+        except (json.JSONDecodeError, MultipartParseError, UnicodeDecodeError, RecursionError):
             return business(422, "Unsupported model or scene")
         except Exception:
             logging.getLogger("uvicorn.error").exception("Render worker request failed: %s", action)

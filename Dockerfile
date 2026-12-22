@@ -2,14 +2,14 @@
 ARG PYTHON_BASE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
 FROM ${PYTHON_BASE}
 
+WORKDIR /app
+RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends libosmesa6 libgl1 libx11-6 libxext6 libxrender1 && rm -rf /var/lib/apt/lists/*
+COPY requirements-prod.txt ./
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src \
     PIP_DISABLE_PIP_VERSION_CHECK=1 RENDER_DEVICE=cpu \
     GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1 \
-    VTK_SMP_MAX_THREADS=1 OMP_NUM_THREADS=1 WORKER_MAX_INFLIGHT=3
-WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends libosmesa6 libgl1 libx11-6 libxext6 libxrender1 && rm -rf /var/lib/apt/lists/*
-COPY requirements-prod.txt ./
-RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt
+    VTK_SMP_MAX_THREADS=1 OMP_NUM_THREADS=1 WORKER_MAX_INFLIGHT=1
 COPY src ./src
 USER 10001:10001
 EXPOSE 8921

@@ -11,6 +11,8 @@ from ..errors import InvalidInput, decode_input
 from ..strict_json import strict_loads
 
 MAX_BYTES = 32 * 1024**2
+EXACT_FACE_LIMIT = 1_000_000
+DISPLAY_SOURCE_FACE_LIMIT = 1_500_000
 
 
 def require(ok, msg="Invalid or unsupported GLB"):
@@ -18,7 +20,8 @@ def require(ok, msg="Invalid or unsupported GLB"):
         raise InvalidInput(msg)
 
 
-def inspect_glb(data, *, max_texture_pixels=32_000_000):
+def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIMIT,
+                return_stats=False):
     require(28 <= len(data) <= MAX_BYTES)
     magic, version, total, size, kind = struct.unpack_from("<4sIII4s", data)
     require((magic, version, total, kind) == (b"glTF", 2, len(data), b"JSON"))
@@ -48,7 +51,8 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000):
     check(meta)
     require(sum(a["count"] for a in meta["accessors"]) <= 7_000_000)
     for a in meta["accessors"]:
-        require(0 < a["count"] <= 3_000_000 and "bufferView" in a)
+        require(0 < a["count"] and "bufferView" in a)
+        require(a["count"] <= max_faces * 3, "Triangle budget exceeded")
     for view in meta["bufferViews"]:
         require(view["buffer"] == 0 and 0 <= view.get("byteOffset", 0) < length)
         require(0 < view["byteLength"] <= length - view.get("byteOffset", 0))
@@ -90,8 +94,8 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000):
                     ]
                     // 3
                 )
-    require(0 < faces <= 1_000_000, "Triangle budget exceeded")
-    return pixels
+    require(0 < faces <= max_faces, "Triangle budget exceeded")
+    return (faces, pixels) if return_stats else pixels
 
 
 def read_visual_mesh(data, *, max_texture_pixels):
@@ -103,13 +107,16 @@ def read_visual_mesh(data, *, max_texture_pixels):
     return src, pixels
 
 
-def read(data):
+def read(data, *, max_faces=EXACT_FACE_LIMIT, _validated_pixels=None):
     with decode_input():
-        return _read(data)
+        return _read(data, max_faces, _validated_pixels)
 
 
-def _read(data):
-    inspect_glb(data)
+def _read(data, max_faces, _validated_pixels):
+    pixels = (
+        inspect_glb(data, max_faces=max_faces)
+        if _validated_pixels is None else _validated_pixels
+    )
     src = tm.load_scene(io.BytesIO(data), file_type="glb", process=False, allow_remote=False)
     require(0 < len(src.graph.nodes_geometry) <= 1000)
     require(
@@ -118,10 +125,11 @@ def _read(data):
     base = src.bounds.mean(axis=0)
     base[1] = src.bounds[0, 1]
     src.apply_translation(-base)
+    src.metadata["glb_texture_pixels"] = pixels
     return src
 
 
-def posed(parts):
+def posed(parts, *, share_geometry=False):
     result = tm.Scene()
     shared_meshes = {}
     parts = list(parts)
@@ -158,7 +166,7 @@ def posed(parts):
             if id(mesh) not in shared_meshes:
                 geom_name = f"mesh_{len(shared_meshes)}"
                 shared_meshes[id(mesh)] = geom_name
-                result.geometry[geom_name] = mesh.copy()
+                result.geometry[geom_name] = mesh if share_geometry else mesh.copy()
             result.graph.update(
                 frame_to=name, frame_from=root_key, matrix=mat,
                 geometry=shared_meshes[id(mesh)],
@@ -168,6 +176,7 @@ def posed(parts):
 
 def binary(scene):
     data = scene.export(file_type="glb")
+    require(len(data) <= MAX_BYTES, "Derived GLB exceeds 32 MiB limit")
     inspect_glb(data)
     return data
 

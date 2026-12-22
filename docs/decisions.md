@@ -54,3 +54,20 @@ Q1 厂商保密与分发范围、Q2 CAD 格式与交付权限、Q3 校准范围�
 - 只用 canonical POST /api/v1/render/{action}，內部 GET /health 例外。Business 422 envelope 保持既有語意；401/404/405/408/413/503 保持 transport failure。服務 Bearer 與官網 Token 分開；demo 明確 local only。Render 無持久化任務、AI worker 或 PG 配額。
 - 六視角統一為 GLB Y-up、front +Z、right +X，top/bottom up 均為 -Z，使用真實彩色三標記非對稱 fixture 檢查像素方向；不可用「六張 hash 不同」當成朝向正確的唯一證明。
 - 上述範圍外的 GLB、URDF 原始載荷、六張預覽、資產 ID 及覆寫的資料庫事務由 API 統一處理；嚴格不把原始幾何給瀏覽器。暫不更改三角面數至未經測試的容量值。正式 API V2.3 與 PG V2.3 規格由 API 倉庫維護。
+
+## V2.3 adaptive display geometry (2026-12-23, supersedes fixed display cap)
+
+| Scope | Hard limit / behaviour |
+|---|---|
+| Original upload | 32 MiB per file, 64 MiB aggregate private request; no change to archive/security limits |
+| Static GLB exact | 1,000,000 visible triangles per original; exact scene 1,500,000; exact merged GLB remains optional and <=32 MiB |
+| Static GLB explicit display | 1,500,000 source triangles, 3,000,000 original scene occurrences; rendered scene <=1,000,000; >1M source derivative <=750,000 |
+| GLB decoded budgets | 7M total accessor elements, each <=3 times source triangle limit; 4 MiB JSON, 512 meshes, 1,000 nodes, depth <=64; image dimensions <=4096, combined visible pixels <=32M |
+| Native URDF | Exact geometry, link transforms, mimic controls and attachments; never silently decimate or modify source; protected floor must fit display budget |
+| Render scheduling | One inflight render per 1 CPU/1 GiB container, controlled 503 under contention; no job queue or AI generation call |
+
+Display requests `frame` / `preview-six` opt in via `interactionProxy:true`. `approximate`, `originalTriangles`, `renderedTriangles` describe the actual response; six previews add pre-reduction conservative original-space AABB envelope `dimensionsMm`. Exact pick/measurement/export reject approximate requests; a source above exact capacity cannot be picked/measured in isolation until precision capacity is separately increased. For scenes above exact cap users can isolate smaller assets. The authoritative assembly is JSON with original pinned dependencies; a merged GLB is a disposable derived artifact, not required when proxy display is needed.
+
+Allocation: let `n_i` be source faces, `r_i` visible instances, `d_i²` scaled bounding-box diagonal squared (stable area bound independent of camera/object rotation), and `B=1M`. Reserve exact native/small sources and at least `max(4096,ceil(0.1*n_i))` for reduced static sources (bounded by their source ceiling). Allocate remaining budget by `sqrt(n_i)*sqrt(clamp(d_i²/median(d²),1/16,16))`, accounting for r_i; sum(r_i*cap_i)<=B. Static >1M uses ceiling 750k. Unequal reduced multi-source budgets are rounded down to 32,768-triangle bins where safe; sole/equal/protected sources remain unchanged. Each source independently decoded, simplified with VTK DecimatePro topology/boundary preservation, sampled original-to-proxy surface error and AABB drift <=0.5% of diagonal; reject rather than silently lose excessive shape. Sampling is not certified Hausdorff error. Original source bytes untouched. Native collision meshes are not changed. The camera uses original per-geometry AABB corners and resolved pose, not proxy-derived extents. For rotated irregular shapes this envelope may overestimate actual vertex extrema; it is not an exact surface measurement.
+
+A bounded process-local LRU stores only serialized derived GLBs keyed by source SHA256 + cap (24 MiB/6 entries, decodes without recentering) plus 32 metadata entries. Cross-pod/worker restart cache miss remains a known latency limitation; shared derived-only MinIO cache with source SHA, cap bin, simplifier version, validated descriptor/TTL and asynchronous prewarm at import/editor-open is a follow-up. Never add such processing to AI generation workers or alter stored user source/version semantics. Native-heavy scenes that exceed protected floor need future per-link display-only visual LOD preserving joint and collision data, not silently approximate geometry for exact picks.

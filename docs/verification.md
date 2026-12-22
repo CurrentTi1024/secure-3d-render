@@ -303,3 +303,29 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 - 本機 image sha256:3fe2d9dd09d0b64701c10991c9dc08de526b04f89f83a0ee17bbc32d47625981，332,816,140 bytes，UID:GID=10001:10001。唯一臨時容器以 1 CPU / 1024 MiB、read-only root filesystem、256 MiB tmpfs /tmp、cap-drop ALL、no-new-privileges、127.0.0.1 動態埠與一次性測試 WORKER_TOKEN 啟動。
 - GET /health 回 llvmpipe 且 ready=true；private Bearer 不正確回 401，production demo 回 404，實際 HTTP 兩點量測回 200 mm，六張 512×360 PNG 經 Pillow 解碼驗證。只停止此次測試啟動的容器；本機 image 保留，未推送遠端 registry。
 - 這是容器啟動和決策性小場景 smoke，不是 1 CPU/1GiB 長壓完整性能上限。上線仍需批准 base digest、lock transitive hashes／掃描 SBOM/security、正式 K8s network policy 與 target capacity。
+
+### Adaptive scene capacity, actual local CPU evidence (2026-12-23)
+
+Initial default-three-inflight load at 4 RPS caused 3/4 Docker 1GiB containers OOM; changed default to one. Four actual 1 CPU/1GiB workers at 2 RPS 24/24, p95 1.108 s, 3 RPS 34/36 +2 controlled 503, 4 RPS 25/48 +23 controlled 503, no OOM/disconnect. These are local short runs, not target Kubernetes SLA. See benchmark report for environment and source hashes.
+
+| Original scene / display | cold frame | warm frames | cgroup peak | exact |
+|---|---:|---:|---:|---|
+| 1,499,912 single / 750,000 | 6.308s | p95 0.933s | 607 MiB | 422 |
+| 1,999,396 two distinct / <=1M | 7.414s | 1.076 / 1.097s | 521 MiB | 422 |
+| 2,999,094 three shared / <=1M | 4.568s | 0.544 / 0.585s | 423 MiB | 422 |
+
+Six-preview cold/warm: 1.5M source 6.543 / ~1.187s; 2 distinct 8.660 / 1.561 / 1.791s; 3 shared 5.134 / 1.093 / 1.319s. Actual benchmark image precedes final stable salience/error-message refinements; same test fixture class and resource guards. Warm locality is process-local, not 4-pod guarantee. 40,792,916-byte valid 1.28M textured GLB (2048² RGB PNG + UV) clean 422 production at 32MiB; disposable diagnostic override 48MiB cold 5.427s/warm 1.397s, cgroup552MiB/HWM752MiB. Does not prove safe for general 40MiB, multi-model or high-texture inputs; keep original cap.
+
+Existing official public vendor archive exact native articulation/6 PNGs tested on Windows Intel i5-12400F/VTK9.7.3 CPU:
+
+| Model | archive bytes | visible triangles | links | controls |
+|---|---:|---:|---:|---:|
+| AgileX Nero | 11767297 | 256485 | 9 | 7 |
+| Unitree B1 quadruped | 11225274 | 787407 | 36 | 12 |
+| Unitree G1 humanoid | 9134034 | 430059 | 41 | 31 |
+| DOBOT ME6 | 6958233 | 368132 | 8 | 6 |
+| AgileX gripper | 1663860 | 40928 | 4 | 1 |
+| REVO2 left dexterous hand | 3642996 | 160700 | 22 | 6 |
+
+All rendered exact (`approximate:false`). Five front images changed after first joint move; gripper front unchanged but prismatic 0→0.08 m changed three link transforms 0.04/0.04/0.08 m and left/right/top/bottom PNGs. Actual combined B1+G1 (1,217,466 visible triangles) returned explicit protected floor capacity error, without silently simplifying. Vendor sample not a complete catalog certification.
+- Clean final Dockerfile base dependency installation succeeded after adding apt retries; final source-only rebuild image sha256:5fe11af510cd1d13888dce7fe58f49738716a2af278a4ceb92d2f5ae1c019de5 (336208892 bytes). Nonroot UID:GID 10001:10001 and default capacity 1 verified with 1CPU/1GiB read-only container. No registry push.

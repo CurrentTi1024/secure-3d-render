@@ -51,7 +51,11 @@ def test_preview_set_is_image_only(monkeypatch):
             assert response.status_code == 200, response.text
             assert "no-store" in response.headers["cache-control"]
             output = response.json()["data"]
-            assert list(output) == ["views"]
+            assert set(output) == {
+                "views", "approximate", "originalTriangles", "renderedTriangles", "dimensionsMm",
+            }
+            assert output["approximate"] is False
+            assert output["originalTriangles"] == output["renderedTriangles"] > 0
             assert tuple(output["views"]) == renderer.PREVIEW_VIEWS
             frames = []
             for raster in output["views"].values():

@@ -1,13 +1,17 @@
 """Validate, resolve and render private scene assets on the pinned worker."""
 
+from collections import Counter
+
 import numpy as np
 from fastapi import Response
 
 from . import renderer
+from .errors import decode_input
 from .geometry import urdf
-from .geometry.assembly import assemble
-from .geometry.glb import binary, posed, read, require, resized
+from .geometry.assembly import SCENE_FACE_LIMIT, assemble
+from .geometry.glb import binary, inspect_glb, posed, read, require, resized
 from .geometry.proxy import optional_proxy
+from .geometry.scene_budget import display_scene
 from .protocol import validate_options
 from .samples import fixture
 
@@ -26,7 +30,34 @@ def compute(action, opts, payloads):
     validate_options(opts, action, renderer.ANGLES)
     rigs = set(opts.get("rigs", []))
     require(not rigs.difference(payloads), "Missing rig upload")
-    assets = {key: data if key in rigs else read(data) for key, data in payloads.items()}
+    proxy_request = opts.get("interactionProxy") is True
+    if proxy_request and action != "inspect":
+        require(
+            action in {"frame", "preview-six"} and not opts.get("points"),
+            "Display proxy cannot be used for pick, measurement or export",
+        )
+        parts, scene, report = display_scene(opts["nodes"], payloads, rigs, opts)
+    else:
+        # Refuse large exact static requests before materializing every source.
+        # Native archive totals remain independently checked by assemble().
+        repeats = Counter(n["asset"] for n in opts.get("nodes", []))
+        pixels_by_asset = {}
+        visible_faces = visible_pixels = 0
+        for key, data in payloads.items():
+            if key in rigs:
+                continue
+            with decode_input():
+                faces, pixels = inspect_glb(data, return_stats=True)
+            pixels_by_asset[key] = pixels
+            visible_faces += faces * repeats.get(key, 1)
+            visible_pixels += pixels * repeats.get(key, 1)
+            require(visible_faces <= SCENE_FACE_LIMIT, "Scene triangle budget exceeded")
+            require(visible_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
+        assets = {
+            key: data if key in rigs else read(data, _validated_pixels=pixels_by_asset[key])
+            for key, data in payloads.items()
+        }
+        report = None
     if action == "inspect":
         require(len(assets) == 1 and not rigs, "Expected a static asset")
         asset, model = next(iter(assets.items()))
@@ -40,14 +71,20 @@ def compute(action, opts, payloads):
             resized(next(iter(assets.values())), opts["dimensions"]),
             media_type="model/gltf-binary",
         )
-    parts = assemble(opts["nodes"], assets)
-    scene = posed(parts)
+    if report is None:
+        parts = assemble(opts["nodes"], assets)
+        scene = posed(parts, share_geometry=True)
     require(np.isfinite(scene.bounds).all())
     if action == "export":
         return Response(binary(scene), media_type="model/gltf-binary")
     if action == "preview-six":
-        return {"views": renderer.render_preview_set(scene)}
+        response = {"views": renderer.render_preview_set(scene)}
+        if report is not None:
+            response.update(report)
+        return response
     result = renderer.render(scene, opts)
+    if report is not None:
+        result.update({k: v for k, v in report.items() if k != "dimensionsMm"})
     for node, _ in parts:
         if node.get("parentId") and node["id"] == result.get("selected"):
             for axis in ("right", "up"):

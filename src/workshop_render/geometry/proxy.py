@@ -14,9 +14,13 @@ MIN_FACES = 4096
 MAX_TEXTURE = 512
 
 
-def simplify(mesh):
+def simplify(mesh, target_faces=None):
     """Keep original vertex attributes. Weld triangle soup only across identical attributes."""
     if len(mesh.faces) < MIN_FACES or mesh.visual.kind == "face":
+        return
+    if target_faces is None:
+        target_faces = max(1, len(mesh.faces) // 4)
+    if len(mesh.faces) <= target_faces:
         return
     vertices = np.asarray(mesh.vertices)
     faces = np.asarray(mesh.faces)
@@ -43,7 +47,7 @@ def simplify(mesh):
     poly.GetPointData().SetScalars(numpy_to_vtk(ids.astype(np.int64), deep=True))
     dec = vtk.vtkDecimatePro()
     dec.SetInputData(poly)
-    dec.SetTargetReduction(0.75)
+    dec.SetTargetReduction(1 - target_faces / len(mesh.faces))
     dec.PreserveTopologyOn()
     dec.BoundaryVertexDeletionOff()
     dec.SplittingOff()

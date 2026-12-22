@@ -158,18 +158,22 @@ def set_camera(ren, scene, view, opts):
     right = np.cross(up, direction)
     right /= np.linalg.norm(right)
     up = np.cross(direction, right)
+    bounds = scene.metadata.get("authoritative_bounds")
+    if bounds is None:
+        bounds = scene.bounds
+    extent = bounds[1] - bounds[0]
     span = opts.get("span", 0) / 1000 or max(
-        float(np.linalg.norm(scene.extents)) * 1.12, 0.01
+        float(np.linalg.norm(extent)) * 1.12, 0.01
     )
     center = (
-        np.array(opts["center"]) / 1000 if opts.get("span") else scene.bounds.mean(axis=0)
+        np.array(opts["center"]) / 1000 if opts.get("span") else bounds.mean(axis=0)
     )
     cam = ren.GetActiveCamera()
     cam.ParallelProjectionOn()
     cam.SetParallelScale(span / 2)
     cam.SetFocalPoint(*center)
     cam.SetPosition(
-        *(center + direction * max(10, np.linalg.norm(scene.extents) * 3 + np.linalg.norm(center)))
+        *(center + direction * max(10, np.linalg.norm(extent) * 3 + np.linalg.norm(center)))
     )
     cam.SetViewUp(*up)
     ren.ResetCameraClippingRange()

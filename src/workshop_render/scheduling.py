@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 
 def capacity_env():
-    value = int(os.getenv("WORKER_MAX_INFLIGHT", "3"))
+    value = int(os.getenv("WORKER_MAX_INFLIGHT", "1"))
     if not 1 <= value <= 16:
         raise RuntimeError("WORKER_MAX_INFLIGHT must be between 1 and 16")
     return value

@@ -1,0 +1,329 @@
+"""Explicit, bounded display-only scene LOD. Never serves pick/measure/export geometry."""
+
+import hashlib
+import math
+from collections import Counter, OrderedDict
+from dataclasses import dataclass
+
+import numpy as np
+import trimesh as tm
+import vtk
+
+from ..simplify_mesh import polydata
+from . import urdf
+from .assembly import assemble
+from .glb import (
+    DISPLAY_SOURCE_FACE_LIMIT,
+    EXACT_FACE_LIMIT,
+    binary,
+    posed,
+    read,
+    read_visual_mesh,
+    require,
+)
+from .proxy import count, shrink, simplify
+
+# Render budget is separate from authoritative original complexity. A single
+# exact input remains limited to 1M triangles; display-only static GLB may reach 1.5M.
+ORIGINAL_VISIBLE_LIMIT = 3_000_000
+DISPLAY_FACE_LIMIT = 1_000_000
+# Important: a one-inflight worker may retain this cache concurrently with a
+# cold native decode/decimation. Keep it deliberately small, process-local,
+# disposable, and keyed by source bytes and exact chosen cap.
+CACHE_BYTES = 24 * 1024**2
+CACHE_ENTRIES = 6
+STATS_ENTRIES = 32
+MAX_RELATIVE_DRIFT = 0.005
+_proxy_cache = OrderedDict()
+_stats_cache = OrderedDict()
+_proxy_bytes = 0
+
+
+@dataclass(frozen=True)
+class Stats:
+    triangles: int
+    corners: np.ndarray
+    texture_pixels: int = 0
+
+
+def clear_cache():
+    global _proxy_bytes
+    _proxy_cache.clear()
+    _stats_cache.clear()
+    _proxy_bytes = 0
+
+
+def corners(scene):
+    """Actual local graph bounds, one transformed mesh AABB per geometry occurrence."""
+    pieces = []
+    for name in scene.graph.nodes_geometry:
+        transform, key = scene.graph[name]
+        box = tm.bounds.corners(scene.geometry[key].bounds)
+        pieces.append(tm.transform_points(box, transform))
+    return np.concatenate(pieces)
+
+
+def source_key(raw):
+    return hashlib.sha256(raw).digest()
+
+
+def static_stats(raw, key):
+    hit = _stats_cache.pop(key, None)
+    if hit is None:
+        scene = read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT)
+        hit = Stats(count(scene), corners(scene), scene.metadata["glb_texture_pixels"])
+    _stats_cache[key] = hit
+    while len(_stats_cache) > STATS_ENTRIES:
+        _stats_cache.popitem(last=False)
+    return hit
+
+
+def geometric_salience(stats, node):
+    """Orientation-independent upper bound on projected area (world diagonal²).
+
+    Scale changes affect allocation, but camera orbit, object rotation,
+    translation, attachment orientation and zoom cannot invalidate the proxy.
+    """
+    span = np.ptp(stats.corners, axis=0) * np.asarray(node.get("scale", [1, 1, 1]))
+    return float(max(1e-12, np.dot(span, span)))
+
+def allocate(counts, repeats, areas, protected, target):
+    """One per-source cap; every visible occurrence consumes that cap.
+
+    Keep native and small sources exact. Protect at least 10% of each larger
+    static model, then water-fill the remaining visible budget according to
+    sqrt(face count) * sqrt(geometric salience), clamped around the median.
+    """
+    keys = list(counts)
+    floors = {
+        k: counts[k]
+        if k in protected or counts[k] <= 4096
+        else min(counts[k], max(4096, math.ceil(counts[k] * 0.1)))
+        for k in keys
+    }
+    floor = sum(floors[k] * repeats[k] for k in keys)
+    require(
+        floor <= target, "Protected model minimum exceeds display capacity; isolate a subset"
+    )
+    cap = floors.copy()
+    remaining = target - floor
+    available = [k for k in keys if cap[k] < counts[k]]
+    baseline = max(1e-12, float(np.median([areas[k] for k in available]))) if available else 1
+    weight = {
+        k: math.sqrt(counts[k]) * math.sqrt(max(0.0625, min(16.0, areas[k] / baseline)))
+        for k in available
+    }
+    while remaining > 0 and available:
+        total = sum(weight[k] * repeats[k] for k in available)
+        increments = {
+            k: min(counts[k] - cap[k], int(remaining * weight[k] / total)) for k in available
+        }
+        # Integer rounding may leave fewer than one visible occurrence. Use a
+        # deterministic best-weight source when one still fits.
+        if not any(increments.values()):
+            fitting = [k for k in available if repeats[k] <= remaining]
+            if not fitting:
+                break
+            increments[max(fitting, key=lambda k: weight[k])] = 1
+        for k, n in increments.items():
+            cap[k] += n
+            remaining -= n * repeats[k]
+        available = [k for k in available if cap[k] < counts[k]]
+    return cap
+
+
+def sample_points(mesh, n=256):
+    indices = np.linspace(0, len(mesh.faces) - 1, min(n, len(mesh.faces)), dtype=np.int64)
+    tri = mesh.vertices[mesh.faces[indices]]
+    return np.concatenate((tri.mean(axis=1), tri.reshape(-1, 3)))
+
+
+def quality_check(mesh, before_bounds, points):
+    """Bound sampled original→proxy surface deviation plus local AABB drift.
+
+    This is a deterministic subset, not a certified Hausdorff maximum.
+    DecimatePro also retains boundary vertices and topology.
+    """
+    diag = float(np.linalg.norm(before_bounds[1] - before_bounds[0]))
+    require(diag > 0)
+    require(
+        np.max(np.abs(mesh.bounds - before_bounds)) <= diag * MAX_RELATIVE_DRIFT,
+        "Display proxy would change model bounds beyond tolerance",
+    )
+    locator = vtk.vtkImplicitPolyDataDistance()
+    locator.SetInput(polydata(mesh.vertices, mesh.faces))
+    drift = max(abs(locator.EvaluateFunction(point)) for point in points)
+    require(
+        drift <= diag * MAX_RELATIVE_DRIFT,
+        "Display proxy sampled surface drift exceeds tolerance",
+    )
+
+
+def simplify_model(model, target):
+    """Reduce only an independently decoded working copy; original bytes untouched."""
+    before = count(model)
+    if before <= target:
+        return model
+    repeats = Counter(model.graph[g][1] for g in model.graph.nodes_geometry)
+    counts = {k: len(model.geometry[k].faces) for k in repeats}
+    area = {
+        k: max(1e-12, float(np.linalg.norm(model.geometry[k].extents) ** 2)) for k in repeats
+    }
+    protected = {k for k in repeats if model.geometry[k].visual.kind == "face"}
+    targets = allocate(counts, repeats, area, protected, target)
+    for key, cap in targets.items():
+        mesh = model.geometry[key]
+        if len(mesh.faces) > cap:
+            bounds = mesh.bounds.copy()
+            points = sample_points(mesh)
+            simplify(mesh, target_faces=cap)
+            require(
+                0 < len(mesh.faces) <= cap,
+                "Topology-preserving display reduction could not reach its safe budget",
+            )
+            quality_check(mesh, bounds, points)
+        shrink(mesh)
+    require(count(model) <= target, "Display triangle budget exceeded")
+    return model
+
+
+def proxy_model(raw, key, stats, cap):
+    global _proxy_bytes
+    cache_key = (key, cap)
+    hit = _proxy_cache.pop(cache_key, None)
+    if hit is not None:
+        _proxy_cache[cache_key] = hit
+        # Serialized GLB is both compact and precisely byte-accounted. Decode
+        # without recentering: this derivative already uses the original
+        # centered coordinates; recomputing its pivot would introduce drift.
+        model, pixels = read_visual_mesh(hit, max_texture_pixels=32_000_000)
+        model.metadata["glb_texture_pixels"] = pixels
+        require(count(model) <= cap, "Display triangle budget exceeded")
+        return model
+    # Do not keep a decoded original in the cache. Only the independent,
+    # bounded derivative is cached. No VTK actors/locators are retained.
+    model = simplify_model(read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT), cap)
+    require(count(model) <= cap)
+    require(
+        np.max(
+            np.abs(
+                model.bounds - np.array([stats.corners.min(axis=0), stats.corners.max(axis=0)])
+            )
+        )
+        <= max(1e-12, float(np.linalg.norm(np.ptp(stats.corners, axis=0))))
+        * MAX_RELATIVE_DRIFT,
+        "Display model bounds changed beyond tolerance",
+    )
+    encoded = binary(model)
+    size = len(encoded)
+    if size <= CACHE_BYTES:
+        while _proxy_cache and (
+            _proxy_bytes + size > CACHE_BYTES or len(_proxy_cache) >= CACHE_ENTRIES
+        ):
+            _, removed = _proxy_cache.popitem(last=False)
+            _proxy_bytes -= len(removed)
+        _proxy_cache[cache_key] = encoded
+        _proxy_bytes += size
+    restored, pixels = read_visual_mesh(encoded, max_texture_pixels=32_000_000)
+    restored.metadata["glb_texture_pixels"] = pixels
+    require(count(restored) <= cap, "Display triangle budget exceeded")
+    return restored
+
+
+def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=None):
+    """Preflight and build only the display geometry required for explicit LOD.
+
+    Decode each original source independently; native URDF controls/link visual
+    meshes remain exact. Static candidates are decimated one source at a time
+    before building the visible scene. Exact original bounds are computed from
+    the original mesh-local corners and the actual resolved world transforms.
+    """
+    target = DISPLAY_FACE_LIMIT if target is None else target
+    original_limit = ORIGINAL_VISIBLE_LIMIT if original_limit is None else original_limit
+    repeats = Counter(n["asset"] for n in nodes)
+    stats, keys, areas = {}, {}, {}
+    original = 0
+    for asset, raw in payloads.items():
+        if asset in rigs:
+            model, _, _ = urdf.articulate(raw)
+            stats[asset] = Stats(
+                count(model), corners(model), model.metadata.get("urdf_glb_texture_pixels", 0)
+            )
+            del model
+        else:
+            keys[asset] = source_key(raw)
+            stats[asset] = static_stats(raw, keys[asset])
+        original += stats[asset].triangles * repeats[asset]
+        require(
+            original <= original_limit,
+            "Original scene exceeds display capacity; isolate a subset",
+        )
+        areas[asset] = max(
+            geometric_salience(stats[asset], n)
+            for n in nodes
+            if n["asset"] == asset
+        )
+    counts = {k: v.triangles for k, v in stats.items()}
+    # A >1M admitted source is strictly display-only; never attempt to use
+    # it as exact geometry. Keep any one such derivative below 750k faces.
+    ceilings = {
+        k: min(n, 750_000) if k not in rigs and n > EXACT_FACE_LIMIT else n
+        for k, n in counts.items()
+    }
+    caps = allocate(ceilings, repeats, areas, set(rigs), min(target, original))
+    # Coarse 32k bins stabilize cache keys for unequal multi-source budgets.
+    # Never round exact/native sources, a sole reduced source, or below floor.
+    reduced = [k for k in caps if caps[k] < counts[k]]
+    if len(reduced) > 1 and len({caps[k] for k in reduced}) > 1:
+        for k in reduced:
+            floor = min(ceilings[k], max(4096, math.ceil(ceilings[k] * 0.1)))
+            if caps[k] >= 65_536:
+                caps[k] = max(floor, (caps[k] // 32_768) * 32_768)
+    # Native and unreduced static textures cannot be reduced by scene LOD.
+    # Bound their combined decoded pixels before retaining any full geometry.
+    fixed_pixels = sum(
+        stats[k].texture_pixels * repeats[k]
+        for k in counts
+        if k in rigs or caps[k] == counts[k]
+    )
+    require(fixed_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
+    assets = {}
+    visible_pixels = fixed_pixels
+    for asset, raw in payloads.items():
+        if asset in rigs:
+            assets[asset] = raw
+        elif caps[asset] < counts[asset]:
+            assets[asset] = proxy_model(raw, keys[asset], stats[asset], caps[asset])
+            visible_pixels += assets[asset].metadata["glb_texture_pixels"] * repeats[asset]
+            require(visible_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
+        else:
+            assets[asset] = read(raw)
+    parts = assemble(nodes, assets, face_limit=target)
+    actual = sum(count(model) for _, model in parts)
+    require(actual <= target, "Display triangle budget exceeded")
+    # Independent original bounds: native geometry exact at the current
+    # articulation, static uses pre-decimation projected corners with the
+    # requested scale and resolved placement. This prevents camera shifts caused
+    # by approximate bounds and provides an authoritative scene AABB summary.
+    world = []
+    for node, model in parts:
+        if node["rig"]:
+            local = corners(model)
+        else:
+            local = stats[node["asset"]].corners * np.asarray(node.get("scale", [1, 1, 1]))
+        world.append(tm.transform_points(local, node["world"]))
+    points = np.concatenate(world)
+    bounds = np.array([points.min(axis=0), points.max(axis=0)])
+    require(np.isfinite(bounds).all(), "Invalid original scene dimensions")
+    scene = posed(parts, share_geometry=True)
+    scene.metadata["authoritative_bounds"] = bounds
+    return (
+        parts,
+        scene,
+        {
+            "approximate": actual < original,
+            "originalTriangles": original,
+            "renderedTriangles": actual,
+            "dimensionsMm": ((bounds[1] - bounds[0]) * 1000).round(4).tolist(),
+        },
+    )
