@@ -1,5 +1,8 @@
+import ssl
 import threading
 import time
+
+import pytest
 
 from workshop_render.geometry import shared_proxy_cache as cache
 
@@ -148,3 +151,54 @@ def test_geometry_shared_hit_and_invalid_derivative_cold_fallback(monkeypatch):
     assert scene_budget.count(fallback) == scene_budget.count(first)
     wait_idle(b)
     scene_budget.clear_cache()
+
+@pytest.fixture
+def cache_env(monkeypatch):
+    for key in ("INSECURE_LOCAL", "DISPOSABLE_TEST", "CA_FILE", "SESSION_TOKEN"):
+        monkeypatch.delenv("RENDER_PROXY_CACHE_" + key, raising=False)
+    for key, value in {
+        "ENABLED": "1", "ENDPOINT": "cache.internal:9000",
+        "BUCKET": "workshop-render-proxy-test", "HMAC_HEX": "a" * 64,
+        "ACCESS_KEY": "synthetic-user", "SECRET_KEY": "synthetic-pass",
+    }.items():
+        monkeypatch.setenv("RENDER_PROXY_CACHE_" + key, value)
+    cache.configured_cache.cache_clear()
+    yield monkeypatch
+    cache.configured_cache.cache_clear()
+
+
+@pytest.mark.parametrize("host,test_flag,allowed", [
+    ("localhost:9000", "0", False),
+    ("127.0.0.1:9000", "1", True),
+    ("wk-proxy-minio-a1234567890f:9000", "1", True),
+    ("cache.internal:9000", "1", False),
+    ("wk-proxy-minio-ordinary:9000", "1", False),
+    ("wk-proxy-minio-a1234567890f.evil:9000", "1", False),
+    ("127.0.0.1:99999", "1", False),
+])
+def test_plaintext_requires_disposable_opt_in_and_exact_test_host(cache_env, host, test_flag, allowed):
+    cache_env.setenv("RENDER_PROXY_CACHE_INSECURE_LOCAL", "1")
+    cache_env.setenv("RENDER_PROXY_CACHE_DISPOSABLE_TEST", test_flag)
+    cache_env.setenv("RENDER_PROXY_CACHE_ENDPOINT", host)
+    assert (cache.configured_cache() is not None) == allowed
+
+
+def test_tls_is_verified_and_optional_ca_bundle_configured(cache_env):
+    import certifi
+    cache_env.setenv("RENDER_PROXY_CACHE_CA_FILE", certifi.where())
+    adapter = cache.configured_cache()
+    assert adapter is not None
+    context = adapter.client._http.connection_pool_kw["ssl_context"]
+    assert context.check_hostname and context.verify_mode == ssl.CERT_REQUIRED
+    assert context.minimum_version == ssl.TLSVersion.TLSv1_2
+
+
+def test_invalid_ca_and_malformed_secrets_fail_soft(cache_env, tmp_path):
+    invalid_ca = tmp_path / "invalid.pem"
+    invalid_ca.write_text("not a cert", encoding="ascii")
+    cache_env.setenv("RENDER_PROXY_CACHE_CA_FILE", str(invalid_ca))
+    assert cache.configured_cache() is None
+    cache.configured_cache.cache_clear()
+    cache_env.delenv("RENDER_PROXY_CACHE_CA_FILE")
+    cache_env.setenv("RENDER_PROXY_CACHE_HMAC_HEX", "a " * 64)
+    assert cache.configured_cache() is None

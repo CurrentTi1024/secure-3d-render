@@ -6,6 +6,7 @@ import io
 import logging
 import os
 import re
+import ssl
 import threading
 import time
 from concurrent.futures import Future, TimeoutError
@@ -118,18 +119,38 @@ def configured_cache():
 
         endpoint = os.environ["RENDER_PROXY_CACHE_ENDPOINT"]
         bucket = os.environ["RENDER_PROXY_CACHE_BUCKET"]
-        secret = bytes.fromhex(os.environ["RENDER_PROXY_CACHE_HMAC_HEX"])
+        secret_hex = os.environ["RENDER_PROXY_CACHE_HMAC_HEX"]
         if (not re.fullmatch(r"[a-zA-Z0-9.-]+(?::[0-9]{1,5})?", endpoint)
                 or not re.fullmatch(r"workshop-render-proxy-[a-z0-9-]{3,40}", bucket)
-                or len(secret) != 32):
+                or not re.fullmatch(r"[a-fA-F0-9]{64}", secret_hex)):
             raise ValueError("Invalid derived cache configuration")
-        secure = os.environ.get("RENDER_PROXY_CACHE_INSECURE_LOCAL") != "1"
+        host, separator, port = endpoint.partition(":")
+        if separator and not 1 <= int(port) <= 65535:
+            raise ValueError("Invalid derived cache port")
+        secret = bytes.fromhex(secret_hex)
+        insecure = os.environ.get("RENDER_PROXY_CACHE_INSECURE_LOCAL") == "1"
+        ca_file = os.environ.get("RENDER_PROXY_CACHE_CA_FILE")
+        if insecure and (
+            os.environ.get("RENDER_PROXY_CACHE_DISPOSABLE_TEST") != "1"
+            or ca_file
+            or (host not in {"127.0.0.1", "localhost"}
+                and not re.fullmatch(r"wk-proxy-minio-[0-9a-f]{12}", host))
+        ):
+            raise ValueError("Plaintext is limited to explicitly disposable local cache tests")
+        tls = ssl.create_default_context(cafile=ca_file) if not insecure else None
+        if tls is not None:
+            tls.check_hostname = True
+            tls.verify_mode = ssl.CERT_REQUIRED
+            tls.minimum_version = ssl.TLSVersion.TLSv1_2
         client = Minio(
             endpoint, access_key=os.environ["RENDER_PROXY_CACHE_ACCESS_KEY"],
             secret_key=os.environ["RENDER_PROXY_CACHE_SECRET_KEY"],
-            secure=secure, region=os.environ.get("RENDER_PROXY_CACHE_REGION", "us-east-1"),
+            session_token=os.environ.get("RENDER_PROXY_CACHE_SESSION_TOKEN"),
+            secure=not insecure, region=os.environ.get("RENDER_PROXY_CACHE_REGION", "us-east-1"),
+            cert_check=True,
             http_client=PoolManager(maxsize=1, block=True,
-                                    timeout=Timeout(connect=0.5, read=0.75), retries=False),
+                                    timeout=Timeout(connect=0.5, read=0.75), retries=False,
+                                    ssl_context=tls, cert_reqs=ssl.CERT_REQUIRED),
         )
         return SharedProxyCache(client, bucket, secret)
     except Exception:
