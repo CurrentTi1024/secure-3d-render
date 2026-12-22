@@ -1,0 +1,137 @@
+"""Optional private derived-GLB cache; never stores or serves original assets."""
+
+import hashlib
+import hmac
+import io
+import logging
+import os
+import re
+import threading
+import time
+from concurrent.futures import Future, TimeoutError
+from functools import lru_cache
+
+LOG = logging.getLogger(__name__)
+VERSION = "vtk-decimatepro-9.7.3-bounds-sampled-v1"
+MAX_OBJECT = 24 * 1024**2
+GET_WAIT_SECONDS = 0.75
+TIMEOUT_COOLDOWN_SECONDS = 10
+
+
+class SharedProxyCache:
+    """One bounded I/O operation per process; request timeout never queues work.
+
+    The daemon I/O slot owns any pending object bytes until it completes. If
+    the network stalls past the caller deadline, normal cold rendering proceeds;
+    further cache work fails soft until that slot is free. Socket timeouts and
+    zero retries bound ordinary transport failures independently.
+    """
+
+    def __init__(self, client, bucket, secret):
+        self.client = client
+        self.bucket = bucket
+        self.secret = secret
+        self._slot = threading.Lock()
+        self._skip_until = 0.0
+
+    def key(self, source_digest, cap):
+        assert len(source_digest) == 32 and 0 < cap <= 1_000_000
+        claim = VERSION.encode() + b"\x00" + source_digest + cap.to_bytes(4, "big")
+        digest = hmac.new(self.secret, claim, hashlib.sha256).hexdigest()
+        return f"display-proxy/v1/{digest}.glb"
+
+    def signature(self, key, raw):
+        claim = key.encode("ascii") + b"\x00" + hashlib.sha256(raw).digest()
+        return hmac.new(self.secret, claim, hashlib.sha256).hexdigest()
+
+    def _submit(self, fn, *args):
+        if time.monotonic() < self._skip_until or not self._slot.acquire(blocking=False):
+            return None
+        future = Future()
+
+        def run():
+            try:
+                future.set_result(fn(*args))
+            except Exception:
+                LOG.debug("Derived cache operation failed")
+                future.set_result(None)
+            finally:
+                self._slot.release()
+
+        try:
+            threading.Thread(target=run, name="derived-proxy-cache", daemon=True).start()
+        except Exception:
+            self._slot.release()
+            return None
+        return future
+
+    def _read(self, key):
+        response = self.client.get_object(self.bucket, key)
+        try:
+            size = int(response.headers.get("Content-Length", "0"))
+            signature = response.headers.get("x-amz-meta-proxy-mac", "")
+            if not 28 <= size <= MAX_OBJECT or not re.fullmatch(r"[0-9a-f]{64}", signature):
+                return None
+            data = bytearray()
+            for part in response.stream(256 * 1024, decode_content=False):
+                if len(data) + len(part) > size:
+                    return None
+                data.extend(part)
+            if len(data) != size or not hmac.compare_digest(self.signature(key, data), signature):
+                return None
+            return bytes(data)
+        finally:
+            response.close()
+            response.release_conn()
+
+    def get(self, source_digest, cap):
+        future = self._submit(self._read, self.key(source_digest, cap))
+        if future is None:
+            return None
+        try:
+            return future.result(timeout=GET_WAIT_SECONDS)
+        except TimeoutError:
+            self._skip_until = time.monotonic() + TIMEOUT_COOLDOWN_SECONDS
+            LOG.debug("Derived cache read deadline exceeded")
+            return None
+
+    def _write(self, key, raw):
+        self.client.put_object(
+            self.bucket, key, io.BytesIO(raw), len(raw),
+            content_type="model/gltf-binary",
+            metadata={"proxy-mac": self.signature(key, raw)},
+            part_size=MAX_OBJECT, num_parallel_uploads=1,
+        )
+
+    def put(self, source_digest, cap, raw):
+        if 28 <= len(raw) <= MAX_OBJECT:
+            self._submit(self._write, self.key(source_digest, cap), raw)
+
+
+@lru_cache(maxsize=1)
+def configured_cache():
+    if os.environ.get("RENDER_PROXY_CACHE_ENABLED") != "1":
+        return None
+    try:
+        from minio import Minio
+        from urllib3 import PoolManager, Timeout
+
+        endpoint = os.environ["RENDER_PROXY_CACHE_ENDPOINT"]
+        bucket = os.environ["RENDER_PROXY_CACHE_BUCKET"]
+        secret = bytes.fromhex(os.environ["RENDER_PROXY_CACHE_HMAC_HEX"])
+        if (not re.fullmatch(r"[a-zA-Z0-9.-]+(?::[0-9]{1,5})?", endpoint)
+                or not re.fullmatch(r"workshop-render-proxy-[a-z0-9-]{3,40}", bucket)
+                or len(secret) != 32):
+            raise ValueError("Invalid derived cache configuration")
+        secure = os.environ.get("RENDER_PROXY_CACHE_INSECURE_LOCAL") != "1"
+        client = Minio(
+            endpoint, access_key=os.environ["RENDER_PROXY_CACHE_ACCESS_KEY"],
+            secret_key=os.environ["RENDER_PROXY_CACHE_SECRET_KEY"],
+            secure=secure, region=os.environ.get("RENDER_PROXY_CACHE_REGION", "us-east-1"),
+            http_client=PoolManager(maxsize=1, block=True,
+                                    timeout=Timeout(connect=0.5, read=0.75), retries=False),
+        )
+        return SharedProxyCache(client, bucket, secret)
+    except Exception:
+        LOG.warning("Optional derived proxy cache disabled: invalid configuration")
+        return None

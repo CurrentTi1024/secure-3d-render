@@ -22,6 +22,7 @@ from .glb import (
     require,
 )
 from .proxy import count, shrink, simplify
+from .shared_proxy_cache import configured_cache
 
 # Render budget is separate from authoritative original complexity. A single
 # exact input remains limited to 1M triangles; display-only static GLB may reach 1.5M.
@@ -187,34 +188,28 @@ def simplify_model(model, target):
     return model
 
 
-def proxy_model(raw, key, stats, cap):
-    global _proxy_bytes
-    cache_key = (key, cap)
-    hit = _proxy_cache.pop(cache_key, None)
-    if hit is not None:
-        _proxy_cache[cache_key] = hit
-        # Serialized GLB is both compact and precisely byte-accounted. Decode
-        # without recentering: this derivative already uses the original
-        # centered coordinates; recomputing its pivot would introduce drift.
-        model, pixels = read_visual_mesh(hit, max_texture_pixels=32_000_000)
-        model.metadata["glb_texture_pixels"] = pixels
-        require(count(model) <= cap, "Display triangle budget exceeded")
-        return model
-    # Do not keep a decoded original in the cache. Only the independent,
-    # bounded derivative is cached. No VTK actors/locators are retained.
-    model = simplify_model(read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT), cap)
-    require(count(model) <= cap)
+def _valid_proxy_bounds(model, stats):
     require(
-        np.max(
-            np.abs(
-                model.bounds - np.array([stats.corners.min(axis=0), stats.corners.max(axis=0)])
-            )
-        )
-        <= max(1e-12, float(np.linalg.norm(np.ptp(stats.corners, axis=0))))
+        np.max(np.abs(model.bounds - np.array([
+            stats.corners.min(axis=0), stats.corners.max(axis=0),
+        ]))) <= max(1e-12, float(np.linalg.norm(np.ptp(stats.corners, axis=0))))
         * MAX_RELATIVE_DRIFT,
         "Display model bounds changed beyond tolerance",
     )
-    encoded = binary(model)
+
+
+def _restore_proxy(encoded, stats, cap):
+    # The derivative already has the original centered coordinates. Never
+    # recenter it via read(), which would introduce source pivot drift.
+    model, pixels = read_visual_mesh(encoded, max_texture_pixels=32_000_000)
+    model.metadata["glb_texture_pixels"] = pixels
+    require(0 < count(model) <= cap, "Display triangle budget exceeded")
+    _valid_proxy_bounds(model, stats)
+    return model
+
+
+def _remember_proxy(cache_key, encoded):
+    global _proxy_bytes
     size = len(encoded)
     if size <= CACHE_BYTES:
         while _proxy_cache and (
@@ -224,11 +219,38 @@ def proxy_model(raw, key, stats, cap):
             _proxy_bytes -= len(removed)
         _proxy_cache[cache_key] = encoded
         _proxy_bytes += size
-    restored, pixels = read_visual_mesh(encoded, max_texture_pixels=32_000_000)
-    restored.metadata["glb_texture_pixels"] = pixels
-    require(count(restored) <= cap, "Display triangle budget exceeded")
-    return restored
 
+
+def proxy_model(raw, key, stats, cap):
+    cache_key = (key, cap)
+    hit = _proxy_cache.pop(cache_key, None)
+    if hit is not None:
+        _proxy_cache[cache_key] = hit
+        return _restore_proxy(hit, stats, cap)
+    shared = configured_cache()
+    if shared is not None:
+        encoded = shared.get(key, cap)
+        if encoded is not None:
+            try:
+                restored = _restore_proxy(encoded, stats, cap)
+            except Exception:
+                # An otherwise authenticated derivative may be obsolete or
+                # invalid for this worker. Treat it as a miss, never as source.
+                pass
+            else:
+                _remember_proxy(cache_key, encoded)
+                return restored
+    # Do not retain the original or any live VTK/mesh objects in the cache.
+    model = simplify_model(read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT), cap)
+    require(count(model) <= cap)
+    _valid_proxy_bounds(model, stats)
+    encoded = binary(model)
+    del model
+    restored = _restore_proxy(encoded, stats, cap)
+    _remember_proxy(cache_key, encoded)
+    if shared is not None:
+        shared.put(key, cap, encoded)
+    return restored
 
 def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=None):
     """Preflight and build only the display geometry required for explicit LOD.

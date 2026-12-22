@@ -10,3 +10,6 @@ numpy==2.5.5
 pillow==13.0.0
 defusedxml==0.7.1
 py7zr==1.1.4
+
+minio==7.2.20
+urllib3==2.8.1
