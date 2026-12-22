@@ -103,9 +103,12 @@ def current_window():
 
 
 def close_window():
+    global window
     target = getattr(_context, "window", None)
     if target is not None:
         target.Finalize()
+        if window is target:
+            window = None
         del _context.window
 
 

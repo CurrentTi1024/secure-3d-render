@@ -2,8 +2,8 @@
 
 The render worker is private. Public consumers call the authenticated API; they do not receive a renderer token, upload path, GLB/URDF, or raw previews with internal metadata. Private inspect/resize/export calls remain service-to-service; the opt-in inspect interaction proxy contains simplified geometry and does not belong on the restricted browser path.
 
-- Worker business endpoints use `POST /api/render/v1/{action}`. JSON results are `{code,message,data}` over HTTP 200 (success code 0; errors have null data). GLB success (demo, resize, export, URDF convert) is raw `model/gltf-binary`. Transport auth/routing failures return HTTP 401/404/405 with the envelope; the total request body admission returns HTTP 413, and worker overload or unavailability returns HTTP 503 with Retry-After. Readiness uses `POST /api/render/v1/health` with the standard envelope and `data: {"ready":true,"backend":"..."}`; the worker must stay private and no GET alias exists. Deploy matching API and worker together; the old internal path is not an alias.
-- `POST /api/render/v1/preview-six`: multipart `options` JSON and uploads named by asset alias. Each node has its own `id`, `asset` alias, XYZ `position` in mm and XYZ Euler `rotation` in degrees; optionally `scale`, `joints`, and a paired `parentId`/`linkId`. List articulated aliases under `rigs`. The successful envelope contains `data: {"views":{...}}`: front, back, left, right, top, bottom as base64-encoded 512×360 PNG with transparent background. The six orthographic views use the same scene framing. The editor frame remains 1000×700; camera, picking and measurement are separate from the preview contract.
+- Worker business endpoints use `POST /api/v1/render/{action}`. JSON results are `{code,message,data}` over HTTP 200 (success code 0; errors have null data). GLB success (demo, resize, export, URDF convert) is raw `model/gltf-binary`. Transport auth/routing failures return HTTP 401/404/405 with the envelope; the total request body admission returns HTTP 413, and worker overload or unavailability returns HTTP 503 with Retry-After. Readiness uses `GET /health` with the standard envelope and `data: {"ready":true,"backend":"..."}`; the worker must stay private; this operational GET is the only exception to POST business routes. Demo requires LOCAL_DEMO=1. Deploy matching API and worker together; the old internal path is not an alias.
+- `POST /api/v1/render/preview-six`: multipart `options` JSON and uploads named by asset alias. Each node has its own `id`, `asset` alias, XYZ `position` in mm and XYZ Euler `rotation` in degrees; optionally `scale`, `joints`, and a paired `parentId`/`linkId`. List articulated aliases under `rigs`. The successful envelope contains `data: {"views":{...}}`: front, back, left, right, top, bottom as base64-encoded 512×360 PNG with transparent background. The six orthographic views use the same scene framing. The editor frame remains 1000×700; camera, picking and measurement are separate from the preview contract.
 - Distinct instances may reference one GLB without copying repeated geometry. An attached child follows the specified parent link as joints move. No physics, collision clearance or robot control is implied.
 - Limit the internal request to 68 MiB, each upload to 32 MiB, 24 file parts and 24 scene instances, and combined renderable scene complexity to 1.5 million triangle instances. The request is admitted before parsing; `WORKER_MAX_INFLIGHT` defaults to 3 accepted requests per process (1–16). At most one six-view request is admitted at a time per process. Excess demand returns HTTP 503 with `code: 503` and `Retry-After: 1`; a canceled HTTP request cannot leave the native thread running without holding its reservation. Retry idempotent renders with capped exponential backoff and jitter. Scale out with independently provisioned processes/pods and use a short upstream timeout.
 - Each worker pins native parse/render execution and OpenGL warmup/finalization to its own compute thread. This keeps the HTTP event loop available, although high request-arrival bursts and Python/native contention can still increase health latency. `RENDER_DEVICE=cpu` requires VTK OSMesa backed by llvmpipe.
@@ -35,7 +35,7 @@ Worker failure contract: invalid input or unsupported format returns 422; a well
 
 ### Kubernetes readiness
 
-Use an exec probe because Kubernetes HTTP probes use GET and there is no GET readiness alias. The following example assumes the container's worker listens on loopback port 8000 and the Python executable is on PATH:
+An internal GET readiness probe is supported; it succeeds only after VTK warm-up. This example retains an exec probe with explicit envelope validation. The following example assumes the container's worker listens on loopback port 8000 and the Python executable is on PATH:
 
 ```yaml
 readinessProbe:
@@ -46,7 +46,7 @@ readinessProbe:
       - |
         import json
         from urllib.request import Request, urlopen
-        request = Request("http://127.0.0.1:8000/api/render/v1/health", method="POST")
+        request = Request("http://127.0.0.1:8000/health", method="GET")
         with urlopen(request, timeout=1.5) as response:
             envelope = json.load(response)
         raise SystemExit(0 if envelope["code"] == 0 and envelope["data"]["ready"] is True else 1)

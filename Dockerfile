@@ -1,0 +1,17 @@
+# Use an approved immutable base digest via --build-arg PYTHON_BASE for release.
+ARG PYTHON_BASE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+FROM ${PYTHON_BASE}
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 RENDER_DEVICE=cpu \
+    GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1 \
+    VTK_SMP_MAX_THREADS=1 OMP_NUM_THREADS=1 WORKER_MAX_INFLIGHT=3
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends libosmesa6 libgl1 libx11-6 libxext6 libxrender1 && rm -rf /var/lib/apt/lists/*
+COPY requirements-prod.txt ./
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt
+COPY src ./src
+USER 10001:10001
+EXPOSE 8921
+HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 CMD ["python", "-c", "import json,urllib.request; r=json.load(urllib.request.urlopen('http://127.0.0.1:8921/health',timeout=2)); assert r['code']==0 and r['data']['ready'] is True"]
+CMD ["python", "-m", "uvicorn", "workshop_render.main:app", "--host", "0.0.0.0", "--port", "8921"]

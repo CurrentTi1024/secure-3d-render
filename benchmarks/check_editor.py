@@ -46,11 +46,11 @@ def start(stack, env, directory, endpoint, check, expected_assets=0):
             if proc.poll() is not None:
                 raise RuntimeError(f"{endpoint} failed to start")
             try:
-                response = client.post(url + check, json={})
+                response = client.get(url + check) if check == "/health" else client.post(url + check, json={})
                 response.raise_for_status()
                 expected = (
                     {"ready": True, "backend": "llvmpipe"}
-                    if check == "/api/render/v1/health"
+                    if check == "/health"
                     else {"demo": True}
                 )
                 envelope = response.json()
@@ -84,7 +84,7 @@ def main():
         )
         for key in ("DATABASE_URL", "MINIO_ENDPOINT", "AI_TOKEN", "AI_URL"):
             env.pop(key, None)
-        port = start(stack, env, ROOT, "workshop_render.main:app", "/api/render/v1/health")
+        port = start(stack, env, ROOT, "workshop_render.main:app", "/health")
         env["RENDER_URL"] = f"http://127.0.0.1:{port}"
         env["DEMO_API_PORT"] = str(
             start(stack, env, API, "workshop_api.main:app", "/api/legacy/v1/state")

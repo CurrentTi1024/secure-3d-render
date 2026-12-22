@@ -1,0 +1,178 @@
+"""V2.3 private transport and real raster orientation acceptance."""
+
+import asyncio
+import base64
+import io
+import json
+
+import httpx
+import numpy as np
+import pytest
+import trimesh as tm
+from PIL import Image
+
+from workshop_render.geometry.glb import binary
+from workshop_render.samples import fixture
+
+
+def module(monkeypatch):
+    monkeypatch.setenv("WORKER_TOKEN", "local-synthetic-token-for-worker-tests")
+    from workshop_render import main
+
+    return main
+
+
+def execute(monkeypatch, scenario):
+    app = module(monkeypatch)
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app.app),
+            base_url="http://renderer",
+            headers={"Authorization": "Bearer " + app.TOKEN},
+        ) as client:
+            await scenario(app, client)
+
+    asyncio.run(run())
+
+
+def test_canonical_path_and_demo_disabled_outside_local(monkeypatch):
+    monkeypatch.delenv("LOCAL_DEMO", raising=False)
+
+    async def scenario(app, client):
+        monkeypatch.setattr(app.app.state, "backend", "test", raising=False)
+        assert (await client.get("/health")).json()["data"]["ready"] is True
+        assert (await client.post("/health")).status_code == 405
+        assert (await client.post("/api/render/v1/inspect")).status_code == 404
+        assert (await client.post("/internal/inspect")).status_code == 404
+        assert (await client.post("/api/v1/render/demo", json={"name": "block"})).status_code == 404
+        ambiguous = await client.post(
+            "/api/v1/render/inspect",
+            headers=[("Authorization", "Bearer " + app.TOKEN), ("Authorization", "Bearer bad")],
+            json={},
+        )
+        assert ambiguous.status_code == 401
+        assert (await client.get("/api/v1/render/inspect")).status_code == 405
+        monkeypatch.setenv("LOCAL_DEMO", "1")
+        demo = await client.post("/api/v1/render/demo", json={"name": "block"})
+        assert demo.content == fixture("block")
+
+    execute(monkeypatch, scenario)
+
+
+@pytest.mark.parametrize("metadata", [
+    '{"interactionProxy":false,"interactionProxy":true}',
+    '{"interactionProxy":NaN}',
+    '{"interactionProxy":1}',
+    '{"url":"https://example.invalid/model.glb"}',
+    '{"nodes":[{"asset":"part","id":"a"}]}',
+])
+def test_reject_ambiguous_or_unrecognized_json(monkeypatch, metadata):
+    async def scenario(app, client):
+        response = await client.post(
+            "/api/v1/render/inspect", data={"options": metadata},
+            files={"part": ("part.glb", fixture("block"))},
+        )
+        assert response.json()["code"] == 422
+        assert response.json()["data"] is None
+
+    execute(monkeypatch, scenario)
+
+
+def test_actual_body_budget_not_only_header(monkeypatch):
+    monkeypatch.setenv("LOCAL_DEMO", "1")
+
+    async def scenario(app, client):
+        response = await client.post(
+            "/api/v1/render/demo", content=b'{"name":"block"}',
+            headers={"content-type": "application/json", "content-length": "2"},
+        )
+        assert response.status_code == 413
+        assert response.json()["data"] is None
+        response = await client.post(
+            "/api/v1/render/demo", content=b'{"name":"block"}',
+            headers={"content-type": "application/json", "content-length": "40"},
+        )
+        assert response.status_code == 413
+        assert response.json()["data"] is None
+        # A rejected body must release its slot; the next ordinary request succeeds.
+        assert (await client.post("/api/v1/render/demo", json={"name": "block"})).status_code == 200
+
+    execute(monkeypatch, scenario)
+
+
+def test_aggregate_upload_budget_and_exact_asset_references(monkeypatch):
+    async def scenario(app, client):
+        data = fixture("block")
+        node = {"asset": "part", "id": "a", "position": [0, 0, 0], "rotation": [0, 0, 0]}
+        files = {"part": ("part.glb", data), "unused": ("other.glb", data)}
+        options = {"nodes": [node], "view": "front"}
+        response = await client.post(
+            "/api/v1/render/frame", data={"options": json.dumps(options)}, files=files,
+        )
+        assert response.json()["code"] == 422
+        monkeypatch.setattr(app, "MAX_SCENE_BYTES", len(data) * 2 - 1)
+        options["nodes"].append({**node, "asset": "unused", "id": "b"})
+        response = await client.post(
+            "/api/v1/render/frame", data={"options": json.dumps(options)}, files=files,
+        )
+        assert response.json()["code"] == 422
+
+    execute(monkeypatch, scenario)
+
+
+def test_asymmetric_six_view_pixels_match_world_axes(monkeypatch):
+    # Three separated colored markers, deliberately unequal positions, visible
+    # in every orthographic projection. Compare projected pixel ordering, not
+    # merely different PNG checksums.
+    positions = np.array([[-.9, -.5, -.2], [.8, .3, .65], [-.2, .9, -.75]])
+    scene = tm.Scene()
+    for axis, point in enumerate(positions):
+        box = tm.creation.box(extents=[.16, .16, .16])
+        rgb = np.zeros(4, dtype=np.uint8)
+        rgb[axis] = 255
+        rgb[3] = 255
+        box.visual.vertex_colors = np.tile(rgb, (len(box.vertices), 1))
+        box.apply_translation(point)
+        scene.add_geometry(box, geom_name=f"marker_{axis}")
+    glb = binary(scene)
+    # camera right and up by each required view; image y increases downwards.
+    bases = {
+        "front": ((1, 0, 0), (0, 1, 0)),
+        "back": ((-1, 0, 0), (0, 1, 0)),
+        "right": ((0, 0, -1), (0, 1, 0)),
+        "left": ((0, 0, 1), (0, 1, 0)),
+        "top": ((1, 0, 0), (0, 0, -1)),
+        "bottom": ((-1, 0, 0), (0, 0, -1)),
+    }
+
+    async def scenario(app, client):
+        node = {"asset": "part", "id": "marker", "position": [0, 0, 0], "rotation": [0, 0, 0]}
+        response = await client.post(
+            "/api/v1/render/preview-six", data={"options": json.dumps({"nodes": [node]})},
+            files={"part": ("markers.glb", glb)},
+        )
+        assert response.json()["code"] == 0, response.text[:1024]
+        views = response.json()["data"]["views"]
+        assert set(views) == set(bases)
+        for view, (right, up) in bases.items():
+            picture = Image.open(io.BytesIO(base64.b64decode(views[view], validate=True)))
+            assert picture.size == (512, 360)
+            pixels = np.asarray(picture)
+            centers = []
+            for channel in range(3):
+                rgba = pixels.astype(np.int16)
+                mask = rgba[:, :, 3] > 200
+                mask &= rgba[:, :, channel] > 50
+                for other in range(3):
+                    if other != channel:
+                        mask &= rgba[:, :, channel] > rgba[:, :, other] * 2
+                ys, xs = np.where(mask)
+                assert len(xs) > 30, (view, channel)
+                centers.append([xs.mean(), ys.mean()])
+            centers = np.asarray(centers)
+            assert np.array_equal(np.argsort(centers[:, 0]), np.argsort(positions @ right)), view
+            assert np.array_equal(np.argsort(-centers[:, 1]), np.argsort(positions @ up)), view
+
+    execute(monkeypatch, scenario)
+

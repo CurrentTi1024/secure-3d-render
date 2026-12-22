@@ -48,3 +48,9 @@ Q1 厂商保密与分发范围、Q2 CAD 格式与交付权限、Q3 校准范围�
 ## D20 · 2026-12-22：可寻址导航与错误隔离
 
 正式 Web 的页面切换从 React 单一 tab 状态改为浏览器路径；开发演示仍与业务路由分离。已保存目标可重新读取，未保存编辑进入离开保护。预览网关明确区分页面、API 和静态档案，不接受把所有未命中路径都改成 HTTP 200 的兜底规则。
+
+## D21 · V2.3 私有 Render contract（2026-12-23，替代舊路徑）
+
+- 只用 canonical POST /api/v1/render/{action}，內部 GET /health 例外。Business 422 envelope 保持既有語意；401/404/405/408/413/503 保持 transport failure。服務 Bearer 與官網 Token 分開；demo 明確 local only。Render 無持久化任務、AI worker 或 PG 配額。
+- 六視角統一為 GLB Y-up、front +Z、right +X，top/bottom up 均為 -Z，使用真實彩色三標記非對稱 fixture 檢查像素方向；不可用「六張 hash 不同」當成朝向正確的唯一證明。
+- 上述範圍外的 GLB、URDF 原始載荷、六張預覽、資產 ID 及覆寫的資料庫事務由 API 統一處理；嚴格不把原始幾何給瀏覽器。暫不更改三角面數至未經測試的容量值。正式 API V2.3 與 PG V2.3 規格由 API 倉庫維護。

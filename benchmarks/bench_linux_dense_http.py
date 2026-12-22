@@ -62,14 +62,14 @@ def exercise(name, grids, aliases, core, samples):
             sock.close()
             try:
                 with httpx.Client(
-                    base_url=f"http://127.0.0.1:{port}/api/render/v1/",
+                    base_url=f"http://127.0.0.1:{port}/api/v1/render/",
                     timeout=30, trust_env=False, headers={"Authorization": "Bearer " + token},
                 ) as client:
                     for _ in range(100):
                         if proc.poll() is not None:
                             raise RuntimeError("VTK worker exited")
                         try:
-                            result = client.post("health").raise_for_status()
+                            result = client.get("/health").raise_for_status()
                             assert result.json()["data"] == {"ready": True, "backend": "llvmpipe"}
                             break
                         except httpx.ConnectError:

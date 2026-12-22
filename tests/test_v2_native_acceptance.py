@@ -84,7 +84,7 @@ def test_native_articulated_mixed_scene(module):
     async def exercise():
         arm = arm_package()
         async with request_one(module) as client:
-            rig = await client.post("/api/render/v1/rig", files={"file": ("arm.zip", arm)})
+            rig = await client.post("/api/v1/render/rig", files={"file": ("arm.zip", arm)})
             assert rig.status_code == 200, rig.text
             controls = rig.json()["data"]["controls"]
             assert len(controls) == 8
@@ -92,7 +92,7 @@ def test_native_articulated_mixed_scene(module):
                 "name": "axis_8", "type": "revolute", "lower": -1.7, "upper": 1.7,
                 "default": 0.0,
             }
-            static = await client.post("/api/render/v1/urdf", files={"file": ("arm.zip", arm)})
+            static = await client.post("/api/v1/render/urdf", files={"file": ("arm.zip", arm)})
             assert static.status_code == 200
             assert read(static.content).extents == pytest.approx([.25, .2, .3])
             raw = {
@@ -111,7 +111,7 @@ def test_native_articulated_mixed_scene(module):
 
             async def submit(action, current):
                 return await client.post(
-                    f"/api/render/v1/{action}", files=raw, data={"options": json.dumps(current)},
+                    f"/api/v1/render/{action}", files=raw, data={"options": json.dumps(current)},
                 )
 
             neutral = await submit("frame", options)
@@ -191,7 +191,7 @@ def test_native_measurement_and_failed_viewport_contract(module):
 
             async def submit(payload):
                 return await client.post(
-                    "/api/render/v1/frame", files=source, data={"options": json.dumps(payload)},
+                    "/api/v1/render/frame", files=source, data={"options": json.dumps(payload)},
                 )
 
             success = await submit(options)
@@ -231,7 +231,7 @@ def test_zip_dependency_and_multipart_errors_are_not_previews(module):
                 (make_package({"arm.urdf": xml, "other.urdf": xml}), "exactly one"),
                 (arm_package()[:-20], "Unsupported model or scene"),
             ):
-                result = await client.post("/api/render/v1/urdf", files={"file": ("arm.zip", data)})
+                result = await client.post("/api/v1/render/urdf", files={"file": ("arm.zip", data)})
                 assert result.json()["code"] == 422 and message in result.json()["message"]
                 assert "no-store" in result.headers["cache-control"]
             for invalid in (
@@ -239,7 +239,7 @@ def test_zip_dependency_and_multipart_errors_are_not_previews(module):
                 [("file", (None, "not an upload"))],
                 [("file", ("arm.zip", arm_package())), ("unexpected", (None, "true"))],
             ):
-                result = await client.post("/api/render/v1/rig", files=invalid)
+                result = await client.post("/api/v1/render/rig", files=invalid)
                 assert result.json()["code"] == 422
                 assert result.json()["data"] is None
 
@@ -261,7 +261,7 @@ def test_native_exception_is_retryable_not_a_permanent_input_failure(module, mon
 
             async def render_model(model, current=options):
                 return await client.post(
-                    "/api/render/v1/frame",
+                    "/api/v1/render/frame",
                     files={"block": ("fixture.glb", model)},
                     data={"options": json.dumps(current)},
                 )

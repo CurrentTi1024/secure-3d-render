@@ -63,7 +63,7 @@ async def exercise(client, urls, case, rate, seconds, mix):
         opts = options(nodes, mix[i % len(mix)], i)
         payload = json.dumps(dict(nodes=nodes, **opts))
         response = await client.post(
-            urls[i % len(urls)] + "/api/render/v1/frame",
+            urls[i % len(urls)] + "/api/v1/render/frame",
             files=files,
             data={"options": payload},
         )
@@ -118,7 +118,7 @@ async def run(args):
                     if proc.returncode is not None:
                         raise RuntimeError("Worker exited")
                     try:
-                        resp = await client.post(url + "/api/render/v1/health", json={})
+                        resp = await client.get(url + "/health")
                         resp.raise_for_status()
                         if resp.json()["code"] != 0 or not resp.json()["data"]["ready"]:
                             raise RuntimeError("Worker reported not ready")

@@ -254,3 +254,11 @@ Render 的 /api/render/v1/rig 返回 link 名称与可调关节。/api/render/v1
 ## V2 跨仓交付设计
 
 最新浏览器 API、私有渲染和发布边界见 [V2 生产契约](v2-production.md) 与 [V2 Worker](v2-render-worker.md)。API 仓库的 docs/api-v2.md 为可调用契约；正式前端从版本化真实 API 获取状态，仅以图像显示受保护几何。历史章节中的阶段评估和成本不能代替此次验收。
+
+## V2.3 Render 同步私有邊界（2026-12-23）
+
+- 私有路徑為 POST /api/v1/render/{inspect,urdf,rig,resize,export,preview-six,frame,demo}；舊 /api/render/v1/*、/internal/* 不再掛載。GET /health 僅為服務探針，未完成 VTK warm-up 回 503。API 與 Render 必須協同切換，前端不得將官方 Token 交給 Render。
+- WORKER_TOKEN 是獨立服務憑證，所有 business POST 嚴格 Bearer 比對；LOCAL_DEMO=1 才開放 demo。multipart 32 MiB/每件、64 MiB/實際有效檔案、68 MiB/完整 request、24 件/實例、256 KiB/JSON options；JSON demo 8 KiB。拒絕重複欄位、無限數、陌生 options、重複 asset alias、未被場景引用的檔案。Content-Length 必須唯一，實際讀取不得多於或少於聲明量；不接受壓縮與 chunked body，完成 body deadline 30 秒。未授權或滿載在讀取 body 前拒絕。
+- JSON envelope code/message/data；商業驗證 HTTP 200/code422（No surface 可讓 API 單點映射為 hit:null，雙點回業務422），原始 GLB binary 僅私有交換。401/404/405/408/413/503 保留非200；503 overload Retry-After:1。JSON response 上限 frame 12 MiB、preview-six 8 MiB、inspect 43 MiB（可選 private proxy）、rig 8 MiB；GLB 32 MiB。API 驗證並白名單轉換，禁止 geometry/私人 key 回瀏覽器。記錄 action、HTTP status 和 latency，不記錄 payload/憑證；正式 CPU/RSS/Pod 指標由部署監控收集。
+- GLB world 使用米，Y-up，front=+Z、right=+X；URDF 原始 (x,y,z) 轉為 (x,z,-y)；camera up 對 top/bottom 均為 -Z。輸入/output 的 position、span、center、dimensions、distance 已為 mm，API 只改稱 *Mm 而不重複乘除 1000。實例回傳選中局部 drag basis 供 Canvas 2D 過渡；不改變原始幾何。
+- 每 Render process 維持一個 pinned native executor，WORKER_MAX_INFLIGHT 本地 semaphore 1–16（預設3），preview semaphore 1；取消請求直到 native compute 結束才釋放 permit。沒有 PG worker、job queue、MinIO 連線、AI 生成 API。新增 schema 與物件原子覆寫只屬 API，Render 回傳同步 artifact。正式平台／PG 契約和資料遷移見 API repo 本次 V2.3 文件；舊章節為歷史。

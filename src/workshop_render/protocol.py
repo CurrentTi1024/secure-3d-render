@@ -17,16 +17,27 @@ def vector(value, size, lower, upper):
 
 
 def identifier(value):
-    return isinstance(value, str) and 0 < len(value) <= 64
+    return (
+        isinstance(value, str) and 0 < len(value) <= 64
+        and not any(ord(char) < 32 or ord(char) == 127 for char in value)
+    )
 
 
 def validate_options(opts, action, views):
     require(isinstance(opts, dict), "options must be an object")
     if action == "resize":
+        require(set(opts) == {"dimensions"}, "Invalid resize options")
         require(vector(opts.get("dimensions"), 3, .01, 100_000), "Invalid dimensions")
         return
     if action == "inspect":
+        require(set(opts) <= {"interactionProxy"}, "Invalid inspect options")
+        require(type(opts.get("interactionProxy", False)) is bool, "Invalid proxy option")
         return
+    require(set(opts) <= {
+        "rigs", "nodes", "view", "azimuth", "elevation", "points", "selected",
+        "span", "center", "interactionProxy",
+    }, "Unknown render option")
+    require(type(opts.get("interactionProxy", False)) is bool, "Invalid proxy option")
     rigs = opts.get("rigs", [])
     require(
         isinstance(rigs, list) and len(rigs) <= 24 and all(identifier(x) for x in rigs)
@@ -37,7 +48,9 @@ def validate_options(opts, action, views):
     require(isinstance(nodes, list) and 0 < len(nodes) <= 24, "Invalid scene node count")
     ids = set()
     for node in nodes:
-        require(isinstance(node, dict), "Invalid node")
+        require(isinstance(node, dict) and set(node) <= {
+            "id", "asset", "position", "rotation", "scale", "parentId", "linkId", "joints",
+        }, "Invalid node")
         key = node.get("id")
         require(identifier(key) and key not in ids, "Invalid or duplicate instance ID")
         ids.add(key)
@@ -57,10 +70,18 @@ def validate_options(opts, action, views):
             require(isinstance(values, dict) and len(values) <= 256, "Invalid joint values")
             require(all(identifier(k) and number(v, -1e6, 1e6) for k, v in values.items()),
                     "Invalid joint values")
-    if action != "frame":
-        return
+    require(set(rigs) <= {node["asset"] for node in nodes}, "Unused rig upload")
+    for node in nodes:
+        require(not node.get("parentId") or (
+            node["parentId"] in ids and node["parentId"] != node["id"]
+        ), "Unknown or self parent")
     view = opts.get("view")
-    require(isinstance(view, str) and (view in views or view == "orbit"), "Invalid view")
+    if action == "frame" or "view" in opts:
+        require(isinstance(view, str) and (view in views or view == "orbit"), "Invalid view")
+    if "azimuth" in opts:
+        require(number(opts["azimuth"], -360_000, 360_000), "Invalid azimuth")
+    if "elevation" in opts:
+        require(number(opts["elevation"], -89.99, 89.99), "Invalid elevation")
     if view == "orbit":
         require(number(opts.get("azimuth"), -360_000, 360_000), "Invalid azimuth")
         require(number(opts.get("elevation"), -89.99, 89.99), "Invalid elevation")

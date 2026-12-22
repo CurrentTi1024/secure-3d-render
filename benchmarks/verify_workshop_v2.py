@@ -646,7 +646,7 @@ def run(args):
             env,
             ROOT,
             args.scene_entry,
-            "/api/render/v1/health",
+            "/health",
             lambda data: data.get("code") == 0 and data.get("data", {}).get("backend") == "llvmpipe",
         )
         env["RENDER_URL"] = worker

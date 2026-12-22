@@ -1,7 +1,6 @@
 """Static glTF ingestion. World coordinates use metres, Y up, centred base anchor."""
 
 import io
-import json
 import struct
 
 import numpy as np
@@ -9,6 +8,7 @@ import trimesh as tm
 from PIL import Image
 
 from ..errors import InvalidInput, decode_input
+from ..strict_json import strict_loads
 
 MAX_BYTES = 32 * 1024**2
 
@@ -23,7 +23,7 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000):
     magic, version, total, size, kind = struct.unpack_from("<4sIII4s", data)
     require((magic, version, total, kind) == (b"glTF", 2, len(data), b"JSON"))
     require(0 < size <= 4 * 1024**2 and size % 4 == 0 and size + 28 <= total)
-    meta = json.loads(data[20 : 20 + size])
+    meta = strict_loads(data[20 : 20 + size])
     length, kind = struct.unpack_from("<I4s", data, size + 20)
     require(kind == b"BIN\0" and length + size + 28 == total)
     require(meta["asset"]["version"] == "2.0" and len(meta["buffers"]) == 1)

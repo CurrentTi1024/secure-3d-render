@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!requirements-prod.txt
+!src/
+!src/**
+**/__pycache__/
+**/*.pyc

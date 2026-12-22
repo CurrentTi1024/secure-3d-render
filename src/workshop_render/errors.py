@@ -27,7 +27,7 @@ def decode_input():
     except InvalidInput:
         raise
     except (
-        ValueError, TypeError, KeyError, IndexError, OverflowError, EOFError,
+        ValueError, TypeError, KeyError, IndexError, OverflowError, EOFError, RecursionError,
         StructError, ParseError, BadZipFile, ZlibError, DefusedXmlException,
         UnidentifiedImageError, DecompressionBombError,
     ) as exc:

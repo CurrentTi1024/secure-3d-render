@@ -1,14 +1,17 @@
 """Internal-only stateless render endpoint. Run a single event loop per worker."""
 
+import asyncio
 import json
 import logging
 import os
 import secrets
+from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request
 from python_multipart.exceptions import MultipartParseError
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect
 from starlette.responses import JSONResponse, Response
 
 from . import renderer
@@ -19,10 +22,15 @@ from .protocol import identifier, validate_options
 from .runtime import lifespan
 from .scene import compute
 from .scheduling import PinnedWorker
+from .strict_json import strict_loads
 
 TOKEN = os.environ["WORKER_TOKEN"]
-if len(TOKEN) < 24:
-    raise RuntimeError("Set WORKER_TOKEN (24+ characters)")
+if (
+    not 24 <= len(TOKEN) <= 512
+    or not TOKEN.isascii()
+    or any(not 33 <= ord(char) <= 126 for char in TOKEN)
+):
+    raise RuntimeError("Set WORKER_TOKEN (24–512 visible ASCII characters)")
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -30,27 +38,74 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
 
 @app.middleware("http")
 async def no_store(request: Request, call_next):
+    started = perf_counter()
     response = await call_next(request)
+    path = request.url.path
+    prefix = "/api/v1/render/"
+    action = path[len(prefix):] if path.startswith(prefix) else "health"
+    action = action if action in ACTIONS or path == "/health" else "unknown"
+    logging.getLogger("workshop_render.http").info(
+        "action=%s status=%s duration_ms=%.1f",
+        action, response.status_code, (perf_counter() - started) * 1000,
+    )
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
 
-@app.post("/api/render/v1/health")
+@app.get("/health")
 async def health():
-    return business(data={"ready": True, "backend": app.state.backend})
+    backend = getattr(app.state, "backend", None)
+    if backend is None:
+        return business(503, "Render worker not ready", status_code=503)
+    return business(data={"ready": True, "backend": backend})
 
+
+MAX_SCENE_BYTES = 64 * 1024**2
+JSON_RESPONSE_LIMITS = {
+    "frame": 12 * 1024**2, "preview-six": 8 * 1024**2,
+    "inspect": 43 * 1024**2, "rig": 8 * 1024**2,
+}
+BINARY_ACTIONS = frozenset({"resize", "export", "urdf", "demo"})
+MAX_REQUEST_BYTES = 68 * 1024**2
+MAX_JSON_BYTES = 8 * 1024
+OPTIONS_BYTES = 256 * 1024
 
 ACTIONS = frozenset({"inspect", "resize", "frame", "preview-six", "export", "demo", "urdf", "rig"})
 _test_worker = PinnedWorker()
 
 
+class BodyLimitExceeded(Exception):
+    """The body violates its declared bounded byte count."""
+
+
+def bounded_request(request, declared):
+    received = 0
+
+    async def receive():
+        nonlocal received
+        message = await request.receive()
+        if message["type"] == "http.request":
+            received += len(message.get("body", b""))
+            if received > declared:
+                raise BodyLimitExceeded
+            if not message.get("more_body", False) and received != declared:
+                raise BodyLimitExceeded
+        return message
+
+    return Request(request.scope, receive=receive)
+
+
 async def parse_payload(request, action):
     if action == "demo":
-        opts = await request.json()
-        require(isinstance(opts, dict))
+        require(request.headers.get("content-type", "").split(";")[0].strip().lower()
+                == "application/json", "Expected application/json")
+        opts = strict_loads(await request.body())
+        require(isinstance(opts, dict) and set(opts) == {"name"})
         return opts, {}
-    async with request.form(max_files=24, max_fields=2, max_part_size=256 * 1024) as form:
+    require(request.headers.get("content-type", "").split(";")[0].strip().lower()
+            == "multipart/form-data", "Expected multipart/form-data")
+    async with request.form(max_files=24, max_fields=1, max_part_size=OPTIONS_BYTES) as form:
         if action in {"urdf", "rig"}:
             require(len(form.multi_items()) == 1 and isinstance(form.get("file"), UploadFile))
             file = form["file"]
@@ -60,9 +115,10 @@ async def parse_payload(request, action):
             return {}, {"file": data}
         options = form.getlist("options")
         require(len(options) == 1 and isinstance(options[0], str), "Expected JSON options")
-        opts = json.loads(options[0])
+        opts = strict_loads(options[0])
         validate_options(opts, action, renderer.ANGLES)
         files = {}
+        aggregate = 0
         for name, file in form.multi_items():
             if name == "options":
                 continue
@@ -70,10 +126,16 @@ async def parse_payload(request, action):
                 identifier(name) and name not in files and isinstance(file, UploadFile)
                 and file.size and 0 < file.size <= MAX_BYTES
             )
+            require(aggregate + file.size <= MAX_SCENE_BYTES, "Scene payload exceeds 64 MiB")
             data = await file.read(MAX_BYTES + 1)
             require(0 < len(data) <= MAX_BYTES)
+            aggregate += len(data)
+            require(aggregate <= MAX_SCENE_BYTES, "Scene payload exceeds 64 MiB")
             files[name] = data
         require(files)
+        if action in {"frame", "preview-six", "export"}:
+            require(set(files) == {node["asset"] for node in opts["nodes"]},
+                    "Uploaded assets differ from scene asset references")
         return opts, files
 
 
@@ -98,17 +160,24 @@ async def transport_error(_request, exc):
     )
 
 
-@app.post("/api/render/v1/{action}")
+@app.post("/api/v1/render/{action}")
 async def run(action: str, request: Request):
-    auth = request.headers.get("authorization", "")
+    supplied = request.headers.getlist("authorization")
+    auth = supplied[0] if len(supplied) == 1 else ""
     if not auth.isascii() or not secrets.compare_digest(auth, "Bearer " + TOKEN):
         raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
-    if action not in ACTIONS:
+    if action not in ACTIONS or (
+        action == "demo" and os.getenv("LOCAL_DEMO") != "1"
+    ):
         raise HTTPException(404)
-    length = request.headers.get("content-length", "")
+    lengths = request.headers.getlist("content-length")
+    length = lengths[0] if len(lengths) == 1 else ""
+    limit = MAX_JSON_BYTES if action == "demo" else MAX_REQUEST_BYTES
     if not (
         length.isascii() and length.isdigit() and len(length) <= 9
-        and 0 < int(length) <= ((8 * 1024) if action == "demo" else (68 * 1024**2))
+        and 0 < int(length) <= limit
+        and not request.headers.getlist("transfer-encoding")
+        and request.headers.get("content-encoding", "identity").lower() == "identity"
     ):
         return business(
             413, "Render request is too large or missing Content-Length", status_code=413,
@@ -120,9 +189,33 @@ async def run(action: str, request: Request):
                 503, "Render worker busy", status_code=503, headers={"Retry-After": "1"},
             )
         try:
-            opts, payloads = await parse_payload(request, action)
+            # Cap actual streamed bytes as well as the declared size. No body is
+            # consumed before authentication and admission. Disconnected/slow
+            # clients cannot keep a pre-compute permit indefinitely.
+            bounded = bounded_request(request, int(length))
+            async with asyncio.timeout(30):
+                opts, payloads = await parse_payload(bounded, action)
             result = await slot.run(compute, action, opts, payloads)
-            return result if isinstance(result, Response) else business(data=result)
+            if action in BINARY_ACTIONS:
+                if (
+                    isinstance(result, Response)
+                    and result.media_type == "model/gltf-binary"
+                    and 0 < len(result.body) <= MAX_BYTES
+                ):
+                    return result
+            elif isinstance(result, dict):
+                response = business(data=result)
+                if len(response.body) <= JSON_RESPONSE_LIMITS[action]:
+                    return response
+            # A malformed internal result is an infrastructure error, never a
+            # successful business response or an unrestricted geometry payload.
+            return business(503, "Invalid or oversized render response", status_code=503)
+        except BodyLimitExceeded:
+            return business(413, "Render request body exceeds its declared limit", status_code=413)
+        except TimeoutError:
+            return business(408, "Render request body timed out", status_code=408)
+        except ClientDisconnect:
+            return business(400, "Render request disconnected", status_code=400)
         except StarletteHTTPException as exc:
             # Starlette raises HTTP 400 for malformed multipart requests.
             code = 422 if exc.status_code == 400 else exc.status_code
@@ -132,7 +225,8 @@ async def run(action: str, request: Request):
             return business(422, "URDF · " + str(exc))
         except NoSurface:
             return business(422, "No surface")
-        except (InvalidInput, json.JSONDecodeError, MultipartParseError, UnicodeDecodeError):
+        except (InvalidInput, json.JSONDecodeError, MultipartParseError,
+                UnicodeDecodeError, RecursionError):
             return business(422, "Unsupported model or scene")
         except Exception:
             logging.getLogger("uvicorn.error").exception("Render worker request failed: %s", action)

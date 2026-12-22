@@ -59,7 +59,7 @@ def run() -> None:
             env,
             ROOT,
             "workshop_render.main:app",
-            "/api/render/v1/health",
+            "/health",
             lambda item: item.get("code") == 0 and item.get("data", {}).get("backend") == "llvmpipe",
         )
         team = "2027/taxonomy/acceptance"

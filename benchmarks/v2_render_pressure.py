@@ -60,7 +60,7 @@ async def probe(port, token, process, burst):
             if process.poll() is not None:
                 raise RuntimeError("VTK worker terminated while starting")
             try:
-                health = await client.post("/api/render/v1/health", json={})
+                health = await client.get("/health")
                 health.raise_for_status()
                 if health.json()["code"] != 0 or not health.json()["data"]["ready"]:
                     raise RuntimeError("Worker reported not ready")
@@ -84,10 +84,10 @@ async def probe(port, token, process, burst):
         async def call(path):
             start = perf_counter()
             if path == "health":
-                response = await client.post("/api/render/v1/health", json={})
+                response = await client.get("/health")
             else:
                 response = await client.post(
-                    f"/api/render/v1/{path}", data={"options": options},
+                    f"/api/v1/render/{path}", data={"options": options},
                     files={"model": ("synthetic.glb", model)},
                 )
             status = (response.json()["code"] or 200) if response.status_code == 200 else response.status_code

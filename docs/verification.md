@@ -281,3 +281,17 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 ## 2026-12-22 Render POST 候選版
 
 雲端 Linux CPU：VTK 9.7.3、EGL/Mesa llvmpipe（LLVM 19.1.7）。`ruff check src tests` 通過；`python -m pytest -q -rs` 88 項通過（5.48 秒）。暫時 Uvicorn loopback 實測 POST readiness、拒絕 GET、未授權回 401、GLB 原始 binary 及實際 PNG frame。未驗目標部署 OSMesa、長時間負載或正式上游。
+
+## 2026-12-23 · Render V2.3 具體驗收（Windows）
+
+- 本機分支 feat/workshop-production-v23、基線 bbe16413。Windows Python 3.12.14、VTK 9.7.3；本次機器 Intel Core i5-12400F (6 physical/12 logical cores), 31.82 GiB RAM，顯卡 NVIDIA RTX 4070 12282 MiB，driver 610.88（本次 CPU 壓測未使用 GPU）。測試命令 python -B -m pytest -q -p no:cacheprovider --tb=short（PYTHONPATH = repo src + 本次隔離依賴），python -B -m ruff check src tests。
+- 97 項 regression（含 9 項 V2.3 新測試），最終 7.83 秒，lint 通過。新增 canonical path/GET health/demo gate、重複 JSON key／NaN／未知欄位、實際 body 超／少於 Content-Length、場景 aggregate 及多餘 asset、非對稱六方向。彩色標記透過實際 VTK PNG 像素重心驗證每個方向的投影排序。原有 88 項涵蓋 GLB/URDF/ZIP/7z、關節、量測、拖移局部軸、排程／取消／背壓等。Windows 獨立測試首次退出時有 WGL thread teardown crash，修正測試資源於 owning thread finalize 後完整 suite clean exit。
+- 實際 Uvicorn localhost、RENDER_DEVICE=cpu，WORKER_MAX_INFLIGHT=1，LP_NUM_THREADS=1，VTK_SMP_MAX_THREADS=1。VTK readiness 實際回 llvmpipe。真實 HTTP 200 mm 兩點量測、六張 512×360 PNG、非 local demo 拒絕均通過。單次 synthetic dense GLB HTTP frame（不是多次採樣統計、不是正式集群容量）：
+
+| 可見場景面數 | 唯一 GLB | 實例 | HTTP wall | worker CPU core-s | frame 後 RSS | process lifetime peak working set | 結果 |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 999,698 | 17.18 MiB | 1 | 1181.2 ms | 1.047 | 400.5 MiB | 502.8 MiB | code0 |
+| 1,500,000 | 8.60 MiB | 3（同模型） | 695.2 ms | 0.719 | 356.2 MiB | 502.8 MiB | code0 |
+| 1,999,396 | 17.18 MiB | 2（同模型） | 309.6 ms | 0.266 | 364.4 MiB | 502.8 MiB | code422，按場景限制拒絕 |
+
+- 本輪未做新 GPU 實測、正式 K8s 4 Pod 限流/長時間 soak/RSS 上限、不同獨立重型模型並發、真實模型供應商完整資料、官網 SSO、正式 MinIO/PG、AI 供應端與瀏覽器整體聯調。因而不承諾 CPU 上線 SLA，保留正式整合及壓測門檻。本次未推送遠端。

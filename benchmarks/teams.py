@@ -37,7 +37,7 @@ async def exercise_teams(client, urls, case, teams, seconds):
             opts["selected"] = expected
         try:
             result = await client.post(
-                urls[i % len(urls)] + "/api/render/v1/frame",
+                urls[i % len(urls)] + "/api/v1/render/frame",
                 files=files,
                 data={"options": json.dumps({"nodes": nodes, **opts})},
             )
