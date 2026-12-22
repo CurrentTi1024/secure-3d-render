@@ -139,3 +139,5 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 |---|---|---|
 | R01–R12 私有 Render contract | secure-3d-render / feat/workshop-production-v23，基於 bbe16413 | 規格落地：canonical POST、內部 GET health、private bearer、demo gate、stream/scene limits，保留 VTK pin/背壓、URDF、編輯器語意。實際測試見 verification；API caller 及前端須同步改路徑與權限、整合後再做整體部署。未推送 main 或遠端分支。 |
 | PG／AI Worker | API repo 同名分支 | Render 不參與 PG Job admission；AI 六圖仍由生成服務返還。配額、資產原子覆寫、正式 SSO、官方模型端由 API/Frontend 開發與驗收。 |
+
+- 同日本機 CPU Docker image build 與 1CPU/1GiB read-only nonroot smoke 已過（僅 localhost 與小場景，詳見 verification.md），image 未推送。

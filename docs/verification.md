@@ -295,3 +295,11 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 | 1,999,396 | 17.18 MiB | 2（同模型） | 309.6 ms | 0.266 | 364.4 MiB | 502.8 MiB | code422，按場景限制拒絕 |
 
 - 本輪未做新 GPU 實測、正式 K8s 4 Pod 限流/長時間 soak/RSS 上限、不同獨立重型模型並發、真實模型供應商完整資料、官網 SSO、正式 MinIO/PG、AI 供應端與瀏覽器整體聯調。因而不承諾 CPU 上線 SLA，保留正式整合及壓測門檻。本次未推送遠端。
+
+
+### V2.3 Docker CPU 容器驗收（同日）
+
+- 本機 Docker Desktop Linux engine，建置 Dockerfile 最終版本（source commit 96db224），Python 3.12 Bookworm slim base digest sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2；Mesa libosmesa6、VTK 9.7.3，直接 Python 依賴版本釘定。docker build --pull=false -t workshop-render:v2.3-local . 成功。
+- 本機 image sha256:3fe2d9dd09d0b64701c10991c9dc08de526b04f89f83a0ee17bbc32d47625981，332,816,140 bytes，UID:GID=10001:10001。唯一臨時容器以 1 CPU / 1024 MiB、read-only root filesystem、256 MiB tmpfs /tmp、cap-drop ALL、no-new-privileges、127.0.0.1 動態埠與一次性測試 WORKER_TOKEN 啟動。
+- GET /health 回 llvmpipe 且 ready=true；private Bearer 不正確回 401，production demo 回 404，實際 HTTP 兩點量測回 200 mm，六張 512×360 PNG 經 Pillow 解碼驗證。只停止此次測試啟動的容器；本機 image 保留，未推送遠端 registry。
+- 這是容器啟動和決策性小場景 smoke，不是 1 CPU/1GiB 長壓完整性能上限。上線仍需批准 base digest、lock transitive hashes／掃描 SBOM/security、正式 K8s network policy 與 target capacity。
