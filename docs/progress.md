@@ -128,3 +128,7 @@ Q1–Q3 仍以 requirements.md 为准。以下是上次交接原文，出现状�
 ### 2026-12-20 · Robot Library 离线兼容性验证（历史基线）
 
 Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotLibrary-20261220。运行 test.py、joints.py、api_test.py、api_last.py、Open.cmd --test。使用本机 Python 3.14、VTK 9.7.2、回环 API、临时 SQLite 和文件存储。87 个 ZIP 通过上传、关节调姿、单件保存、重开及像素输出一致性检查。518 个独立控制量验证上下限、越界拒绝与中间姿态变换。包数含同型号不同来源。UR16e 原始 DAE 有零顶点几何，移除空节点的派生包通过。单独 STL 及 URDF 引用 GLB 均被拒绝。未测公司私有包、正式网页、生产存储、实机或碰撞精度。样本、索引和独立查看器仅留在本机。后续需核实内部 GLB 引用方式及材料授权。
+
+## 2026-12-22 Render POST 候選版
+
+隔離分支 `feat/workshop-render-post-stage`，未推送或部署。統一私有 POST 路徑及錯誤 envelope；真實 HTTP 413／503 不轉為成功。維持同步互動與進程自有容量，不引入 PG 任務。需匹配新版 API caller 才可切換。

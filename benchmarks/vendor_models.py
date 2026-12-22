@@ -123,12 +123,19 @@ def main():
         )
         for name in ("DATABASE_URL", "MINIO_ENDPOINT"):
             env.pop(name, None)
-        port = start(stack, env, ROOT, "workshop_render.main:app", "/health")
+        port = start(stack, env, ROOT, "workshop_render.main:app", "/api/render/v1/health")
         env["RENDER_URL"] = f"http://127.0.0.1:{port}"
         # Seed private library through the same verified storage and worker adapters.
         subprocess.run([sys.executable, "-c", SEED], env=env, cwd=API / "src", check=True)
         env["WORKSHOP_API_PORT"] = str(
-            start(stack, env, API, "workshop_api.main:app", "/api/state", expected_assets=2)
+            start(
+                stack,
+                env,
+                API,
+                "workshop_api.main:app",
+                "/api/legacy/v1/state",
+                expected_assets=2,
+            )
         )
         for name in ("WORKER_TOKEN", "AI_TOKEN"):
             env.pop(name)

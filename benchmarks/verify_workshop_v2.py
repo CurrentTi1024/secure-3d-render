@@ -168,6 +168,8 @@ class Public:
         self.client = client
 
     def json(self, method, route, *, code=0, **kwargs):
+        require(method == "POST", "Only POST application routes are permitted")
+        kwargs.setdefault("json", {})
         response = self.client.request(method, route, **kwargs)
         verify_headers(response)
         require(response.status_code == 200, f"{route}: HTTP {response.status_code}")
@@ -179,8 +181,8 @@ class Public:
         )
         return body["data"]
 
-    def image(self, route):
-        response = self.client.get(route)
+    def image(self, route, **payload):
+        response = self.client.post(route, json=payload)
         verify_headers(response)
         require(
             response.status_code == 200 and response.headers["content-type"] == "image/png",
@@ -190,15 +192,15 @@ class Public:
         return hashlib.sha256(response.content).hexdigest()
 
     def rev(self):
-        return self.json("GET", "/api/state")["revision"]
+        return self.json("POST", "/api/legacy/v1/state")["revision"]
 
     def generate(self, name, kind, **payload):
-        initial = self.json("POST", "/api/generate", json=dict(name=name, kind=kind, **payload))
+        initial = self.json("POST", "/api/generation/v1/submit", json=dict(name=name, kind=kind, **payload))
         return initial["id"]
 
     def wait_job(self, job, terminal):
         for _ in range(32):
-            out = self.json("POST", f"/api/jobs/{job}/sync")
+            out = self.json("POST", "/api/tasks/v1/sync", json={"job": job})
             if out["status"] == terminal:
                 return
             require(
@@ -215,16 +217,17 @@ class Public:
             expectedRevision=self.rev(),
             name=name,
         )
-        route = f"/api/jobs/{job}/decide"
+        route = "/api/tasks/v1/decide"
+        data["job"] = job
         got = self.json("POST", route, json=data)
         require(self.json("POST", route, json=data) == got, "decision replay changed outcome")
         self.json("POST", route, json=dict(data, action="discard"), code=409)
-        return self.json("GET", f"/api/catalog/{got['assetId']}")
+        return self.json("POST", "/api/assets/v1/get", json={"id": got["assetId"]})
 
     def frame(self, scene, seq, revision, **options):
         return self.json(
             "POST",
-            "/api/drafts/frame",
+            "/api/drafts/v1/frame",
             json=dict(scene=scene, frameSeq=seq, revision=revision, **options),
         )
 
@@ -235,22 +238,22 @@ def make_node(asset, instance, **extra):
 
 def flow(api: Public, attempts: Counter):
     media = dict(frame=encode_image("JPEG", 80), points=[dict(x=0.5, y=0.5, positive=True)])
-    mask = api.json("POST", "/api/segment", json=media)
+    mask = api.json("POST", "/api/generation/v1/segment", json=media)
     require("mask" in mask and "preview" in mask, "no mask returned")
     png_content(base64.b64decode(mask["preview"], validate=True))
     phase_revision = api.rev()
     image = api.generate("SINGLE-Raw machine", "image", mask=mask["mask"])
     api.wait_job(image, "ready")
     require(api.rev() == phase_revision, "generation status should not invalidate drafts")
-    hashes = [api.image(f"/api/jobs/{image}/preview/{view}") for view in VIEWS]
+    hashes = [api.image("/api/tasks/v1/preview", job=image, view=view) for view in VIEWS]
     require(len(set(hashes)) >= 3, "orthographic views look identical")
-    api.json("GET", f"/api/jobs/{image}/preview/assets", code=422)
+    api.json("POST", "/api/tasks/v1/preview", json=dict(job=image, view="assets"), code=422)
     machine = api.accept(image, "SINGLE-Machine")
-    single = api.json("GET", f"/api/drafts/{machine['id']}")["scene"]
+    single = api.json("POST", "/api/drafts/v1/get", json={"id": machine["id"]})["scene"]
     single["instances"][0]["dimensionsMm"] = [1200, 600, 300]
     calibration = api.json(
         "POST",
-        "/api/drafts/save",
+        "/api/drafts/v1/save",
         json=dict(
             expectedRevision=api.rev(),
             requestId="calibrate-machine",
@@ -260,7 +263,7 @@ def flow(api: Public, attempts: Counter):
             scene=single,
         ),
     )
-    machine = api.json("GET", f"/api/catalog/{machine['id']}")
+    machine = api.json("POST", "/api/assets/v1/get", json={"id": machine["id"]})
     require(
         machine["version"] == calibration["version"] == 2 and machine["calibrated"],
         "calibration failed to create new source version",
@@ -287,20 +290,20 @@ def flow(api: Public, attempts: Counter):
 
     retry = api.generate("SINGLE-Arm with tool joint", "text", prompt="retry-fixture")
     api.wait_job(retry, "failed")
-    past = api.json("GET", "/api/tasks")["total"]
-    again = api.json("POST", f"/api/jobs/{retry}/retry")
+    past = api.json("POST", "/api/tasks/v1/list")["total"]
+    again = api.json("POST", "/api/tasks/v1/retry", json={"job": retry})
     require(again["id"] == retry, "retry replaced the task ID")
     api.wait_job(retry, "ready")
-    require(api.json("GET", "/api/tasks")["total"] == past, "retry duplicated the task")
+    require(api.json("POST", "/api/tasks/v1/list")["total"] == past, "retry duplicated the task")
     require(attempts["retry-fixture"] == 2, "unexpected provider attempts")
     arm = api.accept(retry, "SINGLE-Arm with tool joint")
     require(arm.get("controls") and "tool" in arm.get("links", []), "lost source joint data")
     discarded = api.generate("SINGLE-Variant not needed", "text", prompt="discard-fixture")
     api.wait_job(discarded, "ready")
     decision = dict(expectedRevision=api.rev(), requestId="discard-variant", action="discard")
-    out = api.json("POST", f"/api/jobs/{discarded}/decide", json=decision)
+    out = api.json("POST", "/api/tasks/v1/decide", json=dict(decision, job=discarded))
     require(out["status"] == "discarded", "discard failed")
-    api.json("GET", f"/api/jobs/{discarded}/preview/front", code=404)
+    api.json("POST", "/api/tasks/v1/preview", json=dict(job=discarded, view="front"), code=404)
 
     instances = [
         make_node(machine, "machine", name="Machine"),
@@ -333,7 +336,7 @@ def flow(api: Public, attempts: Counter):
     duplicate["instances"][1]["id"] = "machine"
     api.json(
         "POST",
-        "/api/drafts/frame",
+        "/api/drafts/v1/frame",
         code=422,
         json=dict(revision=rev, scene=duplicate, frameSeq=13),
     )
@@ -347,18 +350,18 @@ def flow(api: Public, attempts: Counter):
     # A retry from another request thread must replay the same committed response.
     with ThreadPoolExecutor(2) as pool:
         saved, replay = list(
-            pool.map(lambda _: api.json("POST", "/api/drafts/save", json=body), range(2))
+            pool.map(lambda _: api.json("POST", "/api/drafts/v1/save", json=body), range(2))
         )
     require(saved == replay, "concurrent retry saved a second assembly")
-    persisted = api.json("GET", f"/api/drafts/{saved['id']}")
+    persisted = api.json("POST", "/api/drafts/v1/get", json={"id": saved["id"]})
     require(len(persisted["scene"]["instances"]) == 4, "draft did not preserve instances")
     persisted_tool = persisted["scene"]["instances"][3]
     require(
         persisted_tool["parentId"] == "arm-a" and persisted_tool["linkId"] == "tool",
         "workcell did not preserve attachment",
     )
-    api.json("POST", "/api/drafts/save", code=409, json=dict(body, requestId="stale-save"))
-    response = api.client.get(f"/api/assets/{arm['id']}/model.glb")
+    api.json("POST", "/api/drafts/v1/save", code=409, json=dict(body, requestId="stale-save"))
+    response = api.client.post(f"/api/assets/{arm['id']}/model.glb", json={})
     require(
         response.status_code == 404 and not response.content.startswith(b"glTF"),
         "public source route unexpectedly exposed",
@@ -387,11 +390,14 @@ def pressure(client, scene, revision, rate, seconds):
         op = kinds[i % len(kinds)]
         if op == "frame":
             r = client.post(
-                "/api/drafts/frame",
+                "/api/drafts/v1/frame",
                 json=dict(revision=revision, frameSeq=i, view="iso", scene=scene),
             )
         else:
-            r = client.get("/api/tasks" if op == "tasks" else "/api/catalog?scope=all")
+            r = client.post(
+                "/api/tasks/v1/list" if op == "tasks" else "/api/assets/v1/list",
+                json={} if op == "tasks" else {"scope": "all"},
+            )
         verify_headers(r)
         body = r.json()
         code = body["code"]
@@ -460,7 +466,7 @@ def start_service(stack, env, directory, entry, route, ready, headers=None):
                 if proc.poll() is not None:
                     break
                 try:
-                    response = client.get(url + route, headers=headers)
+                    response = client.post(url + route, headers=headers, json={})
                     if response.is_success and ready(response.json()):
                         return url
                 except (httpx.HTTPError, ValueError):
@@ -479,9 +485,9 @@ def tenant_pressure(client, headers):
     def one(i):
         due = start + i / rate
         time.sleep(max(0, due - time.perf_counter()))
-        response = client.get(
-            "/api/catalog",
-            params={"scope": "all"},
+        response = client.post(
+            "/api/assets/v1/list",
+            json={"scope": "all"},
             headers=dict(headers, **{"X-Workshop-Project": f"2027/team{i}/acceptance"}),
         )
         body = response.json()
@@ -504,10 +510,10 @@ def tenant_pressure(client, headers):
 
 def check_access_and_revision(api, draft_id, arm_id, production_headers=None):
     rev = api.rev()
-    saved = api.json("GET", f"/api/drafts/{draft_id}")
+    saved = api.json("POST", "/api/drafts/v1/get", json={"id": draft_id})
     publication = api.json(
         "POST",
-        "/api/drafts/save",
+        "/api/drafts/v1/save",
         json=dict(
             expectedRevision=rev,
             requestId="published-once",
@@ -517,36 +523,38 @@ def check_access_and_revision(api, draft_id, arm_id, production_headers=None):
             scene=saved["scene"],
         ),
     )
-    frozen = api.image("/api/preview/" + publication["id"] + "/iso")
+    frozen = api.image("/api/assets/v1/preview", id=publication["id"], view="iso")
     if production_headers:
         separate = dict(production_headers, **{"X-Workshop-Project": "2027/other/fixture"})
         judge = dict(production_headers, **{"X-Workshop-Role": "judge"})
-        denied = api.client.get(f"/api/drafts/{draft_id}", headers=separate)
+        denied = api.client.post("/api/drafts/v1/get", headers=separate, json={"id": draft_id})
         require(denied.json()["code"] == 404, "cross-project draft exposed")
-        view = api.client.get(f"/api/preview/{publication['id']}/iso", headers=judge)
+        view = api.client.post(
+            "/api/assets/v1/preview", headers=judge, json=dict(id=publication["id"], view="iso")
+        )
         require(
             view.status_code == 200 and hashlib.sha256(view.content).hexdigest() == frozen,
             "judge cannot view the published snapshot",
         )
-        write = api.client.post("/api/drafts/save", headers=judge, json={})
+        write = api.client.post("/api/drafts/v1/save", headers=judge, json={})
         require(write.status_code == 401, "judge was allowed to write")
         with httpx.Client(base_url=str(api.client.base_url), trust_env=False) as anonymous:
             require(
-                anonymous.get("/api/access").status_code == 401, "gateway token not enforced"
+                anonymous.post("/api/access/v1/get", json={}).status_code == 401, "gateway token not enforced"
             )
     options = dict(expectedRevision=api.rev(), requestId="soft-delete-arm")
-    deleted = api.json("POST", f"/api/catalog/{arm_id}/delete", json=options)
+    deleted = api.json("POST", "/api/assets/v1/delete", json=dict(options, id=arm_id))
     require(
-        api.json("POST", f"/api/catalog/{arm_id}/delete", json=options) == deleted,
+        api.json("POST", "/api/assets/v1/delete", json=dict(options, id=arm_id)) == deleted,
         "delete replay changed outcome",
     )
-    api.json("GET", f"/api/catalog/{arm_id}", code=404)
-    reopened = api.json("GET", f"/api/drafts/{draft_id}")
+    api.json("POST", "/api/assets/v1/get", json={"id": arm_id}, code=404)
+    reopened = api.json("POST", "/api/drafts/v1/get", json={"id": draft_id})
     require(len(reopened["scene"]["instances"]) == 4, "soft delete removed pinned instances")
     frame = api.frame(reopened["scene"], 31, api.rev(), draftId=draft_id)
     png_content(base64.b64decode(frame["image"], validate=True))
     require(
-        api.image("/api/preview/" + publication["id"] + "/iso") == frozen,
+        api.image("/api/assets/v1/preview", id=publication["id"], view="iso") == frozen,
         "published snapshot changed after deleting a referenced source",
     )
     return {
@@ -613,7 +621,7 @@ def run(args):
         env = dict(
             os.environ,
             DATA_ROOT=temp,
-            RENDER_DEVICE="cpu",
+            RENDER_DEVICE=args.render_device,
             WORKER_TOKEN=secrets.token_hex(32),
             AI_URL=endpoint,
             AI_TOKEN=token,
@@ -638,8 +646,8 @@ def run(args):
             env,
             ROOT,
             args.scene_entry,
-            "/health",
-            lambda data: data.get("backend") == "llvmpipe",
+            "/api/render/v1/health",
+            lambda data: data.get("code") == 0 and data.get("data", {}).get("backend") == "llvmpipe",
         )
         env["RENDER_URL"] = worker
         production_headers = None
@@ -662,7 +670,7 @@ def run(args):
             env,
             args.api_root,
             args.api_entry,
-            "/api/access",
+            "/api/access/v1/get",
             lambda data: data.get("code") == 0 and data.get("data", {}).get("role") == "editor",
             headers,
         )
@@ -693,7 +701,9 @@ def run(args):
                         check=True,
                         timeout=100,
                     )
-                checks["built_browser_chrome_edge"] = True
+                channels = os.getenv("WORKSHOP_TEST_CHANNELS", "chrome,msedge").split(",")
+                checks["built_browser_channels"] = channels
+                checks["built_browser_chrome_edge"] = {"chrome", "msedge"}.issubset(channels)
             # Browser acceptance can persist assets and advance the shared project revision.
             revision = boundary.rev()
             load = []
@@ -711,14 +721,14 @@ def run(args):
                     env,
                     args.api_root,
                     args.api_entry,
-                    "/api/access",
+                    "/api/access/v1/get",
                     lambda data: data.get("code") == 0,
                     headers,
                 )
                 with httpx.Client(
                     base_url=replica, headers=headers, timeout=20, trust_env=False
                 ) as rc:
-                    restored = Public(rc).json("GET", f"/api/drafts/{item}")
+                    restored = Public(rc).json("POST", "/api/drafts/v1/get", json={"id": item})
                     require(
                         restored["scene"] == rendered,
                         "second process did not restore saved state",
@@ -726,6 +736,7 @@ def run(args):
                     checks["fresh_api_process_reopened_pg_minio_draft"] = True
             return dict(
                 runtime="VTK llvmpipe",
+                render_device=args.render_device,
                 storage=storage,
                 ai="deterministic loopback fixture",
                 flow=checks,
@@ -742,6 +753,10 @@ if __name__ == "__main__":
     parser.add_argument("--api-entry", default="workshop_api.main:app")
     parser.add_argument("--scene-entry", default="workshop_render.main:app")
     parser.add_argument("--seconds", type=int, default=10)
+    parser.add_argument(
+        "--render-device", choices=("cpu", "auto"), default="cpu",
+        help="CPU uses OSMesa; auto permits an installed EGL software context. Readiness still requires llvmpipe.",
+    )
     parser.add_argument(
         "--docker", action="store_true", help="Use disposable real PG and TLS MinIO"
     )

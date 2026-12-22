@@ -60,8 +60,10 @@ async def probe(port, token, process, burst):
             if process.poll() is not None:
                 raise RuntimeError("VTK worker terminated while starting")
             try:
-                health = await client.get("/health")
+                health = await client.post("/api/render/v1/health", json={})
                 health.raise_for_status()
+                if health.json()["code"] != 0 or not health.json()["data"]["ready"]:
+                    raise RuntimeError("Worker reported not ready")
                 break
             except httpx.TransportError:
                 await asyncio.sleep(0.1)
@@ -82,13 +84,14 @@ async def probe(port, token, process, burst):
         async def call(path):
             start = perf_counter()
             if path == "health":
-                response = await client.get("/health")
+                response = await client.post("/api/render/v1/health", json={})
             else:
                 response = await client.post(
-                    f"/internal/{path}", data={"options": options},
+                    f"/api/render/v1/{path}", data={"options": options},
                     files={"model": ("synthetic.glb", model)},
                 )
-            return response.status_code, (perf_counter() - start) * 1000
+            status = (response.json()["code"] or 200) if response.status_code == 200 else response.status_code
+            return status, (perf_counter() - start) * 1000
 
         async def scheduled(path, delay):
             await asyncio.sleep(delay)
@@ -103,7 +106,7 @@ async def probe(port, token, process, burst):
         recovered = await call("frame")
         end_memory = await asyncio.to_thread(memory_reading, process.pid)
         print(json.dumps({
-            "backend": health.json()["backend"], "steady_3rps": stats(steady),
+            "backend": health.json()["data"]["backend"], "steady_3rps": stats(steady),
             "burst_frames": stats(pressure[:burst]), "burst_health": stats(pressure[burst:]),
             "six_view_sets": stats(previews), "recovered_frame": recovered[0],
             "ready_memory": ready_memory, "end_memory": end_memory,

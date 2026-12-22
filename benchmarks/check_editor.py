@@ -46,17 +46,23 @@ def start(stack, env, directory, endpoint, check, expected_assets=0):
             if proc.poll() is not None:
                 raise RuntimeError(f"{endpoint} failed to start")
             try:
-                response = client.get(url + check)
+                response = client.post(url + check, json={})
                 response.raise_for_status()
-                expected = {"backend": "llvmpipe"} if check == "/health" else {"demo": True}
-                payload = response.json()
-                if check == "/api/state":
-                    if payload["code"] != 0:
-                        raise RuntimeError(payload["message"])
-                    payload = payload["data"]
+                expected = (
+                    {"ready": True, "backend": "llvmpipe"}
+                    if check == "/api/render/v1/health"
+                    else {"demo": True}
+                )
+                envelope = response.json()
+                if envelope["code"] != 0:
+                    raise RuntimeError(envelope["message"])
+                payload = envelope["data"]
                 if not expected.items() <= payload.items():
                     raise RuntimeError(f"Unexpected {endpoint} environment")
-                if check == "/api/state" and len(payload["assets"]) != expected_assets:
+                if (
+                    check == "/api/legacy/v1/state"
+                    and len(payload["assets"]) != expected_assets
+                ):
                     raise RuntimeError("Unexpected fixture count")
                 return port
             except (httpx.ConnectError, httpx.ConnectTimeout):
@@ -78,9 +84,11 @@ def main():
         )
         for key in ("DATABASE_URL", "MINIO_ENDPOINT", "AI_TOKEN", "AI_URL"):
             env.pop(key, None)
-        port = start(stack, env, ROOT, "workshop_render.main:app", "/health")
+        port = start(stack, env, ROOT, "workshop_render.main:app", "/api/render/v1/health")
         env["RENDER_URL"] = f"http://127.0.0.1:{port}"
-        env["DEMO_API_PORT"] = str(start(stack, env, API, "workshop_api.main:app", "/api/state"))
+        env["DEMO_API_PORT"] = str(
+            start(stack, env, API, "workshop_api.main:app", "/api/legacy/v1/state")
+        )
         subprocess.run(
             [
                 sys.executable,

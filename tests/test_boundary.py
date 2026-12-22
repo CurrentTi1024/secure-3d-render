@@ -26,7 +26,7 @@ def send(endpoint, op, **kwargs):
     async def run():
         transport = httpx.ASGITransport(app=endpoint[0])
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            return await client.post("/internal/" + op, **kwargs)
+            return await client.post("/api/render/v1/" + op, **kwargs)
 
     return asyncio.run(run())
 
@@ -34,7 +34,8 @@ def send(endpoint, op, **kwargs):
 @pytest.mark.parametrize("op", ["frame", "demo", "inspect", "resize", "urdf", "export"])
 def test_private_operations(endpoint, op):
     response = send(endpoint, op, json={})
-    assert response.status_code == 403
+    assert response.status_code == 401
+    assert response.json() == {"code": 401, "message": "Authentication required", "data": None}
     assert "no-store" in response.headers["cache-control"]
     assert response.headers["x-content-type-options"] == "nosniff"
 
@@ -52,13 +53,13 @@ def test_frame_contract(endpoint):
             data={"options": json.dumps({"view": "front", "nodes": nodes, **extra})},
         )
 
-    assert frame([node, node]).status_code == 422
-    assert frame([{**node, "position": [0, 1]}]).status_code == 422
-    assert frame([{**node, "id": str(i)} for i in range(25)]).status_code == 422
+    assert frame([node, node]).json()["code"] == 422
+    assert frame([{**node, "position": [0, 1]}]).json()["code"] == 422
+    assert frame([{**node, "id": str(i)} for i in range(25)]).json()["code"] == 422
     result = frame([node], selected="box")
     assert result.status_code == 200
     assert "no-store" in result.headers["cache-control"]
-    data = result.json()
+    data = result.json()["data"]
     assert set(data) == {
         "view",
         "azimuth",
@@ -76,7 +77,7 @@ def test_frame_contract(endpoint):
         assert base64.b64decode(data[key], validate=True).startswith(b"\x89PNG\r\n\x1a\n")
     assert frame(
         [node], span=1000, center=[0, 250, 0], points=[[0.43, 0.5], [0.57, 0.5]]
-    ).json() == {"distance": 200}
+    ).json()["data"] == {"distance": 200}
 
 
 def test_duplicate_upload(endpoint):
@@ -88,4 +89,31 @@ def test_duplicate_upload(endpoint):
         files=[("a", ("part.glb", glb))] * 2,
         data={"options": "{}"},
     )
-    assert response.status_code == 422
+    assert response.json()["code"] == 422
+
+
+def test_v1_transport_binary_and_business_boundary(endpoint):
+    import asyncio
+
+    async def run():
+        transport = httpx.ASGITransport(app=endpoint[0])
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test", headers=endpoint[1]
+        ) as client:
+            url = "/api/render/v1/demo"
+            assert (await client.get(url)).status_code == 405
+            assert (await client.post("/internal/demo", json={})).status_code == 404
+            assert (await client.post("/api/render/v1/unknown", json={})).status_code == 404
+            binary = await client.post(url, json={"name": "block"})
+            assert binary.status_code == 200
+            assert binary.headers["Content-Type"] == "model/gltf-binary"
+            assert binary.content == endpoint[2]
+            for invalid, code, status in [(b'{', 422, 200), (b'x' * 8193, 413, 413)]:
+                response = await client.post(url, content=invalid)
+                assert response.status_code == status
+                assert response.headers["Cache-Control"] == "private, no-store"
+                body = response.json()
+                assert set(body) == {"code", "message", "data"}
+                assert body["code"] == code and body["data"] is None and body["message"]
+
+    asyncio.run(run())

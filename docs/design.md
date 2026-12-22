@@ -20,7 +20,7 @@ Render 使用 src/workshop_render，geometry 子包统一存放 GLB、URDF、网
 
 ### 1.1 导入规则
 
-每次调用 POST /api/upload，multipart 表单包含 file、name、revision。每个模型使用一个文件。GLB 须自包含。仅使用内置几何的 URDF 可直接上传。引用外部网格时，选择一个未加密的 ZIP 或 7z，保留原目录层级、文件名大小写和 package:// 包名，包含一个已展开的 .urdf 及依赖。例：kit/urdf/arm.urdf 引用 ../meshes/base.stl 时，封装内应同时存在 kit/meshes/base.stl。单包上限 32 MiB。服务器不访问用户电脑的绝对路径或网络地址。缺失依赖时返回 code=422 并提示重新打包。
+每次调用 POST /api/assets/v1/import，multipart 表单包含 file、name、revision。每个模型使用一个文件。GLB 须自包含。仅使用内置几何的 URDF 可直接上传。引用外部网格时，选择一个未加密的 ZIP 或 7z，保留原目录层级、文件名大小写和 package:// 包名，包含一个已展开的 .urdf 及依赖。例：kit/urdf/arm.urdf 引用 ../meshes/base.stl 时，封装内应同时存在 kit/meshes/base.stl。单包上限 32 MiB。服务器不访问用户电脑的绝对路径或网络地址。缺失依赖时返回 code=422 并提示重新打包。
 
 ### 1.2 公共 API 返回协议
 
@@ -54,7 +54,7 @@ Render 使用 src/workshop_render，geometry 子包统一存放 GLB、URDF、网
 
 Robot Library 厂商选项由 API 在当次项目、分类与名称条件下计算 `vendorFacets`，不受已勾选厂商或当前分页影响，既有全量 `vendors` 保持兼容。外部型號參考只作为经过格式校验的目录元数据保存与渲染，不由 Render 或 API 主动请求；管理员修改该字段不重算网格、不增几何版本。
 
-工作台以独立站点或官网子路径运行。浏览器路径承载页面及已保存目标，应用外壳的 HTML 回退只用于页面导航；`/api/`、静态资源及其错误不得进入回退。动态任务详情以绑定当前项目的 `GET /api/jobs/{id}` 取回与任务列表同形的最小摘要，不触发同步。API 与 Render 的角色授权、模型存储和像素回传边界不变。本机测试网关不能用作企业 Ingress。
+工作台以独立站点或官网子路径运行。浏览器路径承载页面及已保存目标，应用外壳的 HTML 回退只用于页面导航；`/api/`、静态资源及其错误不得进入回退。动态任务详情以绑定当前项目的 `POST /api/tasks/v1/get`（`{id}`） 取回与任务列表同形的最小摘要，不触发同步。API 与 Render 的角色授权、模型存储和像素回传边界不变。本机测试网关不能用作企业 Ingress。
 
 ```mermaid
 flowchart LR
@@ -233,7 +233,7 @@ sequenceDiagram
 
 当前 revision 沿用项目文档版本，任务变化也可能引发编辑冲突 code=409，前端保留当前修改。业务 ID 与不可变的对象目录 ID 分离，更新先归档旧引用，再登记新对象。事务提交前失败清理候选，提交结果不确定时保留对象待核对。生产环境仍需对账、超时重试与清理作业。
 
-Render 的 /internal/rig 返回 link 名称与可调关节。/internal/frame 和 /internal/export 新增 rigs 文件键列表与实例 scale、joints、parentId、linkId，旧静态节点继续受支持。URDF 由私有源包构建，零位局部轴缩放分别作用于几何、关节原点和位移，安装矩阵只携带旋转与平移。手动关节每次松手排入最新一帧，旧 frameSeq 丢弃。
+Render 的 /api/render/v1/rig 返回 link 名称与可调关节。/api/render/v1/frame 和 /api/render/v1/export 新增 rigs 文件键列表与实例 scale、joints、parentId、linkId，旧静态节点继续受支持。URDF 由私有源包构建，零位局部轴缩放分别作用于几何、关节原点和位移，安装矩阵只携带旋转与平移。手动关节每次松手排入最新一帧，旧 frameSeq 丢弃。
 
 ## 8. R02 外部 URDF 网格与关节边界
 

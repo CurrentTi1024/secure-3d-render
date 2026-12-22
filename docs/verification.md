@@ -277,3 +277,7 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 - Linux 隔離 worker 驗收 API 完整測試：55 項通過，包括相容的每頁 9／18／36、管理授權、跨專案、名稱搜尋、目錄版本與參考連結。
 - Chromium 的前端回歸覆蓋分類／廠商聯動、改變每頁筆數、六視角放大與雙向滾輪、管理參考連結與撤權、編輯器按廠商獨立載入、舊搜尋回應丟棄，以及窄螢幕與 RTL。這些 UI 回歸使用隔離回應；真實儲存與算圖另由上一項 Windows 環境驗證。Text to CAD 的短「描述」已驗 18 個語系，仍可以不填尺寸。
 - 官網 Layout、SSO 與生產資源仍須依[官網整合指南](workshop-website-integration.md)聯調。
+
+## 2026-12-22 Render POST 候選版
+
+雲端 Linux CPU：VTK 9.7.3、EGL/Mesa llvmpipe（LLVM 19.1.7）。`ruff check src tests` 通過；`python -m pytest -q -rs` 88 項通過（5.48 秒）。暫時 Uvicorn loopback 實測 POST readiness、拒絕 GET、未授權回 401、GLB 原始 binary 及實際 PNG frame。未驗目標部署 OSMesa、長時間負載或正式上游。

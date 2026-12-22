@@ -7,7 +7,7 @@ if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw new Error("Loopback only.
 
 async function verify(channel) {
   const browser = await chromium.launch({
-    channel, headless: true, args: ["--disable-webgl", "--disable-webgl2"],
+    ...(process.env.WORKSHOP_CHROMIUM ? { executablePath: process.env.WORKSHOP_CHROMIUM } : { channel }), headless: true, args: ["--disable-webgl", "--disable-webgl2"],
   });
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 920 } });
@@ -17,6 +17,14 @@ async function verify(channel) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("download", file => leaks.push(file.suggestedFilename()));
+    page.on("request", request => {
+      const dest = new URL(request.url());
+      if (dest.origin === origin && dest.pathname.startsWith("/api/") &&
+          (request.method() !== "POST" || dest.search ||
+           !/^\/api\/[a-z-]+\/v1\/[a-z-]+$/.test(dest.pathname))) {
+        leaks.push(request.method() + " " + dest.pathname + dest.search);
+      }
+    });
     page.on("response", response => {
       const dest = new URL(response.url());
       if (dest.origin !== origin) { leaks.push(dest.origin); return; }
@@ -24,7 +32,7 @@ async function verify(channel) {
       const ct = response.headers()["content-type"] || "";
       if (/\.(glb|gltf|urdf|zip)$/i.test(dest.pathname) ||
           !/^(application\/json|image\/png)(?:;|$)/i.test(ct)) leaks.push(dest.pathname + " " + ct);
-      if (/^image\/png/i.test(ct)) images.push(dest.pathname);
+      if (/^image\/png/i.test(ct)) images.push({ path: dest.pathname, body: response.request().postDataJSON() });
     });
     await page.clock.install();
     await page.goto(origin, { waitUntil: "domcontentloaded" });
@@ -37,16 +45,21 @@ async function verify(channel) {
       if (/^https?:/.test(req.url())) demoRequests.push(req.url());
     });
     await demo.goto(new URL(demoHref, origin).href);
-    const demoStart = demo.getByRole("heading", { name: "建立你的 3D 工作站", exact: true });
-    await demoStart.waitFor();
-    assert.equal(await demo.evaluate(() => playback.active), false);
-    assert.equal(await demo.evaluate(() => playback.completed), 0);
+    assert.ok(new URL(demo.url()).pathname.endsWith("/workshop-live-demo.html"));
+    const demoRoot = demo.locator(".demo-player");
+    await demo.locator(".demo-player-workspace .workbench-steps").waitFor();
+    assert.equal(await demoRoot.getAttribute("data-demo-status"), "waiting");
+    assert.equal(await demoRoot.getAttribute("data-demo-step"), "0");
     await demo.getByRole("button", { name: "下一步", exact: true }).click();
     await demo.getByRole("heading", { name: "用照片或影片做模型", exact: true }).waitFor();
     await demo.getByRole("button", { name: "上一步", exact: true }).click();
-    await demoStart.waitFor();
-    assert.equal(await demo.evaluate(() => playback.completed), 0);
-    assert.ok(demoRequests.every(url => url.startsWith(origin + "/workshop-demo.html")), demoRequests.join(", "));
+    await demo.locator(".demo-player-workspace .workbench-steps").waitFor();
+    assert.equal(await demoRoot.getAttribute("data-demo-step"), "0");
+    assert.ok(demoRequests.every(value => {
+      const url = new URL(value);
+      return url.origin === origin && !url.pathname.startsWith("/api/") &&
+        !/\.(?:glb|gltf|urdf|zip|7z)$/i.test(url.pathname);
+    }), demoRequests.join(", "));
     await demo.close();
     const nav = page.getByRole("navigation", { name: "主選單" });
     await nav.getByRole("button", { name: "我的模型", exact: true }).click();
@@ -59,7 +72,7 @@ async function verify(channel) {
     await machine.click();
     const axis = page.getByRole("heading", { name: "旋轉 · °", exact: true }).locator("..").getByRole("spinbutton", { name: "Y", exact: true });
     const rotated = page.waitForResponse(response => {
-      if (!response.url().endsWith("/api/drafts/frame") || response.request().method() !== "POST") return false;
+      if (!response.url().endsWith("/api/drafts/v1/frame") || response.request().method() !== "POST") return false;
       const data = response.request().postDataJSON();
       return data?.scene?.instances?.find(item => item.id === "machine")?.rotationDeg?.[1] === 27;
     });
@@ -82,20 +95,20 @@ async function verify(channel) {
         await route.continue();
       }
     };
-    await page.route("**/api/drafts/save", saveRoute);
+    await page.route("**/api/drafts/v1/save", saveRoute);
     const save = page.getByRole("button", { name: "儲存", exact: true });
     await save.click();
     await page.getByRole("alert").filter({ hasText: /.+/ }).first().waitFor();
-    const replaySave = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
+    const replaySave = page.waitForResponse(r => r.url().endsWith("/drafts/v1/save"));
     await save.click();
     const savedDraft = await (await replaySave).json();
     assert.equal(firstSave.code, 0, JSON.stringify(firstSave));
     assert.equal(savedDraft.code, 0, JSON.stringify(savedDraft));
     assert.deepEqual(savedDraft.data, firstSave.data);
     assert.deepEqual(saves[0], saves[1]);
-    await page.unroute("**/api/drafts/save", saveRoute);
+    await page.unroute("**/api/drafts/v1/save", saveRoute);
     await page.getByRole("button", { name: "復原", exact: true }).click();
-    const restore = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
+    const restore = page.waitForResponse(r => r.url().endsWith("/drafts/v1/save"));
     await save.click();
     assert.equal((await (await restore).json()).code, 0);
     await page.getByRole("button", { name: "返回", exact: true }).click();
@@ -105,7 +118,7 @@ async function verify(channel) {
     await page.getByLabel("描述", { exact: true }).fill("Synthetic articulated robot for browser acceptance.");
     const submits = [];
     let accepted;
-    await page.route("**/api/generate", async route => {
+    await page.route("**/api/generation/v1/submit", async route => {
       submits.push(route.request().postDataJSON().requestId);
       if (submits.length === 1) {
         const received = await route.fetch();
@@ -118,7 +131,7 @@ async function verify(channel) {
     const submit = page.getByRole("button", { name: "送出產生任務", exact: true });
     await submit.click();
     await page.getByRole("alert").filter({ hasText: /.+/ }).first().waitFor();
-    const replay = page.waitForResponse(r => r.url().endsWith("/api/generate"));
+    const replay = page.waitForResponse(r => r.url().endsWith("/api/generation/v1/submit"));
     await submit.click();
     const retried = await (await replay).json();
     assert.equal(accepted.code, 0, JSON.stringify(accepted));
@@ -132,7 +145,7 @@ async function verify(channel) {
     await task.waitFor();
     const result = task.getByRole("button", { name: "檢視結果", exact: true });
     for (let i = 0; i < 4 && !(await result.isVisible()); i++) {
-      const sync = page.waitForResponse(r => r.url().endsWith("/jobs/" + retried.data.id + "/sync"));
+      const sync = page.waitForResponse(r => r.url().endsWith("/api/tasks/v1/sync") && r.request().postDataJSON()?.job === retried.data.id);
       await page.clock.fastForward(61_000);
       const updated = await (await sync).json();
       assert.equal(updated.code, 0, JSON.stringify(updated));
@@ -147,7 +160,7 @@ async function verify(channel) {
     const dialog = page.getByRole("dialog", { name: /六視角預覽/ });
     for (const [label, key] of [["正面","front"],["背面","back"],["左側","left"],["右側","right"],["頂部","top"],["底部","bottom"]]) {
       if (key !== "front") await dialog.getByRole("button", { name: "檢視" + label, exact: true }).click();
-      const img = dialog.locator('.six-gallery-focused .is-current img[src$="/' + key + '"]');
+      const img = dialog.locator('.six-gallery-focused .is-current img[src^="blob:"]');
       await img.waitFor();
       await img.evaluate(i => i.decode());
     }
@@ -160,20 +173,20 @@ async function verify(channel) {
     assert.equal(receipt.code, 0, JSON.stringify(receipt));
     assert.ok(receipt.data.assetId);
     await views.waitFor({ state: "hidden" });
-    const savedViews = new Set(images.map(p => p.split("?")[0]));
+    const savedViews = new Set(images.filter(entry => entry.path === "/api/tasks/v1/preview" && entry.body?.job === retried.data.id).map(entry => entry.body.view));
     for (const key of ["front", "back", "left", "right", "top", "bottom"]) {
-      assert.ok(savedViews.has("/api/jobs/" + retried.data.id + "/preview/" + key), "Missing job view " + key);
+      assert.ok(savedViews.has(key), "Missing job view " + key);
     }
     if (calibrate) {
       const slider = page.getByRole("slider", { name: "axis", exact: true });
       await slider.waitFor();
       const changed = page.waitForResponse(r => {
-        if (!r.url().endsWith("/drafts/frame")) return false;
+        if (!r.url().endsWith("/drafts/v1/frame")) return false;
         return r.request().postDataJSON()?.scene?.instances?.[0]?.joints?.axis < 0;
       });
       await slider.press("Home");
       assert.equal((await (await changed).json()).code, 0);
-      const savedPose = page.waitForResponse(r => r.url().endsWith("/drafts/save"));
+      const savedPose = page.waitForResponse(r => r.url().endsWith("/drafts/v1/save"));
       await page.getByRole("button", { name: "儲存", exact: true }).click();
       assert.equal((await (await savedPose).json()).code, 0);
       const newAsset = page.locator("article.card").filter({
@@ -194,7 +207,7 @@ async function verify(channel) {
     const confirmDelete = page.getByRole("dialog", { name: "刪除", exact: true });
     const deleteRequests = [];
     let deletedFirst;
-    await page.route("**/api/catalog/*/delete", async route => {
+    await page.route("**/api/assets/v1/delete", async route => {
       deleteRequests.push(route.request().postDataJSON());
       if (deleteRequests.length === 1) {
         deletedFirst = await (await route.fetch()).json();
@@ -224,4 +237,4 @@ async function verify(channel) {
   } finally { await browser.close(); }
 }
 
-(async () => { for (const channel of ["chrome", "msedge"]) await verify(channel); })().catch(error => { console.error(error); process.exitCode = 1; });
+(async () => { for (const channel of (process.env.WORKSHOP_TEST_CHANNELS || "chrome,msedge").split(",")) await verify(channel); })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -40,17 +40,17 @@ def test_preview_set_is_image_only(monkeypatch):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=module.app), base_url="http://local"
         ) as client:
-            denied = await client.post("/internal/preview-six", json={})
-            assert denied.status_code == 403
+            denied = await client.post("/api/render/v1/preview-six", json={})
+            assert denied.status_code == 401
             headers = {"Authorization": "Bearer " + module.TOKEN}
             other = {**NODE, "id": "scene_0", "position": [650, 400, 460]}
             response = await client.post(
-                "/internal/preview-six", files=files(), headers=headers,
+                "/api/render/v1/preview-six", files=files(), headers=headers,
                 data=encoded([NODE, other], selected="scene", interactionProxy=True),
             )
             assert response.status_code == 200, response.text
             assert "no-store" in response.headers["cache-control"]
-            output = response.json()
+            output = response.json()["data"]
             assert list(output) == ["views"]
             assert tuple(output["views"]) == renderer.PREVIEW_VIEWS
             frames = []
@@ -65,9 +65,9 @@ def test_preview_set_is_image_only(monkeypatch):
             assert len(set(frames)) == 6
             # Reusing the same GL context for low-resolution previews must not resize editor frames.
             frame = await client.post(
-                "/internal/frame", files=files(), headers=headers, data=encoded([{**NODE, "parentId": "", "linkId": ""}], view="bottom"),
+                "/api/render/v1/frame", files=files(), headers=headers, data=encoded([{**NODE, "parentId": "", "linkId": ""}], view="bottom"),
             )
-            full = Image.open(io.BytesIO(base64.b64decode(frame.json()["image"])))
+            full = Image.open(io.BytesIO(base64.b64decode(frame.json()["data"]["image"])))
             assert full.size == (renderer.W, renderer.H)
 
     asyncio.run(scenario())
@@ -89,11 +89,11 @@ def test_reject_invalid_view_options(monkeypatch, options):
             transport=httpx.ASGITransport(app=module.app), base_url="http://local"
         ) as client:
             response = await client.post(
-                "/internal/frame", files=files(), data=encoded([NODE], **options),
+                "/api/render/v1/frame", files=files(), data=encoded([NODE], **options),
                 headers={"Authorization": "Bearer " + module.TOKEN},
             )
-            assert response.status_code == 422
-            assert "image" not in response.json()
+            assert response.json()["code"] == 422
+            assert response.json()["data"] is None
 
     asyncio.run(scenario())
 
@@ -133,24 +133,25 @@ def test_admission_rejects_parallel_preview_and_keeps_health_available(monkeypat
             headers={"Authorization": "Bearer " + module.TOKEN},
         ) as client:
             pending = asyncio.create_task(
-                client.post("/internal/preview-six", files=fixture_files, data=encoded([NODE]))
+                client.post("/api/render/v1/preview-six", files=fixture_files, data=encoded([NODE]))
             )
             try:
                 assert await asyncio.to_thread(started.wait, 2)
-                health = await asyncio.wait_for(client.get("/health"), timeout=.7)
+                health = await asyncio.wait_for(client.post("/api/render/v1/health", json={}), timeout=.7)
                 assert health.status_code == 200
-                assert health.json()["ready"]
+                assert health.json()["data"]["ready"]
                 busy = await client.post(
-                    "/internal/frame", files=fixture_files, data=encoded([NODE], view="front"),
+                    "/api/render/v1/frame", files=fixture_files, data=encoded([NODE], view="front"),
                 )
                 assert busy.status_code == 503
+                assert busy.json()["code"] == 503
                 assert busy.headers["retry-after"] == "1"
                 assert "no-store" in busy.headers["cache-control"]
             finally:
                 release.set()
             assert (await pending).status_code == 200
             assert (await client.post(
-                "/internal/preview-six", files=fixture_files, data=encoded([NODE])
+                "/api/render/v1/preview-six", files=fixture_files, data=encoded([NODE])
             )).status_code == 200
 
     try:

@@ -25,7 +25,7 @@ $py = (Resolve-Path .venv\Scripts\python.exe).Path
 | 模式 | 准备 | 如何确认 |
 |---|---|---|
 | CPU | 将 osmesa.dll、zlib.dll、zstd.dll 放到 .local/mesa/。本机取自 conda-forge win-64 的 mesalib 25.0.5、libzlib 1.3.2、zstd 1.6.0 的 Library/bin。Linux 需 libOSMesa | RENDER_DEVICE=cpu，启动时强制检查 vtkOSOpenGLRenderWindow 和 llvmpipe |
-| GPU | 安装支持 OpenGL 的显卡驱动。脚本清除 CPU 强制选项 | RENDER_DEVICE=auto 由系统选卡。检查启动日志中的 NVIDIA 显卡名称，单看 /health 返回 auto 无法确认 GPU |
+| GPU | 安装支持 OpenGL 的显卡驱动。脚本清除 CPU 强制选项 | RENDER_DEVICE=auto 由系统选卡。检查启动日志中的 NVIDIA 显卡名称，单看 /api/render/v1/health 返回 auto 无法确认 GPU |
 
 [设备脚本](benchmarks/device.ps1) 只修改当前终端环境，将 Mesa、VTK、OpenBLAS 和 OpenMP 线程数都设为 1。切换设备须重启 Python 进程。下列 4、2、8 是逻辑 CPU 编号，按本机可用核调整，CPU 和 GPU 对照保持同一编号。
 
@@ -65,7 +65,7 @@ for ($i = 0; $i -lt 30; $i++) {
     Start-Sleep -Seconds 1
 }
 Get-Content .\render.log -Tail 8
-Invoke-RestMethod "$env:RENDER_URL/health"
+Invoke-RestMethod "$env:RENDER_URL/api/render/v1/health" -Method Post
 Push-Location $web
 try {
     npm.cmd ci

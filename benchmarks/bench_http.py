@@ -63,12 +63,12 @@ async def exercise(client, urls, case, rate, seconds, mix):
         opts = options(nodes, mix[i % len(mix)], i)
         payload = json.dumps(dict(nodes=nodes, **opts))
         response = await client.post(
-            urls[i % len(urls)] + "/internal/frame",
+            urls[i % len(urls)] + "/api/render/v1/frame",
             files=files,
             data={"options": payload},
         )
         response.raise_for_status()
-        if "image" not in response.json():
+        if response.status_code != 200 or "image" not in (response.json().get("data") or {}):
             raise ValueError("No frame")
         return time.perf_counter() - due
 
@@ -118,8 +118,10 @@ async def run(args):
                     if proc.returncode is not None:
                         raise RuntimeError("Worker exited")
                     try:
-                        resp = await client.get(url + "/health")
+                        resp = await client.post(url + "/api/render/v1/health", json={})
                         resp.raise_for_status()
+                        if resp.json()["code"] != 0 or not resp.json()["data"]["ready"]:
+                            raise RuntimeError("Worker reported not ready")
                         break
                     except httpx.ConnectError:
                         await asyncio.sleep(0.2)

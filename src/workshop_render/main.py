@@ -8,6 +8,8 @@ import secrets
 from fastapi import FastAPI, HTTPException, Request
 from python_multipart.exceptions import MultipartParseError
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import JSONResponse, Response
 
 from . import renderer
 from .errors import InvalidInput, NoSurface
@@ -34,9 +36,9 @@ async def no_store(request: Request, call_next):
     return response
 
 
-@app.get("/health")
+@app.post("/api/render/v1/health")
 async def health():
-    return {"ready": True, "backend": app.state.backend}
+    return business(data={"ready": True, "backend": app.state.backend})
 
 
 ACTIONS = frozenset({"inspect", "resize", "frame", "preview-six", "export", "demo", "urdf", "rig"})
@@ -75,11 +77,32 @@ async def parse_payload(request, action):
         return opts, files
 
 
-@app.post("/internal/{action}")
+def business(code=0, message="OK", data=None, *, status_code=200, headers=None):
+    return JSONResponse(
+        {"code": code, "message": message, "data": data},
+        status_code=status_code,
+        headers=headers,
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def transport_error(_request, exc):
+    messages = {
+        401: "Authentication required",
+        404: "Render route not found",
+        405: "Method not allowed",
+    }
+    return business(
+        exc.status_code, messages.get(exc.status_code, "Render request rejected"),
+        status_code=exc.status_code, headers=exc.headers,
+    )
+
+
+@app.post("/api/render/v1/{action}")
 async def run(action: str, request: Request):
     auth = request.headers.get("authorization", "")
     if not auth.isascii() or not secrets.compare_digest(auth, "Bearer " + TOKEN):
-        raise HTTPException(403)
+        raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
     if action not in ACTIONS:
         raise HTTPException(404)
     length = request.headers.get("content-length", "")
@@ -87,24 +110,32 @@ async def run(action: str, request: Request):
         length.isascii() and length.isdigit() and len(length) <= 9
         and 0 < int(length) <= ((8 * 1024) if action == "demo" else (68 * 1024**2))
     ):
-        raise HTTPException(413)
+        return business(
+            413, "Render request is too large or missing Content-Length", status_code=413,
+        )
     worker = getattr(app.state, "worker", _test_worker)
     with worker.slot(preview=action == "preview-six") as slot:
         if not slot.acquired:
-            raise HTTPException(503, "Render worker busy", headers={"Retry-After": "1"})
+            return business(
+                503, "Render worker busy", status_code=503, headers={"Retry-After": "1"},
+            )
         try:
             opts, payloads = await parse_payload(request, action)
-            return await slot.run(compute, action, opts, payloads)
-        except HTTPException:
-            raise
+            result = await slot.run(compute, action, opts, payloads)
+            return result if isinstance(result, Response) else business(data=result)
+        except StarletteHTTPException as exc:
+            # Starlette raises HTTP 400 for malformed multipart requests.
+            code = 422 if exc.status_code == 400 else exc.status_code
+            message = exc.detail if isinstance(exc.detail, str) else "Invalid render request"
+            return business(code, message, headers=exc.headers)
         except urdf.ImportIssue as exc:
-            raise HTTPException(422, "URDF · " + str(exc)) from None
+            return business(422, "URDF · " + str(exc))
         except NoSurface:
-            raise HTTPException(422, "No surface") from None
-        except (InvalidInput, json.JSONDecodeError, MultipartParseError):
-            raise HTTPException(422, "Unsupported model or scene") from None
+            return business(422, "No surface")
+        except (InvalidInput, json.JSONDecodeError, MultipartParseError, UnicodeDecodeError):
+            return business(422, "Unsupported model or scene")
         except Exception:
             logging.getLogger("uvicorn.error").exception("Render worker request failed: %s", action)
-            raise HTTPException(
-                503, "Render worker unavailable", headers={"Retry-After": "1"}
-            ) from None
+            return business(
+                503, "Render worker unavailable", status_code=503, headers={"Retry-After": "1"},
+            )

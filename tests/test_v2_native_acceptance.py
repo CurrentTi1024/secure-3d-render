@@ -84,15 +84,15 @@ def test_native_articulated_mixed_scene(module):
     async def exercise():
         arm = arm_package()
         async with request_one(module) as client:
-            rig = await client.post("/internal/rig", files={"file": ("arm.zip", arm)})
+            rig = await client.post("/api/render/v1/rig", files={"file": ("arm.zip", arm)})
             assert rig.status_code == 200, rig.text
-            controls = rig.json()["controls"]
+            controls = rig.json()["data"]["controls"]
             assert len(controls) == 8
             assert controls[-1] == {
                 "name": "axis_8", "type": "revolute", "lower": -1.7, "upper": 1.7,
                 "default": 0.0,
             }
-            static = await client.post("/internal/urdf", files={"file": ("arm.zip", arm)})
+            static = await client.post("/api/render/v1/urdf", files={"file": ("arm.zip", arm)})
             assert static.status_code == 200
             assert read(static.content).extents == pytest.approx([.25, .2, .3])
             raw = {
@@ -111,7 +111,7 @@ def test_native_articulated_mixed_scene(module):
 
             async def submit(action, current):
                 return await client.post(
-                    f"/internal/{action}", files=raw, data={"options": json.dumps(current)},
+                    f"/api/render/v1/{action}", files=raw, data={"options": json.dumps(current)},
                 )
 
             neutral = await submit("frame", options)
@@ -119,20 +119,20 @@ def test_native_articulated_mixed_scene(module):
             nodes[0]["joints"] = {"axis_8": math.pi / 2}
             bent = await submit("frame", options)
             assert bent.status_code == 200, bent.text
-            assert base64.b64decode(neutral.json()["image"]) != base64.b64decode(bent.json()["image"])
-            assert not set(bent.json()) & {"vertices", "faces", "mesh", "source", "geometry"}
+            assert base64.b64decode(neutral.json()["data"]["image"]) != base64.b64decode(bent.json()["data"]["image"])
+            assert not set(bent.json()["data"]) & {"vertices", "faces", "mesh", "source", "geometry"}
             nodes[2]["joints"] = {"open": .08}
             gripping = await submit("frame", options)
             assert gripping.status_code == 200, gripping.text
-            assert gripping.json()["image"] != bent.json()["image"]
+            assert gripping.json()["data"]["image"] != bent.json()["data"]["image"]
             axial = await submit("preview-six", options)
             assert axial.status_code == 200, axial.text
-            rasters = [base64.b64decode(s, validate=True) for s in axial.json()["views"].values()]
+            rasters = [base64.b64decode(s, validate=True) for s in axial.json()["data"]["views"].values()]
             assert len(set(rasters)) == 6
             nodes[0]["joints"]["axis_8"] = 1.71
             invalid = await submit("frame", options)
-            assert invalid.status_code == 422
-            assert "outside its allowed range" in invalid.json()["detail"]
+            assert invalid.json()["code"] == 422
+            assert "outside its allowed range" in invalid.json()["message"]
 
     asyncio.run(exercise())
 
@@ -191,18 +191,18 @@ def test_native_measurement_and_failed_viewport_contract(module):
 
             async def submit(payload):
                 return await client.post(
-                    "/internal/frame", files=source, data={"options": json.dumps(payload)},
+                    "/api/render/v1/frame", files=source, data={"options": json.dumps(payload)},
                 )
 
             success = await submit(options)
             assert success.status_code == 200, success.text
-            assert success.json() == {"distance": pytest.approx(142.857, abs=.001)}
+            assert success.json()["data"] == {"distance": pytest.approx(142.857, abs=.001)}
             reversed_points = await submit({**options, "points": options["points"][::-1]})
             assert reversed_points.json() == success.json()
             same = await submit({**options, "points": [options["points"][0]] * 2})
-            assert same.json() == {"distance": 0.0}
+            assert same.json()["data"] == {"distance": 0.0}
             miss = await submit({**options, "points": [[0, 0], [.55, .5]]})
-            assert miss.status_code == 422 and miss.json()["detail"] == "No surface"
+            assert miss.json()["code"] == 422 and miss.json()["message"] == "No surface"
             for invalid in (
                 {"span": None}, {"span": False}, {"span": []}, {"span": ""},
                 {"span": -.01}, {"span": 0, "center": False},
@@ -210,7 +210,7 @@ def test_native_measurement_and_failed_viewport_contract(module):
                 {"nodes": [item("bad", "block", parentId="only-parent", linkId="")]},
             ):
                 result = await submit({**options, **invalid})
-                assert result.status_code == 422, (invalid, result.text)
+                assert result.json()["code"] == 422, (invalid, result.text)
 
     asyncio.run(exercise())
 
@@ -231,17 +231,17 @@ def test_zip_dependency_and_multipart_errors_are_not_previews(module):
                 (make_package({"arm.urdf": xml, "other.urdf": xml}), "exactly one"),
                 (arm_package()[:-20], "Unsupported model or scene"),
             ):
-                result = await client.post("/internal/urdf", files={"file": ("arm.zip", data)})
-                assert result.status_code == 422 and message in result.json()["detail"]
+                result = await client.post("/api/render/v1/urdf", files={"file": ("arm.zip", data)})
+                assert result.json()["code"] == 422 and message in result.json()["message"]
                 assert "no-store" in result.headers["cache-control"]
             for invalid in (
                 [("file", ("one.zip", ambiguous)), ("file", ("two.zip", ambiguous))],
                 [("file", (None, "not an upload"))],
                 [("file", ("arm.zip", arm_package())), ("unexpected", (None, "true"))],
             ):
-                result = await client.post("/internal/rig", files=invalid)
-                assert result.status_code == 422
-                assert set(result.json()) == {"detail"}
+                result = await client.post("/api/render/v1/rig", files=invalid)
+                assert result.json()["code"] == 422
+                assert result.json()["data"] is None
 
     asyncio.run(exercise())
 
@@ -261,22 +261,23 @@ def test_native_exception_is_retryable_not_a_permanent_input_failure(module, mon
 
             async def render_model(model, current=options):
                 return await client.post(
-                    "/internal/frame",
+                    "/api/render/v1/frame",
                     files={"block": ("fixture.glb", model)},
                     data={"options": json.dumps(current)},
                 )
 
             monkeypatch.setattr(renderer, "render", fail_raster)
             invalid = await render_model(b"not a GLB")
-            assert invalid.status_code == 422
+            assert invalid.json()["code"] == 422
             missing = await render_model(fixture("block"), {
                 **options, "nodes": [item("base", "missing-asset")],
             })
-            assert missing.status_code == 422
+            assert missing.json()["code"] == 422
 
             unavailable = await render_model(fixture("block"))
             assert unavailable.status_code == 503
-            assert unavailable.json() == {"detail": "Render worker unavailable"}
+            assert unavailable.json()["code"] == 503
+            assert unavailable.json() == {"code": 503, "message": "Render worker unavailable", "data": None}
             assert unavailable.headers["retry-after"] == "1"
             assert "no-store" in unavailable.headers["cache-control"]
 

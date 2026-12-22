@@ -37,14 +37,15 @@ async def exercise_teams(client, urls, case, teams, seconds):
             opts["selected"] = expected
         try:
             result = await client.post(
-                urls[i % len(urls)] + "/internal/frame",
+                urls[i % len(urls)] + "/api/render/v1/frame",
                 files=files,
                 data={"options": json.dumps({"nodes": nodes, **opts})},
             )
-            if result.status_code != 200:
-                errors[str(result.status_code)] += 1
+            code = result.json()["code"] if result.status_code == 200 else result.status_code
+            if code:
+                errors[str(code)] += 1
                 return
-            frame = result.json()
+            frame = result.json()["data"]
             if frame["selected"] != expected:
                 errors["wrong-instance"] += 1
                 return
