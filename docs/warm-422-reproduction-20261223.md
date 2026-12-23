@@ -32,7 +32,7 @@ were subsequently destroyed. The additional objects, if the snapshot
 was consistent, imply at least two keys outside the 12-key expected
 set. The reason is **unresolved**: the recorded requests have constant
 source hash and scale; successful geometry counts match expectations,
-rotation and joint pose are excluded from cap selection, and a cache put
+all 2112 request rows independently group into exactly 12 distinct team/case/source combinations (174–178 calls each); rotation and joint pose are excluded from cap selection, and a cache put
 can occur before final scene validation. None of this proves a particular
 unexpected key, incorrect source, drift, or corruption.
 
@@ -72,7 +72,7 @@ a resource/internal failure. Production response shape stays unchanged;
 the validation handler records only code-owned function/line and cause
 type, not user content, identifiers, credentials or exception text.
 
-Targeted tests: 24/24 in `tests/test_shared_proxy_cache.py`.
+Targeted tests: 24/24 in `tests/test_shared_proxy_cache.py`. Full local pinned Windows Python regression: 128/128 in 7.21s with one BLAS/OMP thread; Ruff checks passed. Exact tested code commit: `b0270f365934b86d696dc9514619fd5a142d50ec`. The full unit regression is not a replacement for multi-Pod Linux integration.
 The original warm soak failure remains open.
 
 ## Next diagnostic gate (not run)
