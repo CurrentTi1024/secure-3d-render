@@ -1,0 +1,127 @@
+"""Private surface-cut seam checks; real Linux HTTP smoke in benchmarks/."""
+import asyncio
+import hashlib
+import json
+import subprocess
+import threading
+from pathlib import Path
+
+import httpx
+import pytest
+
+from workshop_render import surface_edit
+from workshop_render.errors import InvalidInput
+from workshop_render.scheduling import PinnedWorker
+
+
+def options(data=b"input"):
+    return {"algorithm":surface_edit.ALGORITHM,"sourceSha256":hashlib.sha256(data).hexdigest(),
+            "cutterMinM":[-.1,-.1,-.1],"cutterMaxM":[.1,.1,.1],"view":"front"}
+
+
+@pytest.mark.parametrize("change",[
+    {"sourceSha256":"bad"},{"algorithm":"solid-v1"},{"view":"iso"},
+    {"cutterMinM":[True,0,0]},{"cutterMaxM":[0,0,float("nan")]},
+    {"cutterMaxM":[-1,-1,-1]},{"cutterMaxM":[21,1,1]},{"assetId":"untrusted"},
+])
+def test_options_fail_closed(change):
+    with pytest.raises(InvalidInput):
+        surface_edit.validate({**options(),**change},"surface-cut-preview")
+
+
+def test_child_timeout_cleans_temp_and_does_not_inherit_secret(monkeypatch):
+    monkeypatch.setattr(surface_edit,"enabled",lambda:True)
+    monkeypatch.setenv("WORKER_TOKEN","must-not-leave-parent")
+    dirs=[]
+    def timeout(args,**kw):
+        directory=Path(args[-1])
+        dirs.append(directory)
+        assert directory.is_dir() and (directory/"source.glb").read_bytes()==b"input"
+        assert "WORKER_TOKEN" not in kw["env"] and kw["close_fds"]
+        assert kw["timeout"]==surface_edit.HARD_TIMEOUT_S
+        raise subprocess.TimeoutExpired(args,kw["timeout"])
+    monkeypatch.setattr(subprocess,"run",timeout)
+    with pytest.raises(surface_edit.SurfaceChildUnavailable):
+        surface_edit.compute_private("surface-cut-preview",options(),{"file":b"input"})
+    assert len(dirs)==1 and not dirs[0].exists()
+
+
+def test_source_digest_mismatch_prevents_child(monkeypatch):
+    monkeypatch.setattr(surface_edit,"enabled",lambda:True)
+    monkeypatch.setattr(subprocess,"run",lambda *a,**k:pytest.fail("child started"))
+    with pytest.raises(InvalidInput,match="Source digest mismatch"):
+        surface_edit.compute_private("surface-cut-preview",options(),{"file":b"changed"})
+
+
+def test_derive_mismatch_cleans_temp_and_returns_no_bytes(monkeypatch):
+    monkeypatch.setattr(surface_edit,"enabled",lambda:True)
+    dirs=[]
+    def fake(args,**kw):
+        directory=Path(args[-1]);dirs.append(directory)
+        (directory/"derived.glb").write_bytes(b"derived")
+        (directory/"metadata.json").write_text(json.dumps({
+            "sourceSha256":options()["sourceSha256"],
+            "derivedSha256":hashlib.sha256(b"derived").hexdigest(),
+            "sourceFaces":12,"resultFaces":20,"anchorCompensationM":[0,0,0],
+        }))
+        return subprocess.CompletedProcess(args,0)
+    monkeypatch.setattr(subprocess,"run",fake)
+    opts={k:v for k,v in options().items() if k!="view"}
+    opts["expectedDerivedSha256"]="0"*64
+    with pytest.raises(InvalidInput,match="Preview digest changed"):
+        surface_edit.compute_private("surface-cut-derive",opts,{"file":b"input"})
+    assert not dirs[0].exists()
+
+
+def test_cancelled_request_never_releases_native_admission_early():
+    worker=PinnedWorker(capacity=1)
+    started=threading.Event()
+    release=threading.Event()
+    def operation():
+        started.set()
+        release.wait(3)
+    async def scenario():
+        async def submit():
+            with worker.slot(preview=True) as slot:
+                assert slot.acquired
+                await slot.run(operation)
+        task=asyncio.create_task(submit())
+        await asyncio.to_thread(started.wait,1)
+        assert started.is_set()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        with worker.slot() as blocked:
+            assert not blocked.acquired
+        release.set()
+        await worker.run_lifecycle(lambda:None)
+        with worker.slot() as free:
+            assert free.acquired
+    try:
+        asyncio.run(scenario())
+    finally:
+        release.set()
+        worker.close(lambda:None)
+
+
+def test_http_gate_auth_before_payload_and_invalid_fields(monkeypatch):
+    monkeypatch.setenv("WORKER_TOKEN","local-synthetic-token-for-surface-tests")
+    from workshop_render import main
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app),
+                                     base_url="http://render") as c:
+            path="/api/v1/render/surface-cut-preview"
+            assert (await c.post(path,json={})).status_code==401
+            auth={"Authorization":"Bearer "+main.TOKEN}
+            monkeypatch.setattr(surface_edit,"enabled",lambda:False)
+            assert (await c.post(path,json={},headers=auth)).status_code==404
+            monkeypatch.setattr(surface_edit,"enabled",lambda:True)
+            monkeypatch.setattr(surface_edit,"compute_private",lambda *a:pytest.fail("unexpected compute"))
+            result=await c.post(path,data={"options":json.dumps({**options(),"assetId":"bad"})},
+                                files={"file":("source.glb",b"input")},headers=auth)
+            assert result.json()["code"]==422
+            result=await c.post(path,data={"options":json.dumps(options())},
+                                files={"file":("source.glb",b"input"),"other":("x",b"x")},headers=auth)
+            assert result.json()["code"]==422
+            assert (await c.post("/api/v1/render/solid-box",json={},headers=auth)).status_code==404
+    asyncio.run(scenario())

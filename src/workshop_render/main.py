@@ -23,6 +23,7 @@ from .runtime import lifespan
 from .scene import compute
 from .scheduling import PinnedWorker
 from .strict_json import strict_loads
+from . import surface_edit
 
 TOKEN = os.environ["WORKER_TOKEN"]
 if (
@@ -65,13 +66,14 @@ MAX_SCENE_BYTES = 64 * 1024**2
 JSON_RESPONSE_LIMITS = {
     "frame": 12 * 1024**2, "preview-six": 8 * 1024**2,
     "inspect": 43 * 1024**2, "rig": 8 * 1024**2,
+    "surface-cut-preview": 5 * 1024**2,
 }
-BINARY_ACTIONS = frozenset({"resize", "export", "urdf", "demo"})
+BINARY_ACTIONS = frozenset({"resize", "export", "urdf", "demo", "surface-cut-derive"})
 MAX_REQUEST_BYTES = 68 * 1024**2
 MAX_JSON_BYTES = 8 * 1024
 OPTIONS_BYTES = 256 * 1024
 
-ACTIONS = frozenset({"inspect", "resize", "frame", "preview-six", "export", "demo", "urdf", "rig"})
+ACTIONS = frozenset({"inspect", "resize", "frame", "preview-six", "export", "demo", "urdf", "rig"}) | surface_edit.ACTIONS
 _test_worker = PinnedWorker()
 
 
@@ -116,6 +118,15 @@ async def parse_payload(request, action):
         options = form.getlist("options")
         require(len(options) == 1 and isinstance(options[0], str), "Expected JSON options")
         opts = strict_loads(options[0])
+        if action in surface_edit.ACTIONS:
+            surface_edit.validate(opts, action)
+            require(len(form.multi_items()) == 2 and isinstance(form.get("file"), UploadFile),
+                    "Expected exactly one GLB file")
+            file = form["file"]
+            require(0 < file.size <= MAX_BYTES)
+            data = await file.read(MAX_BYTES + 1)
+            require(0 < len(data) <= MAX_BYTES)
+            return opts, {"file": data}
         validate_options(opts, action, renderer.ANGLES)
         files = {}
         aggregate = 0
@@ -168,11 +179,13 @@ async def run(action: str, request: Request):
         raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
     if action not in ACTIONS or (
         action == "demo" and os.getenv("LOCAL_DEMO") != "1"
+    ) or (action in surface_edit.ACTIONS and not surface_edit.enabled()
     ):
         raise HTTPException(404)
     lengths = request.headers.getlist("content-length")
     length = lengths[0] if len(lengths) == 1 else ""
-    limit = MAX_JSON_BYTES if action == "demo" else MAX_REQUEST_BYTES
+    limit = (MAX_JSON_BYTES if action == "demo" else
+             MAX_BYTES + 32 * 1024 if action in surface_edit.ACTIONS else MAX_REQUEST_BYTES)
     if not (
         length.isascii() and length.isdigit() and len(length) <= 9
         and 0 < int(length) <= limit
@@ -183,7 +196,7 @@ async def run(action: str, request: Request):
             413, "Render request is too large or missing Content-Length", status_code=413,
         )
     worker = getattr(app.state, "worker", _test_worker)
-    with worker.slot(preview=action == "preview-six") as slot:
+    with worker.slot(preview=action in {"preview-six", "surface-cut-preview"}) as slot:
         if not slot.acquired:
             return business(
                 503, "Render worker busy", status_code=503, headers={"Retry-After": "1"},
@@ -195,7 +208,10 @@ async def run(action: str, request: Request):
             bounded = bounded_request(request, int(length))
             async with asyncio.timeout(30):
                 opts, payloads = await parse_payload(bounded, action)
-            result = await slot.run(compute, action, opts, payloads)
+            if action in surface_edit.ACTIONS:
+                result = await slot.run(surface_edit.compute_private, action, opts, payloads)
+            else:
+                result = await slot.run(compute, action, opts, payloads)
             if action in BINARY_ACTIONS:
                 if (
                     isinstance(result, Response)
@@ -225,6 +241,9 @@ async def run(action: str, request: Request):
             return business(422, "URDF · " + str(exc))
         except NoSurface:
             return business(422, "No surface")
+        except surface_edit.SurfaceChildUnavailable:
+            return business(503, "Surface cut worker timed out or unavailable", status_code=503,
+                            headers={"Retry-After": "1"})
         except InvalidInput as exc:
             detail = str(exc)
             if detail in {
@@ -240,6 +259,13 @@ async def run(action: str, request: Request):
                 "Display proxy sampled surface drift exceeds tolerance",
                 "Display model bounds changed beyond tolerance",
                 "Display triangle budget exceeded",
+                "Invalid surface cut options",
+                "Invalid surface cut digest",
+                "Invalid surface cut box",
+                "Invalid orthographic view",
+                "Source digest mismatch",
+                "Preview digest changed; preview again",
+                "Unsupported surface edit or cut removes no positive area",
             }:
                 return business(422, detail)
             return business(422, "Unsupported model or scene")

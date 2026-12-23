@@ -337,3 +337,5 @@ All rendered exact (`approximate:false`). Five front images changed after first 
 Dense GLB follow-up: 36 tests passed, 6 staged synthetic CPU Docker runs and 1M planar/curved paired PNGs succeeded; four existing local demo PNG pairs unchanged by optimization. Full measurements and caveats in docs/glb-edit-study-20261223.md and adjacent JSON.
 
 Optional solid study: 49 Windows total tests and 13 Linux isolated tests pass; 3 actual before/after VTK PNGs, source SHA and uniform color/material verified. Raw JSON and documentation in docs/glb-manifold-study-20261223.md and adjacent results.
+
+Private surface-cut seam: full local Render suite 187 passed, actual Docker Uvicorn gate/auth/digest/PNG/derive test passed. Source unchanged; no PROD feature enablement. See docs/surface-cut-private-contract-20261223.md and raw JSON.
