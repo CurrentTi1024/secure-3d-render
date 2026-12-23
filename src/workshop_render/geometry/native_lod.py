@@ -78,9 +78,25 @@ def _neutral_face_attributes(mesh):
             and not np.any(attr))
 
 
+def _nondegenerate(mesh):
+    # Exact importer can accept degenerate triangles in vendor meshes.
+    # The display simplifier cannot; protect their entire visual before
+    # allocation, without repairing or rewriting source geometry.
+    faces = np.asarray(mesh.faces)
+    vertices = np.asarray(mesh.vertices)
+    if faces.min() < 0 or faces.max() >= len(vertices):
+        return False
+    for start in range(0, len(faces), 65_536):
+        tri = vertices[faces[start:start + 65_536]]
+        normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        if not np.isfinite(normal).all() or np.any(~np.any(normal != 0, axis=1)):
+            return False
+    return True
+
+
 def can_reduce(mesh):
     if (len(mesh.faces) <= MIN_FACES or mesh.vertex_attributes
-            or not _neutral_face_attributes(mesh)):
+            or not _neutral_face_attributes(mesh) or not _nondegenerate(mesh)):
         return False
     visual = mesh.visual
     if type(visual) is tm.visual.ColorVisuals:

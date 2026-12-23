@@ -168,6 +168,13 @@ def test_stl_zero_words_only_are_reducible():
     assert not native_lod.can_reduce(mesh)
 
 
+def test_degenerate_vendor_visual_is_protected_before_allocation():
+    mesh = next(iter(surface(80).geometry.values()))
+    assert native_lod.can_reduce(mesh)
+    mesh.faces[0, 1] = mesh.faces[0, 0]
+    assert not native_lod.can_reduce(mesh)
+
+
 def test_cache_byte_and_entry_limits(monkeypatch):
     monkeypatch.setattr(native_lod, "CACHE_BYTES", 24)
     monkeypatch.setattr(native_lod, "CACHE_ENTRIES", 2)
