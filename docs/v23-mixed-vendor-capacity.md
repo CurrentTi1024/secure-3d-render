@@ -114,3 +114,31 @@ flowchart LR
 **結論：**在測試 1 RPS 中，提升 1.5→2 GiB 沒有改善成功件數及 503；成功 P95 只差約 2%，屬單次觀測，不能保證性能改善。0.5 RPS P95 低約 7%；2 GiB peak cgroup 1456.5 MiB，顯示 1.5 GiB 可能只剩約 80 MiB 餘量（不同 run，不直接相等），2 GiB 約有 591 MiB 相對實際最高水位餘裕。保持 1 CPU/Pod、建議 1.5 GiB request／2 GiB memory limit、單 in-flight；2 GiB 本機已驗，正式 K8s 仍待測。不要把較高的 cgroup peak 誤解為 2 GiB 一定多耗記憶體；allocator、page cache、實際請求/完成時序等都影響 high-water mark。四個隔離容器均 OOMKilled=false，正常移除。
 
 Raw evidence: `performance/v23-mixed-optimized-4team-2048mib.json`。與 1.5 GiB 對照設定一致。
+
+實際觸發時點補充：AI upstream 的交付驗證不呼叫 Render 算圖；AI 提供模型＋六張預覽。使用者匯入／首次進入編輯或儲存 preview-six 時可能已觸發 display LOD（尤其資產缺少完整 geometry metadata 時），但不是每次生成完成就固定降到某面數。API `v23_platform/editor.py` 的 `source_meta` 在 user editor operation 做 `preview-six(..., interactionProxy=True, cacheScope=workspace)`；`preview_display` 也以同一方向產生顯示代理，原始檔不變。真正進入組裝，依實際 visible occurrences 重新配置 cap。
+
+## 共享快取四隊混合實測（2026-12-23，追加）
+
+在相同 optimized image、四個隊伍 scope、4×1 CPU/2 GiB、one-inflight、相同真實 URDF + 合成 999,698 面 GLB、同 60 秒 × 0.5 / 1 RPS 順序下，只增設隔離的私有 TLS MinIO shared proxy cache。以動態生成的 STS credential 只允許 cache prefix GetObject/PutObject，HMAC 簽章與 key 含 scope。此組第 2 階段 1 RPS 從前一階段暖 cache 繼續，**不是冷 1 RPS**。
+
+| Offered RPS / cache | OK/total | 503 | Achieved RPS | p50 / p95 success (s) | CPU core-s/success | Peak cgroup MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.5 / off (2 GiB) | 30/30 | 0 | 0.483 | 4.716 / 6.954 | 4.651 | 1362.4 |
+| 0.5 / on (2 GiB) | 30/30 | 0 | 0.501 | 1.658 / 6.782 | 2.548 | 844.3 |
+| 1 / off (2 GiB) | 32/60 | 28 | 0.529 | 5.257 / 7.083 | 5.289 | 1456.5 |
+| 1 / on (2 GiB, warmed) | 60/60 | 0 | 0.988 | 1.361 / 1.697 | 1.319 | 986.5 |
+
+- 1 RPS 暖快取：成功 32/60 → 60/60，成功影格 P95 7.083 → 1.697 秒，約 -76%；含 busy 開銷 CPU 核秒/成功 5.289 → 1.319，約 -75%。0.5 階段仍有 cold tail；這是本機單次 repeat，不代表真正的冷啟動 1 RPS 或正式 1 RPS SLA。
+- 12 個預期衍生 objects（4 scope × 3 cap）在 0.5 階段建完，1 RPS 未新增；共 98,226,336 bytes（93.68 MiB），全部以 restricted STS 經 TLS 讀回驗證 HMAC 與 GLB signature。ListBucket、read original、overwrite original 全部 AccessDenied；無可見跨 scope 高速複用。物件數不是逐請求命中率。
+- 4 Render + 1 MinIO 測試容器皆 running、OOMKilled=false，已精確核對 ID/name 移除、隔離網路移除。正式 MinIO IAM/TLS/CA/HMAC/quota/lifecycle 與 K8s 冷/暖負載、30min/4h soak 仍待驗。Shared cache 預設關閉，正式啟用需按部署權限、驗收放行；不因本機通過而自動開啟。
+- 依 1.319 core-s/success 暖期成本，4 × 0.6 / 1.319 ≈ 1.82 RPS 為 CPU sizing 理論值，**只實測至 1 RPS warm**，不可寫成 2 RPS 保證。若要提高多隊冷起載，優先評估生成/匯入後的常用 cap 預處理、以每隊 storage quota/TTL 受控分配；任務仍完成後才可檢視，不把衍生製作堵住 AI worker。
+
+可重現：
+
+```powershell
+python benchmarks/v23_mixed_shared_cache.py <public-fixtures-ready-dir> cache-4team-2048.json --image workshop-render:v23-mixed-opt-local
+```
+
+Raw evidence: `performance/v23-mixed-shared-cache-4team-2048mib.json`（保存逐請求供交叉理解、cache audit 與清理結果，排除隨機容器/網路 ID 與名字；原始報告 SHA256 77ed89ce94aef12dd73b0674a26d0754aca87307fe02826efc29cd39827d62cb）。
+
+Benchmark code was executed with SHA256 `90cf55b5e8a84fea671ed0593888442dc58618c272cd15b0d8c13e8e88a5579e`; subsequent committed version only sorts imports, formats code and replaces an equivalent zero-argument lambda with a function. Ruff and Python compilation passed; no production render implementation changed in this benchmark commit.
