@@ -63,3 +63,21 @@ The benchmark uses isolated loopback only. Do not enable the profile in the
 integrated API, FE, or main; those contracts remain 10k pending review.
 
 Final targeted Windows rerun after adding the 4,001 crossing-triangle fail-before-clip regression: 55 passed, 1 Linux-specific skip, 1.73s. Ruff src/tests/new benchmark passed. The Linux actual HTTP runs used e6da1ec with identical functional code; final changes to that code are import ordering only. The symlink/hardlink/FIFO adversarial unit still requires exact final Linux execution; valid pinned-directory reads exercised by actual Linux HTTP.
+
+## Main cache-hardening alignment
+
+Independent merge `5470c2fac8dfb2e103f78c24e6337da4da2f3463` joins the
+GLB dense candidate `ef792072057604b7f0d7788a291e022ad7b2ca1f` with exact
+main `de8d96acda2edf8762b44023c324a9d8def6db94`. The GLB geometry,
+resource-limited child, private contract and tests are unchanged
+(byte-equality verified); main's cache budget/format-only recovery and
+associated tests are byte-identical. The merged endpoint adds only
+sanitized validation-stage logs. Default `GLB_SURFACE_EDIT` remains
+off (Linux explicit opt-in); standard 10,000 source triangles and
+private dense-100k opt-in remain unchanged.
+
+Focused pinned Windows regression during separate warm soak:
+47 passed, 1 expected Linux-only skip in 2.12s
+(`tests/test_shared_proxy_cache.py tests/test_surface_cut_private.py`);
+Ruff passed. No new Linux Docker or full integration claim yet.
+Independent feature branch only, not main or PROD.
