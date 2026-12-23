@@ -9,7 +9,10 @@ import secrets
 
 from .errors import InvalidInput
 
-LOG = logging.getLogger("workshop_render.http")
+# Uvicorn configures its service logger, not the root logger. Route opt-in
+# diagnostic records through that configured handler so successful checks
+# are observable on the actual Linux HTTP server, not only in test caplog.
+LOG = logging.getLogger("uvicorn.error")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 DECIMAL = re.compile(r"[1-9][0-9]{0,7}\Z")
 DIAGNOSTIC_SEQUENCE = re.compile(r"(?:0|[1-9][0-9]{0,8})\Z")
