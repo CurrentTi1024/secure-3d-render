@@ -1,0 +1,45 @@
+{
+  "environment": {
+    "os": "Linux",
+    "kernel": "6.18.64",
+    "machine": "x86_64",
+    "logical_cpus": 9,
+    "cpu_affinity": 9,
+    "python": "3.12.16"
+  },
+  "synthetic_bytes": 31444685,
+  "block_bytes": 65536,
+  "seed": 20261223,
+  "phases": [
+    {
+      "protocol": "stdlib_raw_http",
+      "planned": 300,
+      "submitted": 300,
+      "success": 300,
+      "not_ok": 0,
+      "offered_rps": 2.0,
+      "wall_s": 149.573290982,
+      "client_cpu_s": 9.991907000000001,
+      "client_rss_hwm_mib": 82.125,
+      "server_cpu_s_lifetime": 15.754845,
+      "server_rss_hwm_mib": 76.63671875,
+      "success_p95_s": 0.08782822599999918,
+      "failures": []
+    },
+    {
+      "protocol": "uvicorn_h11_ASGI",
+      "planned": 300,
+      "submitted": 300,
+      "success": 300,
+      "not_ok": 0,
+      "offered_rps": 2.0,
+      "wall_s": 149.59133821400002,
+      "client_cpu_s": 8.724253000000001,
+      "client_rss_hwm_mib": 112.3671875,
+      "server_cpu_s_lifetime": 19.012484,
+      "server_rss_hwm_mib": 113.7109375,
+      "success_p95_s": 0.1000308220000079,
+      "failures": []
+    }
+  ]
+}
