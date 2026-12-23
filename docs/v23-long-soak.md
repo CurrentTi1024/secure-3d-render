@@ -1,0 +1,85 @@
+# V2.3 冷啟動與暖快取長時間混合容量驗證
+
+**狀態：harness 已完成；單 Pod 短 smoke、規劃及單元測試已驗。30 分鐘/4 小時多 Pod 尚未執行；不是正式環境 SLA。**
+
+這是獨立的本機 Docker Desktop 壓測，不讀取公司資料、不呼叫 AI/企業服務、不部署 K8s。基準源自 `v23_mixed_vendor_soak.py`（相同公開 Nero、夾爪、B1 與 999,698 面合成靜態機台 GLB）；`v23_mixed_shared_cache.py` 已實測暖階段 1 RPS 60/60、P95 1.697s。此工具將測試延伸為可中斷、可追溯的長時間負載及資源採樣。
+
+## 場景和假設
+
+- 4 個 Render Pod 模擬容器，每個 **1 CPU limit、2 GiB memory limit、禁止額外 swap、server in-flight=1**；外部 client 最多 12 筆未完成請求，不在 executor 堆積無限制 backlog。Docker 限額不是 K8s CPU request 或正式節點爭用證明。
+- 75 隊為 roster 假設，不是 75 隊全同時操作。任一時刻 4 隊 active，冷模式預設每 600 秒輪換群組，完整 4h 可以輪到所有 75 隊。暖模式固定 4 隊，預先用 12 個「team × case」請求暖共享快取，待 12 個衍生物件實際存在後才開始計時。
+- 3 種混合場景（機台+手臂+夾爪／機台+四足／機台+雙臂+夾爪），固定 round-robin pod、隊伍和案例、每 10 筆有一筆六視角，使用可重現 seed 產生 Z 軸旋轉及 B1 FR_hip_joint 的合法連續角度（0–0.4rad）；每筆實際 PNG 及原始/顯示面數均驗證。
+- 冷模式使用全新 Pod 和空共享 bucket，不做 warmup；每隊合成機台 GLB 加入不同 JSON extras 故來源 SHA 不同，但**幾何相同**。新隊伍的 scope 與 source hash 都是新的，之後相同隊伍請求可能命中，不是每筆都 cold，也不是 75 台不同實體設備、多種材質/貼圖樣本。
+- shared cache on 為本次待驗配置；現行產品仍預設關閉。可用 `--cache off --mode cold` 跑無共享快取對照，保留相同負載規劃與來源政策。暖模式必須開共享快取。
+- 每段固定開環到達率，正確計錄伺服器受控 503、timeout、scheduler missed、client backpressure；超過能力的請求不能被靜默排隊或當作成功。整段達到率包含 drain，段間採樣、warmup、全 cache audit 不計入負載時間。
+
+| 設定 | 總排程時間 | 每段 0.5 / 1 / 2 RPS | 排程請求數 |
+|---|---:|---:|---:|
+| 30m | 1,800s | 各 600s | 300 / 600 / 1,200（2,100） |
+| 4h | 14,400s | 各 4,800s | 2,400 / 4,800 / 9,600（16,800） |
+
+## 測試環境、產出
+
+僅使用預先存在的本機映像（程式先 inspect 並使用精確 image ID，不 pull）。對應基準映像 `workshop-render:v23-mixed-opt-local`、`workshop-v2-minio:2025-10-15`。公開 fixtures 目錄沿用先前 v2.3 benchmark 的 `official-batch-20261218/ready`；執行前確認其精確檔名與授權，**不需要內部 CAD**。建議於空閒測試電腦按序完成，勿在其他負載測試/開發編譯並行時執行。先用 Docker Desktop 確認有足夠磁碟空間給一次性 MinIO volume（舊 4 隊×3 cap 壓測 98,226,336 bytes 衍生物件；75 隊粗估約 1.84 GB，不含 MinIO overhead；不代表實際企業模型上限）。
+
+依賴 Python 3.12、numpy、minio、boto3、urllib3（使用已固定的本機 benchmark 環境），Docker Desktop Linux engine。只開放本機隨機 loopback port，專用隨機標籤、網路、MinIO volume；TLS CA 由測試臨時生成，MinIO STS 只允許指定 bucket 的 cache prefix GET/PUT。舊短測 900 秒 STS 不能用於長測；這裡請求總排程時間加 1 小時並查實際 expiration，低於總排程時間加 900 秒拒絕執行。4h 需約 5 小時租期。密鑰/STS 不寫入公開報告。
+
+每次使用全新的 output 目錄：
+
+- `report.json`：image IDs、規劃、樣本 SHA、warmup、分段成功/503/各錯誤/實際到達、成功 HTTP P50/P95/P99、到達至結束 P95/P99、per-Pod cgroup CPU core-seconds/throttling/memory peak/RSS/OOM/restart、cache inventory、artifact SHA256。
+- `requests.jsonl`：逐請求 team/source SHA/案例/pose/action、預定時間、啟動落後、HTTP/business code、實際 PNG/面數驗證及 wall latency；超載丟棄另列，不歸入伺服器 503。
+- `telemetry.jsonl`：每 15 秒與段前/段後，逐 Pod CPU usage/throttle、cgroup memory.current/peak、memory.events oom/oom_kill、RSS high-water、RestartCount、StartedAt、Running、OOMKilled；這些是容器累積 high water，不是每段清零。分析長穩應比較 current 趨勢，不是把 RSS/cgroup 相加。
+- `manifest.json`：run ID 與實際 Docker IDs，沒有憑證。用於 crash recovery。
+- `cleanup.json`：精確標籤與名稱核對後，列出已刪除的 containers/network/volume、刪除前 state、查詢剩餘資源、機密臨時目錄移除結果。後續 cleanup-only 會另寫 recovery evidence 保留舊檔及雜湊。
+
+每段 cache inventory 記錄持久衍生物件數、bytes；結束後用受限 STS 經 TLS 串流讀取每個物件，以 source SHA、scope、版本及 face cap 算出全部合法 keys 並逐個驗證 GLB/HMAC/尺寸。不允許 list、讀或覆寫非 cache 的 sentinel source。沒有 per-request 命中率 instrumentation，**不能把物件數直接換算命中率**。長測如觸發冷場景而 cache 寫入缺少，會以 missing expected keys 報告；全無應有衍生物件才判 harness 失敗，不能宣稱全部已快取。
+
+## 指令（PowerShell，逐次執行）
+
+先切至此分支 worktree，設定 Python 與 fixtures 路徑。output 不能已存在；每次不同時間戳目錄且輸入保持一致。
+
+~~~powershell
+# 規劃，不執行 Docker 或讀模型
+python benchmarks/v23_long_soak.py --plan-only --duration 30m --mode cold
+python benchmarks/v23_long_soak.py --plan-only --duration 4h --mode warm
+
+# 極短 pipeline smoke，只 1 pod / 1 team / tiny GLB / two requests
+python benchmarks/v23_long_soak.py --fixtures $fixtures --output "$out\smoke" --smoke --sample-interval 5
+
+# 真正 30 分鐘：四 Pod 冷啟動、群組輪換、0.5/1/2 固定到達率
+python benchmarks/v23_long_soak.py --fixtures $fixtures --output "$out\cold-30m" --duration 30m --mode cold --cache on
+
+# 同工況對照：無共享快取
+python benchmarks/v23_long_soak.py --fixtures $fixtures --output "$out\cold-off-30m" --duration 30m --mode cold --cache off
+
+# 暖快取 30 分鐘（先做 12 次 warmup，不列入時間）
+python benchmarks/v23_long_soak.py --fixtures $fixtures --output "$out\warm-30m" --duration 30m --mode warm --cache on
+
+# 4 小時長穩只在 30m 過基本品質、可控過載與記憶體檢查後執行
+python benchmarks/v23_long_soak.py --fixtures $fixtures --output "$out\warm-4h" --duration 4h --mode warm --cache on
+python benchmarks/v23_long_soak.py --fixtures $fixtures --output "$out\cold-4h" --duration 4h --mode cold --cache on
+~~~
+
+可在第二個 terminal 建立 **該次 output 目錄** 中的 `STOP` 檔；主程式停止新增請求、等待已送出請求完成（HTTP timeout 90 秒、最多 12 筆），保留 partial evidence 並清理。Ctrl+C 同樣請求安全停止。只有程序 **已終止**、曾崩潰而未完成自動清理時，從相同執行環境對該次 manifest 執行：
+
+~~~powershell
+New-Item -ItemType File -Path "$out\cold-30m\STOP"
+# 程序已終止後才允許手動恢復清理；不可對活躍 run 執行。
+python benchmarks/v23_long_soak.py --cleanup-only --output "$out\cold-30m"
+~~~
+
+cleanup-only 只篩選 manifest 的 run label，使用實際 ID、run-specific name 和 label 三重核對，不使用 `docker prune`，不刪除其他任務或公司容器。臨時憑證目錄需在同一 temp root、名稱 prefix 與 run marker 均匹配才移除。
+
+## 驗收判讀
+
+- OOM／OOM kill／restart／runtime 非 Running、timeout、invalid geometry/PNG、telemetry missing、client drop、清理殘留，皆是 harness failure。受控 overload 503 保留為容量證據（不等於目標吞吐通過）。要宣稱某檔 RPS 無拒絕，必須該段 100% 完成、0 client drop/503、且到達延遲合理。
+- 觀察各段成功請求 P95/P99 與 warmup 之外 cold-tail，CPU core-s/成功、throttled time、memory.current 是否持續上升、cgroup memory.peak 距 2GiB 安全餘量；同樣資源與負載比較 cold on/off、warm on。若 1 RPS 仍有拒絕或 tail 不達標，再評估多 Pod、預先降面與配額；2 RPS 是壓力探索，不預設達標。
+- 本機 Docker 無法驗證公司 K8s QoS/request、節點競爭、Ingress、正式 MinIO TLS/IAM/quota/cache lifecycle、滾動升級或網路故障；正式環境須另驗。這個 harness 不自動將配置開到正式環境。
+
+## 2026-12-23 已實際執行的驗證
+
+- 純單元 7/7，Ruff 檢查通過；30m cold 及 4h warm plan-only 的排程數正確。
+- 最終短 smoke（run `49024529533c`）使用一 Pod tiny synthetic GLB+公開 URDF，2/2 code0；4.016s 視窗，0.498 完成 RPS、P50 0.852s／P95=P99 1.112s（n=2，不作容量推估）；CPU 1.786 core-s total、cgroup peak 337.10MiB、RSS HWM 534.21MiB；0 OOM、restart、timeout、client drops、503。
+- 實際 STS 要求 18,000s（4h+1h），回傳剩餘 17,999s；三項 prefix 限制均 AccessDenied。tiny GLB 不觸發降面，故 0 cache objects 是預期；實際 12 個衍生物件的 HMAC 與隔離證據請看既有 4 隊短壓測，長測仍需執行。
+- 第一個 smoke 發現 Windows Docker 輸出 GBK decoding 導致完整 inspect 無法清理；已修成 UTF-8 與只查名稱/label（不讀整體環境變數），cleanup-only 實際回收該次殘留。最終 smoke 自動刪除兩個 exact containers、網路、owned volume 和機密 temp；另行依 run label 查詢全部為空，exit 0。
+- 最終 smoke 原始 report.json SHA256 `0a3aca1aae85f4a6921c49615a4aa1f1cacc367469f56425e53d6b34775d8371`，requests.jsonl `34391640552bef56ea9c3acaa638f8dc158773827e6fb0b9a2ef2cb03d4cb275`，telemetry.jsonl `ca0ba6e573844ab1461bf18652f3551083eb1b659e73ec587876c9ec79092dd9`。原始檔保存在本機獨立 output，不含憑證，未隨本次 harness commit 公開。
