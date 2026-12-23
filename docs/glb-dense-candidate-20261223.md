@@ -81,3 +81,30 @@ Focused pinned Windows regression during separate warm soak:
 (`tests/test_shared_proxy_cache.py tests/test_surface_cut_private.py`);
 Ruff passed. No new Linux Docker or full integration claim yet.
 Independent feature branch only, not main or PROD.
+
+## Private ingress-integrity alignment
+
+Independent GLB/cache candidate `5d694d013d8b493e9180a56916b79dfd740dcdd1`
+merged exact ordinary ingress candidate
+`7f58c5f5fe25591dd8b3ab0427d0496530b7119d` (verified Linux source
+`ea9ca2c46d046bf6c747ddc552a049f1fdea0d2b`). The special
+surface-cut routes used a separate file read path; mocked private
+compute regressions proved all three could bypass required manifest on
+the unadapted merge. They now use the same bounded `read_asset`
+guard before child compute as normal routes, preserving the
+existing independent sourceSha256/expectedDerivedSha256 contract,
+resource limits, private PNG/binary security, and feature gate.
+
+Tests exercise capability/preview/derive: missing required assertion
+and malformed assertion HTTP200/422, same-length wrong digest
+HTTP503/503 with retry hint, valid asserted bytes reach only the
+mocked authorized private compute path, default-off remains HTTP404
+regardless of integrity requirement. Ordinary and private paths
+share exact integrity helper: logging only numeric diagnostics,
+no raw user/asset information. No changes to GLB standard 10k or
+private dense100k limits, no default activation.
+
+Focused pinned Windows regression: 74 passed, 1 expected Linux-only
+skip in 2.32s (private GLB + ingress + cache suites), Ruff passed.
+Actual Linux and integrated browser gates for this exact merge
+remain pending; independent feature branch only, not main/PROD.

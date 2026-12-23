@@ -1,0 +1,151 @@
+{
+  "tested_commit": "ea9ca2c46d046bf6c747ddc552a049f1fdea0d2b",
+  "profile": "local Windows-hosted Linux Docker 1 CPU/2GiB network none",
+  "linux_full": "151 passed in 8.27s",
+  "windows_full_before_logger_only_change": "151 passed in 7.33s",
+  "cleanup": "owned labelled containers empty, isolated test deps removed",
+  "requests": [
+    {
+      "case": "inspect-glb",
+      "action": "inspect",
+      "diagnostic_sequence": 0,
+      "http": 200,
+      "elapsed_s": 0.024494549999872106,
+      "code": 0
+    },
+    {
+      "case": "resize-glb",
+      "action": "resize",
+      "diagnostic_sequence": 1,
+      "http": 200,
+      "elapsed_s": 0.005749829000706086,
+      "binary_bytes": 1292
+    },
+    {
+      "case": "rig-zip",
+      "action": "rig",
+      "diagnostic_sequence": 2,
+      "http": 200,
+      "elapsed_s": 0.6147088060006354,
+      "code": 0
+    },
+    {
+      "case": "urdf-zip",
+      "action": "urdf",
+      "diagnostic_sequence": 3,
+      "http": 200,
+      "elapsed_s": 0.3047927259995049,
+      "binary_bytes": 8761684
+    },
+    {
+      "case": "rig-7z",
+      "action": "rig",
+      "diagnostic_sequence": 4,
+      "http": 200,
+      "elapsed_s": 0.2395176869995339,
+      "code": 0
+    },
+    {
+      "case": "urdf-7z",
+      "action": "urdf",
+      "diagnostic_sequence": 5,
+      "http": 200,
+      "elapsed_s": 0.004680624000684475,
+      "binary_bytes": 936
+    },
+    {
+      "case": "mixed-7z-frame",
+      "action": "frame",
+      "diagnostic_sequence": 6,
+      "http": 200,
+      "elapsed_s": 0.06563445099891396,
+      "code": 0
+    },
+    {
+      "case": "mixed-7z-six",
+      "action": "preview-six",
+      "diagnostic_sequence": 7,
+      "http": 200,
+      "elapsed_s": 0.02549189100136573,
+      "code": 0
+    },
+    {
+      "case": "mixed-7z-export",
+      "action": "export",
+      "diagnostic_sequence": 8,
+      "http": 200,
+      "elapsed_s": 0.0058870550001302036,
+      "binary_bytes": 2096
+    },
+    {
+      "case": "mixed-vendor-first",
+      "action": "frame",
+      "diagnostic_sequence": 9,
+      "http": 200,
+      "elapsed_s": 5.50315366399991,
+      "code": 0,
+      "originalTriangles": 1787105,
+      "renderedTriangles": 999999,
+      "approximate": true
+    },
+    {
+      "case": "corrupt-zip-digest",
+      "action": "frame",
+      "diagnostic_sequence": 10,
+      "http": 503,
+      "elapsed_s": 0.1259880189991236,
+      "code": 503
+    },
+    {
+      "case": "corrupt-glb-digest",
+      "action": "frame",
+      "diagnostic_sequence": 11,
+      "http": 503,
+      "elapsed_s": 0.11841405799896165,
+      "code": 503
+    },
+    {
+      "case": "missing-manifest",
+      "action": "frame",
+      "diagnostic_sequence": 12,
+      "http": 200,
+      "elapsed_s": 0.11031025299962494,
+      "code": 422
+    },
+    {
+      "case": "whole-wire-mismatch",
+      "action": "frame",
+      "diagnostic_sequence": 13,
+      "http": 503,
+      "elapsed_s": 0.08811901500121166,
+      "code": 503
+    },
+    {
+      "case": "valid-assertion-invalid-zip",
+      "action": "rig",
+      "diagnostic_sequence": 14,
+      "http": 200,
+      "elapsed_s": 0.05623795300016354,
+      "code": 422
+    },
+    {
+      "case": "valid-followup-after-faults",
+      "action": "frame",
+      "diagnostic_sequence": 15,
+      "http": 200,
+      "elapsed_s": 1.2898652109997784,
+      "code": 0,
+      "originalTriangles": 1787105,
+      "renderedTriangles": 999999,
+      "approximate": true
+    }
+  ],
+  "cgroup": {
+    "memory.peak": "682209280",
+    "memory.max": "2147483648",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+    "cpu.stat": "usage_usec 10182387\nuser_usec 9211499\nsystem_usec 970888\nnice_usec 0\nnr_periods 108\nnr_throttled 25\nthrottled_usec 538753\nnr_bursts 0\nburst_usec 0"
+  },
+  "fault_cache_unchanged": true,
+  "local_derivatives": 1
+}

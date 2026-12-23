@@ -293,3 +293,70 @@ def test_strict_png_rejects_hidden_payloads_and_oversized_raster():
     ]:
         with pytest.raises(surface_edit.SurfaceChildUnavailable):
             surface_edit._validate_png(invalid)
+
+
+@pytest.mark.parametrize("action", ["surface-cut-capability","surface-cut-preview","surface-cut-derive"])
+def test_private_surface_multipart_requires_and_verifies_integrity(monkeypatch,action):
+    monkeypatch.setenv("WORKER_TOKEN","local-synthetic-token-for-surface-tests")
+    monkeypatch.setenv("RENDER_REQUIRE_ASSET_INTEGRITY","1")
+    from starlette.responses import Response
+
+    from workshop_render import main
+
+    monkeypatch.setattr(surface_edit,"enabled",lambda:True)
+    accepted=[]
+    def checked(action, opts, payloads):
+        accepted.append((action,payloads))
+        if action=="surface-cut-derive":
+            return Response(b"glTF-synthetic-test-result",media_type="model/gltf-binary")
+        return {"accepted":True}
+    monkeypatch.setattr(surface_edit,"compute_private",checked)
+    source=b"input"
+    correct={"X-Render-Asset-Sha256":hashlib.sha256(source).hexdigest(),
+             "X-Render-Asset-Bytes":str(len(source))}
+    opts=options(source)
+    if action=="surface-cut-capability":
+        opts={k:opts[k] for k in ("algorithm","sourceSha256")}
+    elif action=="surface-cut-derive":
+        opts.pop("view")
+        opts["expectedDerivedSha256"]="0"*64
+
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app),
+            base_url="http://render", headers={"Authorization":"Bearer "+main.TOKEN}) as client:
+            path="/api/v1/render/"+action
+            async def submit(value,manifest=None):
+                file=("source.glb",value,"model/gltf-binary")
+                if manifest is not None:
+                    file=(*file,manifest)
+                return await client.post(path,data={"options":json.dumps(opts)},files={"file":file})
+            missing=await submit(source)
+            assert missing.status_code==200 and missing.json()["code"]==422 and not accepted
+            corrupt=await submit(b"Input",correct)
+            assert corrupt.status_code==503 and corrupt.json()["code"]==503 and not accepted
+            assert corrupt.headers["Retry-After"]=="1"
+            invalid=await submit(source,{**correct,"X-Render-Asset-Bytes":"01"})
+            assert invalid.json()["code"]==422 and not accepted
+            good=await submit(source,correct)
+            assert good.status_code==200
+            if action=="surface-cut-derive":
+                assert good.headers["content-type"]=="model/gltf-binary"
+            else:
+                assert good.json()["code"]==0
+            assert accepted==[(action,{"file":source})]
+    asyncio.run(scenario())
+
+
+def test_required_integrity_does_not_enable_surface_routes(monkeypatch):
+    monkeypatch.setenv("WORKER_TOKEN","local-synthetic-token-for-surface-tests")
+    monkeypatch.setenv("RENDER_REQUIRE_ASSET_INTEGRITY","1")
+    monkeypatch.delenv("GLB_SURFACE_EDIT",raising=False)
+    from workshop_render import main
+
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app),
+            base_url="http://render", headers={"Authorization":"Bearer "+main.TOKEN}) as client:
+            for action in surface_edit.ACTIONS:
+                result=await client.post("/api/v1/render/"+action,json={})
+                assert result.status_code==404
+    asyncio.run(scenario())

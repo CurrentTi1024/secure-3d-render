@@ -19,6 +19,7 @@ from . import renderer, surface_edit
 from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
+from .ingress_integrity import AssetIntegrityError, body_diagnostic, read_asset
 from .protocol import identifier, validate_options
 from .runtime import lifespan
 from .scene import compute
@@ -81,18 +82,25 @@ class BodyLimitExceeded(Exception):
     """The body violates its declared bounded byte count."""
 
 
-def bounded_request(request, declared):
+def bounded_request(request, declared, action):
     received = 0
+    diagnostic = body_diagnostic(request.headers, action, declared)
 
     async def receive():
         nonlocal received
         message = await request.receive()
         if message["type"] == "http.request":
-            received += len(message.get("body", b""))
+            chunk = message.get("body", b"")
+            received += len(chunk)
             if received > declared:
                 raise BodyLimitExceeded
-            if not message.get("more_body", False) and received != declared:
-                raise BodyLimitExceeded
+            if diagnostic is not None:
+                diagnostic.update(chunk)
+            if not message.get("more_body", False):
+                if received != declared:
+                    raise BodyLimitExceeded
+                if diagnostic is not None:
+                    diagnostic.finish(received)
         return message
 
     return Request(request.scope, receive=receive)
@@ -112,8 +120,10 @@ async def parse_payload(request, action):
             require(len(form.multi_items()) == 1 and isinstance(form.get("file"), UploadFile))
             file = form["file"]
             require(file.size and file.size <= MAX_BYTES)
-            data = await file.read(MAX_BYTES + 1)
-            require(0 < len(data) <= MAX_BYTES)
+            data = await read_asset(
+                file, max_bytes=MAX_BYTES, action=action, part_index=0,
+                request_headers=request.headers,
+            )
             return {}, {"file": data}
         options = form.getlist("options")
         require(len(options) == 1 and isinstance(options[0], str), "Expected JSON options")
@@ -124,8 +134,10 @@ async def parse_payload(request, action):
                     "Expected exactly one GLB file")
             file = form["file"]
             require(0 < file.size <= MAX_BYTES)
-            data = await file.read(MAX_BYTES + 1)
-            require(0 < len(data) <= MAX_BYTES)
+            data = await read_asset(
+                file, max_bytes=MAX_BYTES, action=action, part_index=0,
+                request_headers=request.headers,
+            )
             return opts, {"file": data}
         validate_options(opts, action, renderer.ANGLES)
         files = {}
@@ -138,8 +150,10 @@ async def parse_payload(request, action):
                 and file.size and 0 < file.size <= MAX_BYTES
             )
             require(aggregate + file.size <= MAX_SCENE_BYTES, "Scene payload exceeds 64 MiB")
-            data = await file.read(MAX_BYTES + 1)
-            require(0 < len(data) <= MAX_BYTES)
+            data = await read_asset(
+                file, max_bytes=MAX_BYTES, action=action, part_index=len(files),
+                request_headers=request.headers,
+            )
             aggregate += len(data)
             require(aggregate <= MAX_SCENE_BYTES, "Scene payload exceeds 64 MiB")
             files[name] = data
@@ -205,7 +219,7 @@ async def run(action: str, request: Request):
             # Cap actual streamed bytes as well as the declared size. No body is
             # consumed before authentication and admission. Disconnected/slow
             # clients cannot keep a pre-compute permit indefinitely.
-            bounded = bounded_request(request, int(length))
+            bounded = bounded_request(request, int(length), action)
             async with asyncio.timeout(30):
                 opts, payloads = await parse_payload(bounded, action)
             if action in surface_edit.ACTIONS:
@@ -226,6 +240,11 @@ async def run(action: str, request: Request):
             # A malformed internal result is an infrastructure error, never a
             # successful business response or an unrestricted geometry payload.
             return business(503, "Invalid or oversized render response", status_code=503)
+        except AssetIntegrityError:
+            return business(
+                503, "Asset transfer integrity check failed", status_code=503,
+                headers={"Retry-After": "1"},
+            )
         except BodyLimitExceeded:
             return business(413, "Render request body exceeds its declared limit", status_code=413)
         except TimeoutError:
