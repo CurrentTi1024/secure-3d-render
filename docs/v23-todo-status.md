@@ -40,3 +40,7 @@
 4. 獨立功能：GLB 裁切/挖孔研究分支已推，下一步是 10k→百萬面可擴展分類/空間索引、取得代表性生成 GLB、任意 watertight/非流形邊界策略與可靠 Boolean，通過後接正式 preview/apply/atomic save/undo UI/API。與主線 release 解耦，此次 main 不合併研究代碼。碰撞後續。
 
 **本頁不把合成供應端、短時間壓測、公開模型授權、原型或本機鏡像當成正式可上線證據。**
+
+## 2026-12-23 CI 補強
+
+Frontend main ada76cf 的 GitHub Actions run 51208981842 全部成功（格式、typecheck、38 單測、build、6 組 Chromium、Demo 播放）。Render 新增 `.github/workflows/render-v23.yml` 執行 pinned CPU VTK 依賴、Ruff、完整本機測試的 Linux 等價命令與非 root Docker smoke；API 新增 pinned Render/MinIO/PostgreSQL 的獨立 release CI，執行既有 54 項真服務本機契約 suite，禁止 skip。兩份 YAML/Bash 靜態驗證與現有 Ruff 通過；GitHub 首次新 workflow 尚待實際跑完。CI 使用本機隔離替身，**不代表正式企業部署驗收**。API workflow 的 Render checkout 固定提交，跨倉 contract 更新時應同步調整該 pin，並保留可追溯版本。
