@@ -28,8 +28,8 @@
 | 20 | 企業 MinIO/PG/IAM/TLS/registry 部署 | 🔴 正式環境待驗 | 需正式非生產環境的 CA/IAM/角色/憑證供應方式、PG pool/MinIO ACL；本機非 root、TLS、STS 已驗。API/Render 本機候選 image 已 build source overlays，未正式 registry push |
 | 21 | 目標 K8s 資源、30 min 尖峰、4 h 長穩、故障恢復 | 🔴 需目標環境 | 建議初始 4 Render × 1 CPU request/limit、1.5GiB request/2GiB limit（正式需測）；0.1CPU request 對冷混合負載不足；實際監控與容量決策，未完成不可宣稱 PROD 穩定 |
 | 22 | 維護文件、技術 PPT、圖版與驗收證據 | ✅ 候選資料已更新 | 7 AP/ERD/MD/原始 JSON/技術 PPT 版本10（14頁）；更新 CPU/MEM/RPS/動態 LOD，原 11 頁保持，2GiB / shared cache 四隊實測均已更新 PPT |
-| 23 | 三倉 code review/合併 main | 🟡 main 程式發布已批准，正式部署 blocked | API54 + Render125 + FE38 = 217 unit/integration（另 build/Chrome）與 32 gate 核對。未宣稱 30 次正式部署或零 bug。外部 #17–21 完成並容量達標才正式部署；main 程式基線依最新決定先發布 |
-| 24 | GLB 刪面／實體挖孔 | 🔴 尚未產品化（隔離研究已通過） | [獨立研究分支](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-glb-edit-study-20261223/docs/glb-edit-study-20261223.md) remote 5dff1795：32/32 tests、四個小型 Demo GLB 的 VTK before/after、原始 SHA 與材質不變；開口裁切與解析矩形 solid 挖孔分離。10k 輸入 cap，任意閉合實體 Boolean、百萬面效能、AI 生成 fab 樣本、真正前後端 UI/API/覆蓋流程尚未完成。只 GLB、不改 URDF，絕不合併當前 release |
+| 23 | 三倉 code review/合併 main | 🟡 main 程式已發布，正式部署 blocked | API54 + Render125 + FE38 = 217 unit/integration（另 build/Chrome）與 32 gate 核對。未宣稱 30 次正式部署或零 bug。外部 #17–21 完成並容量達標才正式部署；main 程式基線依最新決定先發布 |
+| 24 | GLB 刪面／實體挖孔 | 🔴 尚未產品化（隔離研究已通過） | [獨立研究分支](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-glb-edit-study-20261223/docs/glb-edit-study-20261223.md) remote cf1257e：36/36 tests、四個小型 Demo GLB VTK before/after、兩種 1M 合成表面模型的 1 CPU/2GiB 實測 1.436–1.603s geometry+reload、1.366–1.479s 兩張 PNG；原始 SHA/貼圖/材質不變。預設10k，明確 experiment opt-in 1M、邊界候選25k guard。任意閉合實體 Boolean、真實 AI 生成 fab 樣本、正式前後端 UI/API/覆蓋尚未完成。只 GLB、不改 URDF，絕不合併當前 release |
 | 25 | 碰撞與干涉檢查 | ⏸️ 後續優化 | 使用 URDF collision 或專用 mesh 的精度/效能 trade-off，依用戶指示暫不納入當前復賽交付 |
 
 ## 未完成工作優先順序
@@ -44,3 +44,6 @@
 ## 2026-12-23 CI 補強
 
 Frontend main ada76cf 的 GitHub Actions run 51208981842 全部成功（格式、typecheck、38 單測、build、6 組 Chromium、Demo 播放）。Render 新增 `.github/workflows/render-v23.yml` 執行 pinned CPU VTK 依賴、Ruff、完整本機測試的 Linux 等價命令與非 root Docker smoke；API 新增 pinned Render/MinIO/PostgreSQL 的獨立 release CI，執行既有 54 項真服務本機契約 suite，禁止 skip。兩份 YAML/Bash 靜態驗證與現有 Ruff 通過；GitHub 首次新 workflow 尚待實際跑完。CI 使用本機隔離替身，**不代表正式企業部署驗收**。API workflow 的 Render checkout 固定提交，跨倉 contract 更新時應同步調整該 pin，並保留可追溯版本。
+### 2026-12-23 main 與百萬面研究更新
+
+三倉 main 實際完成快轉發布：API deedaa3、Render e36ba6b、Frontend ada76cf；後續 CI 工作流修正 API a912bef、Render 5a0ebbb 已正常快轉 main。Frontend GitHub Actions run [51208981842](https://github.com/CurrentTi1024/secure-3d-render-frontend/actions/runs/51208981842) 全部成功。API/Render 新 workflow 已被 GitHub Actions 頁面識別，但截至本次查詢尚未有首次 run；不可宣稱 CI 已通過。GLB 研究分支 cf1257e 已獨立推送，不合併主線。正式企業環境、真上游及安全部署仍需同原放行門檻。
