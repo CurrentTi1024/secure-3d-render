@@ -365,3 +365,72 @@ No real load was run to verify this harness change yet.
   mismatched ingress records and busy admission, and verify an unmatched cache
   key can be linked to a synthetic observed cap without being read or exported.
   Real Linux and controlled I/O fault injection remain separate gated steps.
+
+
+## Third warm diagnostic (2026-12-23): stopped on confirmed raw-body integrity failure
+
+[Sanitized diagnostic aggregate](performance/v23-warm30-ingress-diagnostic-local.json).
+Same image and public/synthetic fixture fingerprints, four Pod 1 CPU/2 GiB
+limits, fixed four teams, planned 0.5/1/2 RPS x600s. Exact Render source
+`7f58c5f` (runtime `ea9ca2c`), 22 tracked files and diagnostic wrapper were
+independently read-only mount/fingerprint verified in all four Pods. Required
+per-file and whole-body checks enabled, synthetic-only proxy trace enabled;
+extra hashes/logging/wrapper change timing, so this **is not capacity
+acceptance or an apples-to-apples performance comparison**.
+
+| Load | Observed success / arrivals | Admission busy503 | Integrity rejection503 | P95/P99 success HTTP | CPU core-s / throttle s (sum) | Max cgroup/RSS HWM |
+|---|---:|---:|---:|---|---|---|
+| 0.5 RPS (complete 600s) | 300/300 | 0 | 0 | 1.800/2.317s | 395.797/16.496 | 1,157.23/1,356.77 MiB |
+| 1 RPS (partial 559.484s) | 558/560 | 1 | 1 | 1.854/2.312s | 746.144/40.049 | 1,466.92/1,665.94 MiB |
+| 2 RPS (not started) | Not observed | — | — | — | — | — |
+
+Observed 872 request rows including 12/12 warmup (57.954s); 860 timed
+arrivals, 858 successes. No timeout/drop/OOM/restart. 324 telemetry rows,
+last sample at 1,229.875s elapsed. Phase 2 stopped at first explicit integrity
+mismatch, not a transport disconnect or completed 30m run. 40 planned phase-2
+and all 1,200 phase-3 requests were intentionally not offered. Pod cgroup
+peak 1,466.92MiB, 71.6% of 2 GiB, no evidence of OOM.
+
+### Precise failure boundary
+
+At segment 2 sequence 559 / diagnostic sequence 200559 (team 3, dual_arm,
+Pod4, preview-six), the declared and actual raw ASGI body lengths both equal
+**31,444,666 bytes**, but **body hash match = false**. Sender expected the
+same length; expected file lengths 18,012,172 / 11,767,297 / 1,663,860 bytes.
+The response was HTTP503 `Asset transfer integrity check failed`; there were
+zero part logs and zero compute/proxy records for that request. No file bytes,
+raw hashes or storage key were logged or exported. This establishes differing
+raw request content relative to the sender assertion **before multipart
+file reads, ZIP/GLB decode, or proxy compute** for this observed incident.
+It does not establish whether the mismatch originates within the sender's
+HTTP stack, loopback transport/host-to-guest forwarding, kernel, ASGI receive
+or diagnostic hash path; no hardware attribution or byte offset was measured.
+
+The sender builds immutable file bytes, adds per-file hashes/length, joins
+multipart parts once into immutable `bytes`, computes the whole SHA256 of that
+exact object, and passes the same object unchanged to Python stdlib
+`http.client.HTTPConnection` via fresh `POST` connections to each Pod's
+published Windows loopback port. No retry or compression is used. The receiver
+hashes bounded raw ASGI body chunks. Next isolate a transport-only deterministic
+same-size synthetic echo, comparing Windows published loopback to container
+sibling direct paths, raw HTTP and ASGI receive, per-block offsets; no native
+Render or user/company content.
+
+### Protected ingress and cache outcomes
+
+- 871 admitted/other failure (one mismatch), one busy admission. The other
+  **870/870 admitted whole bodies and 2,320/2,320 file parts matched** all
+  size/hash/spool flags; 870 proxy traces, 12 puts, no cap/source-match
+  anomalies, no computation for the rejected body. All four log collections
+  complete. This is actual evidence the optional required-integrity path
+  prevented this corrupt request from creating an invalid derivative.
+- Strict audit **verified 12/12 expected scoped cache objects**, zero missing,
+  unexpected or rejected objects and no other reasons; same 98,226,336 bytes
+  at both phase snapshots. TLS/STS setup and restricted original-object
+  operations passed as in prior runs. Audit success is not proof no other
+  network corruption occurred; ingress experiment stopped at first mismatch.
+- Runner exit 1 is the correct fail-closed decision. Exact cleanup removed
+  five containers, one network and one volume, all owned temporary source/trace
+  resources, no errors, independent run-label queries empty. Historical cold
+  and both warm datasets unchanged. Do not approve 1/2 RPS or 4h capacity
+  acceptance until transport root cause/mitigation and end-to-end validation.

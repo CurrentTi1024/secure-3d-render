@@ -481,6 +481,17 @@ def aggregate(blobs):
             for k in ("revision", "git_tree", "files", "sha256", "read_only_verified_pods")
         }
         result["source_overlay"]["verified"] = source_verified
+        if "trace_wrapper_sha256" in overlay:
+            if not re.fullmatch(r"[0-9a-f]{64}", overlay["trace_wrapper_sha256"]):
+                raise ValueError("Invalid diagnostic wrapper digest")
+            result["source_overlay"].update(
+                {
+                    "trace_wrapper_sha256": overlay["trace_wrapper_sha256"],
+                    "trace_read_only_verified_pods": overlay["trace_read_only_verified_pods"],
+                    "trace_wrapper_verified": overlay["trace_read_only_verified_pods"]
+                    == list(range(1, plan["pods"] + 1)),
+                }
+            )
         allowed_actions = {
             "frame",
             "preview-six",
@@ -557,10 +568,61 @@ def aggregate(blobs):
                 if type(row["diagnostic_sequence"]) is int
             ],
         }
+        # Preserve exact synthetic integrity failure recipe and verified raw-body lengths/flags,
+        # without response text, asserted/actual digest values, header values, or source bytes.
+        failures = []
+        for row in requests:
+            if row.get("error") != "AssetIntegrityMismatch":
+                continue
+            seq = row["diagnostic_sequence"]
+            match = [
+                entry for entry in probe["anomalies"] if entry["diagnostic_sequence"] == seq
+            ]
+            if len(match) != 1:
+                raise ValueError("Integrity failure missing exact anomaly correlation")
+            if row["case"] not in ("fab_arm", "fab_dog", "dual_arm") or row["action"] not in (
+                "frame",
+                "preview-six",
+            ):
+                raise ValueError("Invalid integrity diagnostic synthetic recipe")
+            failures.append(
+                {
+                    **{
+                        k: row[k]
+                        for k in (
+                            "diagnostic_sequence",
+                            "phase",
+                            "sequence",
+                            "team",
+                            "case",
+                            "pod",
+                            "action",
+                            "http",
+                            "code",
+                            "expected_body_bytes",
+                            "expected_part_sizes",
+                            "planned_cap",
+                        )
+                    },
+                    "body_evidence": [
+                        {k: e[k] for k in ("declared_bytes", "actual_bytes", "body_hash_match")}
+                        for e in match[0]["entries"]
+                        if e["kind"] == "body"
+                    ],
+                    "part_log_count": sum(e["kind"] == "part" for e in match[0]["entries"]),
+                    "proxy_log_count": sum(
+                        e["diagnostic_sequence"] == seq
+                        for e in report.get("proxy_trace", {}).get("entries", [])
+                    ),
+                }
+            )
+        result["ingress_integrity"]["failures"] = failures
         if probe["verified"] is not True:
             result["full_run_validated"] = False
             if overall_complete:
                 result["status"] = "complete_timed_schedule_failed_gate"
+            elif failures and report.get("stopped") is True:
+                result["status"] = "stopped_on_integrity_mismatch"
     if "proxy_trace" in report:
         probe = report["proxy_trace"]
         result["proxy_trace"] = {
