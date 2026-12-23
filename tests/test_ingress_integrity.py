@@ -66,6 +66,8 @@ def test_spooled_short_read_is_rejected_before_compute(monkeypatch, action):
         monkeypatch.setattr(app.UploadFile, "read", short)
         res = await request(client, action)
         assert res.status_code == 503
+        assert res.headers["X-Render-Reject-Reason"] == "asset-integrity"
+        assert res.headers["Retry-After"] == "1"
         assert res.json()["data"] is None
         assert not calls
 
@@ -79,6 +81,8 @@ def test_wrong_asserted_digest_rejected_before_compute(monkeypatch, action):
         corrupted = bytes([RAW[0] ^ 1]) + RAW[1:]
         res = await request(client, action, corrupted, part_headers())
         assert res.status_code == 503
+        assert res.headers["X-Render-Reject-Reason"] == "asset-integrity"
+        assert res.headers["Retry-After"] == "1"
         assert res.json()["data"] is None
         assert not calls
 
@@ -89,6 +93,8 @@ def test_asserted_length_mismatch_rejected_before_compute(monkeypatch):
     async def scenario(_app, client, calls):
         res = await request(client, headers=part_headers(size=len(RAW) + 1))
         assert res.status_code == 503
+        assert res.headers["X-Render-Reject-Reason"] == "asset-integrity"
+        assert res.headers["Retry-After"] == "1"
         assert res.json()["data"] is None
         assert not calls
 
@@ -124,6 +130,7 @@ def test_malformed_manifest_rejected_before_compute(monkeypatch, headers):
         res = await request(client, headers=headers)
         assert res.status_code == 200
         assert res.json()["code"] == 422
+        assert "X-Render-Reject-Reason" not in res.headers
         assert not calls
 
     run(monkeypatch, scenario)
@@ -136,6 +143,7 @@ def test_required_manifest_opt_in(monkeypatch):
         res = await request(client)
         assert res.status_code == 200
         assert res.json()["code"] == 422
+        assert "X-Render-Reject-Reason" not in res.headers
         assert not calls
         res = await request(client, headers=part_headers())
         assert res.status_code == 200 and res.json()["code"] == 0
@@ -296,5 +304,39 @@ def test_default_off_does_not_hash_diagnostic_body(monkeypatch, caplog):
         assert response.json()["code"] == 0 and len(calls) == 1
         assert "render_ingress_body" not in caplog.text
         assert "invalid-ignored-when-off" not in caplog.text
+
+    run(monkeypatch, scenario)
+
+
+def test_integrity_retry_marker_not_on_other_errors(monkeypatch):
+    from workshop_render.scheduling import PinnedWorker
+
+    async def scenario(app, client, calls):
+        # Infrastructure failure after native dispatch must not be mislabeled.
+        def failed(*_args):
+            raise RuntimeError("synthetic internal error")
+
+        monkeypatch.setattr(app, "compute", failed)
+        response = await request(client, headers=part_headers())
+        assert response.status_code == 503
+        assert "X-Render-Reject-Reason" not in response.headers
+
+        # Admission rejection before reading any body is not an integrity mismatch.
+        worker = PinnedWorker(capacity=1)
+        monkeypatch.setattr(app.app.state, "worker", worker, raising=False)
+        try:
+            with worker.slot() as slot:
+                assert slot.acquired
+                busy = await request(client, headers=part_headers())
+                assert busy.status_code == 503
+                assert busy.headers["Retry-After"] == "1"
+                assert "X-Render-Reject-Reason" not in busy.headers
+        finally:
+            worker.close(lambda: None)
+        unauthorized = await client.post(
+            "/api/v1/render/rig", headers={"Authorization": "Bearer wrong"}
+        )
+        assert unauthorized.status_code == 401
+        assert "X-Render-Reject-Reason" not in unauthorized.headers
 
     run(monkeypatch, scenario)
