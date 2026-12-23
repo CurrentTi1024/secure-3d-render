@@ -1,6 +1,6 @@
 # Robotic Workshop V2.3｜待辦追蹤與正式放行門檻
 
-更新：2026-12-23 22:45（UTC+8）。此處以已驗證的遠端 main、獨立功能分支與測試證據為準，區分程式發布、隔離驗收、正式企業環境驗收。**已推送 main 不等同已部署公司 PROD。** 2026-12-23 08:28 使用者決定先發布程式基線，再推送驗證後的優化。
+更新：2026-12-23 23:04（UTC+8）。此處以已驗證的遠端 main、獨立功能分支與測試證據為準，區分程式發布、隔離驗收、正式企業環境驗收。**已推送 main 不等同已部署公司 PROD。** 2026-12-23 08:28 使用者決定先發布程式基線，再推送驗證後的優化。
 
 狀態圖例：✅ 本機已實作並有驗收證據；🟡 本機已驗證但正式環境／容量／外部介面未驗；🔴 尚未完成，列明原因。完成本機項目不等於正式放行。
 
@@ -18,26 +18,26 @@
 | 10 | 前端路由、Step 01–04、模態/六視圖、任務中心與模型庫 | ✅ 本機候選完成 | 18 語、162 locale/route 佈局檢查、新版 18 步實頁示例、16 actual/11 prototype 視覺比較、38/38 units & build；實際官網視覺/報名需 #17 |
 | 11 | 3D 編輯、關節 FK、尺寸、量測、位移、Undo/Redo | ✅ 本機核心完成 | 真 API/Render/PG 流程、原生關節與 pin、覆蓋重開、40 history entries；Chromium 31 frame 慢回應 coalescing／指標/鍵盤；沒有宣稱所有產品視覺細節 1:1 |
 | 12 | Render 動態降面、原始幾何／精度隔離、快取 | ✅ 本機候選完成 | 靜態 1.5M/source display-only、3M original scene/1M display；保護 native URDF、exact 1M/source/1.5M scene；品質 gate、scope LRU、原始 pose 不變，最新 151/151 Linux 回歸及 16/16 真 HTTP 通過。 |
-| 13 | URDF 每 link 動態 proxy、原生重型混合場景 | 🟡 既有獨立候選真公開模型通過；新版整合待驗 | [e98694d](https://github.com/CurrentTi1024/secure-3d-render/tree/e98694d0f1e9acb53ee9cf7349c433392d75cbe3)，6 Techman 實例 1,230,796→999,964，IoU 99.97%，FK、精確量測/原始幾何不變；1CPU/2GiB 單次 warm joint1.123s、peak447.5MiB，134/134 Linux。2,970,100 因 protected floor 拒絕。新主線完整性保護已對齊候選，待重跑真實公開模型及 Linux；預設關閉，不合併 main。 |
-| 14 | 跨 Pod 共享 proxy cache、預先降面 | 🟡 第三輪嚴格審計通過；傳輸根因待定位 | 第二輪暖測 1 次 BadZipFile、14 keys 中 2 個非預期；第三輪捕獲原始 HTTP body 長度 31,444,666 bytes 一致但 SHA 不符，完整性保護在 multipart/compute 前拒絕。870 其他 body、2,320 parts、870 proxy traces 全部驗證；cache audit 12/12 正確、0 額外/缺失。尚不證明網路/硬體根因；共享 cache 正式預設關閉。 |
+| 13 | URDF 每 link 動態 proxy、原生重型混合場景 | ✅ 獨立候選新版真實公開模型通過；預設關閉 | [5ae9dd2](https://github.com/CurrentTi1024/secure-3d-render/tree/5ae9dd2e743fd7bd5f9305928c29c387f70a6d78)，TM16X×4＋TM20X×2 真 1CPU/2GiB；1,230,796→999,964，IoU .999679、MAE .4109/255，精確量測 6447.298 mm 前後一致，原始 SHA/FK/pose 不變；exact2.175s/cold derivative1.804s/warm joint0.957s、peak460.859MiB、161/161 Linux。2.97M protected floor 拒絕。隔離功能無正式負載/SLA，不合 main。 |
+| 14 | 跨 Pod 共享 proxy cache、預先降面 | 🟡 第三輪嚴格審計通過；獨立安全防護已發布 | 第二輪暖測 1 BadZipFile、14 keys 中 2 個非預期。第三輪捕獲原始 HTTP body 同長度31,444,666 bytes、SHA 不符，解析前拒絕；870 其他 body、2,320 parts、870 proxy traces 全過、cache12/12。純合成 echo 重現 Windows sender SHA 正確、Linux socket 在 h11 解析前已錯，同 ASGI block6269；非模型解析，具體系統元件未定。Precompute-only 有界重試真102/102已推 main；共享 cache 正式預設關閉。 |
 | 15 | CPU/GPU、面數、四 Pod 混合容量與 RPS 公式 | 🟡 本機冷暖測量，正式容量未放行 | 四 Pod 各 1 CPU/2GiB。第一輪 warm 0.5/1/2 RPS 成功 300/300、597/600、1085/1200；第二輪 300/300、598/600、1093/1200，P95 1.707/1.883/2.249s，最高 cgroup 1410.44MiB。第三輪診斷 0.5 RPS 300/300、1 RPS 部分558/560，1次忙碌503、1次完整性503後停，2RPS未跑；診斷有額外開銷，非容量對照。所有完整段無 OOM/restart/timeout，仍不作正式 SLA。 |
 | 16 | 公開廠商資產整理、打包、Git/Docker | 🟡 16 公開包已推 Git，鏡像未推 Hub | `CurrentTi1024/robot-library` main 4f6e250（明確批准的 16 包、各包低於 32MiB；非私有包；本機再次校驗 16/16、52,192,322 bytes 合計、最大 ZIP 5,676,228 bytes、最大展開 31,159,395 bytes）；本機 data-only image 50,416,816 bytes 可抽取；遠端 main SHA 已再次確認。Docker Desktop 未發現 Docker Hub 登入帳號，registry namespace/login 待提供；其他廠商須授權後上架 |
 | 17 | 官網 React 整合、SSO/roster、管理員、Step4 正式報名 | 🔴 正式外部聯調未完成 | 需要實際官網根/子路徑、SSO/roster 契約、Gateway ACL、正式 sandbox 報名與回跳。不得送正式報名冒充測試 |
 | 18 | Image2CAD / Text2CAD 真服務聯調 | 🔴 正式外部聯調未完成 | 需要兩個真實 POST producer 測試地址與規格，durable exact replay、receipt retention、6 視角真結果、確認 GPU 完成語義後 release |
 | 19 | PG legacy 資料切換、對帳、rollback | 🔴 真資料待驗 | 9 表與 migration guard 已完成；若舊資料非空需實際 mapping/SHA/引用/任務和停舊寫入對帳、回退演練。不可自動猜資料 |
 | 20 | 企業 MinIO/PG/IAM/TLS/registry 部署 | 🔴 正式環境待驗 | 需正式非生產環境的 CA/IAM/角色/憑證供應方式、PG pool/MinIO ACL；本機非 root、TLS、STS 已驗。API/Render 本機候選 image 已 build source overlays，未正式 registry push |
-| 21 | 目標 K8s 資源、30 min 尖峰、4 h 長穩、故障恢復 | 🟡 兩輪暖測完成，第三輪診斷保護中止，正式目標未驗 | [第二輪原始證據](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-v23-long-soak/docs/performance/v23-warm30-retest-local.json) · [第三輪診斷](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-v23-long-soak/docs/performance/v23-warm30-ingress-diagnostic-local.json)。第三輪嚴格 cache 12/12；確認原始 ingress 不一致，仍需隔離傳輸層、驗證有限且安全重試；不在問題未明時盲跑4h。每Pod建議起始1 CPU request/limit、1.5GiB request/2GiB limit，需真叢集驗收。 |
-| 22 | 維護文件、技術 PPT、圖版與驗收證據 | 🟡 最新證據與待辦已入庫；PPT待同步 | 7 AP/ERD/MD/JSON；[PPT v12](https://github.com/CurrentTi1024/secure-3d-render/tree/9bfd38807bcb34548e11409d2ec9d3c6dc3b831f) 16 頁保留原內容、冷暖實測已交付。最新 ingress 完整性及第二、三輪實驗需同步到 PPT，保留失敗門檻與各次實測區分。 |
-| 23 | 三倉 code review/合併 main | ✅ 程式已發布，最新三倉 CI 成功 | API 5aed7c6、Render 7f58c5f、FE e065898；真75 API/151 Render Linux/16 HTTP，Admin policy 59 API、40 FE及實際 browser 已驗。完整性保護已發布；不代表傳輸根因已解、零 bug 或正式環境放行。 |
-| 24 | GLB 刪面／實體挖孔 | 🟡 有限表面裁切三倉最新真實串接通過；實體挖空待驗 | 獨立 Render [ef79207](https://github.com/CurrentTi1024/secure-3d-render/tree/ef792072057604b7f0d7788a291e022ad7b2ca1f)、API [998f010](https://github.com/CurrentTi1024/secure-3d-render-api/tree/998f010bf7a0a36e183766ff09749c73ad5eab4c)、FE [5c4e7e8](https://github.com/CurrentTi1024/secure-3d-render-frontend/tree/5c4e7e81a47d87f655356f0b1341a0a8fb776809)；114 真 PG/MinIO/Render 回歸無 skip，實際 Chromium e2e 12→20 面/rev0→1，零模型下載，前後 ISO PNG、競態與惡意 PNG 拒絕、原子保存。標準 10k 不變，100k 私有 server-only profile 實測兩種 99,856 具貼圖合成模型，paired PNG1.698/1.900s、peak493.45MiB。任意實體、正式環境未驗；gate off、不合併 main。 |
+| 21 | 目標 K8s 資源、30 min 尖峰、4 h 長穩、故障恢復 | 🟡 兩輪暖測完成，第三輪診斷保護中止；Linux 直連測試中 | [第二輪](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-v23-long-soak/docs/performance/v23-warm30-retest-local.json)、[第三輪](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-v23-long-soak/docs/performance/v23-warm30-ingress-diagnostic-local.json)、[純傳輸實驗](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-render-transport-probe-20261223/docs/v23-transport-echo-20261223.md)。安全單次重試驗收成功；隔離 Linux sibling→四 Pod private DNS 實際暖測已啟動，尚無結果。4h 不盲跑。每 Pod 建議起始1 CPU request/limit、1.5GiB request/2GiB limit；企業目標叢集仍待驗。 |
+| 22 | 維護文件、技術 PPT、圖版與驗收證據 | ✅ 最新診斷與實測文檔已入庫；後續容量更新待實測 | 7 AP/ERD/MD/JSON；[PPT v13（18頁）](https://github.com/CurrentTi1024/secure-3d-render/tree/5ef718f4971f0e07f83c6a0346c148682234da77) 原16頁保留，新增第二輪比較、第三輪與純傳輸錯誤邊界，可編輯 native shape/table、實際 PowerPoint檢查。後續 Linux 直連實測完成再更新。 |
+| 23 | 三倉 code review/合併 main | ✅ 最新主線發布且三倉 CI 成功 | API f6fc63e、Render61b3c81、FE e065898，真102 API+Render聯測、既有151 Linux/16 HTTP、Admin 59 API/40 FE/實際 browser。一次完整性重試僅確證解析前拒絕、非 overload/timeout/未知副作用；不宣稱0 bug、企業正式放行。 |
+| 24 | GLB 刪面／實體挖孔 | ✅ 最新有限表面裁切獨立三倉實測完成；任意實體待驗 | [Render a1e6405](https://github.com/CurrentTi1024/secure-3d-render/tree/a1e6405d095d8824722ad07f4fa5d6d88dfa0702)、[API 1897db2](https://github.com/CurrentTi1024/secure-3d-render-api/tree/1897db29eec38fc95ebdc425dd90cfaf5fa719f5)、[FE3897178](https://github.com/CurrentTi1024/secure-3d-render-frontend/tree/3897178274d1a75577aabce811ff3a3a164fb2b0) 已快轉。Linux236 pass/13項未啟用 solid 研究依賴跳過；真171 API零skip、FE45單測/8 Chromium，實際Admin跨隊29 POST，12→20面、rev0→1、6 PNG視圖、0 模型下載/0 瀏覽器錯誤；另獨立真PG持久actor審計1/1（非同一browser fixture）。標準10k、私有dense100k（99,856兩種模型真 paired1.55s）與安全隔離不變；任意實體/正式環境未驗、gate off、未合 main。 |
 | 25 | 碰撞與干涉檢查 | ⏸️ 後續優化 | 使用 URDF collision 或專用 mesh 的精度/效能 trade-off，依用戶指示暫不納入當前復賽交付 |
 
 ## 已驗證發布與測試
 
 | 倉庫 | 已驗證 main | GitHub Actions |
 |---|---|---|
-| API | `5aed7c6f14517663f538c9b51adbc50118e137fa` | [51354900301：成功](https://github.com/CurrentTi1024/secure-3d-render-api/actions/runs/51354900301)；真 PG/MinIO/Render 必要求完整性模式 75/75，零跳過 |
-| Render | `7f58c5f5fe25591dd8b3ab0427d0496530b7119d` | [51354905855：成功](https://github.com/CurrentTi1024/secure-3d-render/actions/runs/51354905855)，Linux CPU VTK、7z、non-root、完整性校驗 |
+| API | `f6fc63eeb5d98a01f8a920970887cea4c7360ae4` | [51361472858：成功](https://github.com/CurrentTi1024/secure-3d-render-api/actions/runs/51361472858)，真 PG/MinIO/Render 102/102，零跳過 |
+| Render | `61b3c8138c406ccc43d2a22f4d183ca74886f071` | [51361373752：成功](https://github.com/CurrentTi1024/secure-3d-render/actions/runs/51361373752)，Linux CPU VTK、7z、non-root、完整性校驗及專用503標記 |
 | Frontend | `e065898bb1d007fea21378bcf6226061ddce458f` | [51344197363：成功](https://github.com/CurrentTi1024/secure-3d-render-frontend/actions/runs/51344197363) |
 
 獨立表面裁切實驗：Render 200 tests；API 26 contract、46 targeted、55 full gates（重疊套件不可加總）；FE 43 unit、6 組 canonical Chromium、真 browser E2E 與動畫回歸。參閱各分支的 [Render contract](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-glb-edit-study-20261223/docs/surface-cut-private-contract-20261223.md)、[API contract](https://github.com/CurrentTi1024/secure-3d-render-api/blob/feat/workshop-glb-surface-cut-v23/docs/v2.3/surface-cut-feature-contract.md)、[FE verification](https://github.com/CurrentTi1024/secure-3d-render-frontend/blob/feat/workshop-glb-edit-20261223/docs/surface-cut-frontend-20261223.md)。淺層單面開窗正視圖 0 個像素變化，ISO 14,172 個像素變化；同攝影機前後 PNG 實際渲染、同一模型 SHA。任意閉合實體 [Manifold study](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-glb-edit-study-20261223/docs/glb-manifold-study-20261223.md) 與百萬面 [surface study](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-glb-edit-study-20261223/docs/glb-edit-study-20261223.md) 均為研究，並非已正式開放的功能。
@@ -52,10 +52,14 @@
 
 **22:43 第三輪入口診斷（非正式容量測試）：** [脫敏 JSON](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-v23-long-soak/docs/performance/v23-warm30-ingress-diagnostic-local.json) · [證據提交 c3e03d6](https://github.com/CurrentTi1024/secure-3d-render/tree/c3e03d6cac9a3f7a8b6f2caeb0d0d5ef12f06ccc)。相同長度但原始 HTTP body 摘要不同，完整性保護在解析前正確返回503且中止診斷；不是 URDF 解碼或降面本身的首發錯誤。已有 870 次正常 body/2,320 files/870 proxy traces，12/12 cache 審計成功。需用合成 echo 隔離 Windows→Docker published loopback、container direct 與 server 收包/ASGI 邊界，不可推論為特定硬體或網路故障。API 傳輸逐檔 SHA-256/size 與 Render 前置拒絕已經真實聯測 75/75、Linux 151/151、HTTP 16/16；有界安全重試尚在獨立驗證。第三輪沒有跑至 2 RPS，不能當作完整容量驗收。
 
+**22:48 純傳輸復現與 22:52 安全恢復驗收：** [真實 echo 證據](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-render-transport-probe-20261223/docs/v23-transport-echo-20261223.md) 75 offered / 74 success；第73次 sender SHA、header SHA 正確、Linux raw socket h11 解析前與 ASGI 均同一 4KiB 區塊6269不符。沒有模型、ZIP、VTK 或 MinIO，確認此錯誤在 Windows→Docker 接收邊界內，尚不確定 OS、網路或硬體元件。[真實安全重試102/102](https://github.com/CurrentTi1024/secure-3d-render-api/blob/main/docs/v2.3/render-integrity-retry-verification-20261223.md)：注入首筆資料損壞→明確 precompute 503→一秒後同 bytes 重試真 PNG；持續損壞最多兩次，普通忙碌與時間不足不重試，無 PG/MinIO 原始資料變動。私有標記不暴露到瀏覽器。API 和 Render main 已推、CI全綠。此為韌性防護，不是宣稱底層傳輸故障已修復。
+
+**23:03 最新獨立功能驗收：** [URDF公開模型報告](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-native-link-lod-20261223/docs/performance/native-link-lod-public-ingress-aligned.json) 161/161 Linux；[GLB三倉與獨立PG actor驗收](https://github.com/CurrentTi1024/secure-3d-render-api/blob/feat/workshop-glb-surface-cut-v23/docs/v2.3/surface-cut-admin-cross-stack-verification-20261223.md) 171/171真服務、真 browser 29 POST、另1/1持久審計、FE45/8。所有獨立分支已發布並預設關閉，無 main merge。Linux sibling→private DNS 四 Pod 暖測已啟動，原大模型/PNG不再跨Windows發布端口；獨立 sender CPU/記憶體不併入Render，無隱性重試，完整性保護仍在。正式 K8s/SLA 尚未驗。
+
 ## 剩餘工作優先順序
 
-1. 兩輪完整暖測與第三輪入口診斷已保存並清理；先隔離同長度 HTTP body 摘要不一致的傳輸路徑、驗證只在明確計算前拒絕時的一次有界重試，再重跑正式容量；不在故障未明前盲跑4h。
-2. GLB、URDF 獨立分支已對齊 Admin 與入口完整性修正；新版真實 Linux/PG/MinIO/Chromium/public-model 待重跑，勿將舊版驗收當新版。仍需真實生成 corpus、任意實體挖空、正式隔離/容量；正式 SSO/registration 待外部。API 路徑 `/api/v1/{feature}/{function}` 不遷移。
+1. 兩輪完整暖測 / 第三輪入口診斷 / 純 echo 已保存；確定 Windows→Docker 接收路徑的資料不一致，元件原因待查。已發布安全單次重試；Linux sibling 直接四 Pod 真實暖測進行中，等待嚴格 audit、各段實測及清理，不盲跑4h。
+2. 最新 GLB、URDF 獨立真實跨棧/公開模型驗收完成，功能仍預設關閉不合 main；正式上線需真實生成 corpus、任意實體挖空、正式隔離/容量，官方 SSO/registration 待外部。API 路徑 `/api/v1/{feature}/{function}` 不遷移。
 3. 公司需提供：官網 SSO/roster、兩個真實 AI POST endpoint/契約、非生產 PG/MinIO/K8s、registry/CA/IAM、舊資料盤點與報名 sandbox。密鑰安全配置，不在聊天或公開 repo 中傳送。
 4. 目標叢集實測：冷熱 0.5/1/2 RPS、4 RPS 過載限流、30min 峰值、4h 長穩、故障恢復及監控；完成後更新性能文件及 PPT，通過 official gates 才部署 PROD。
 5. 碰撞與干涉依既定需求延期，非本次正式交付的必要條件。
