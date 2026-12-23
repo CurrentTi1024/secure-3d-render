@@ -24,6 +24,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import zipfile
 from pathlib import Path
 from uuid import UUID
 
@@ -61,6 +62,80 @@ def docker(*args, timeout=90):
         # No command arguments or credentials in diagnostics.
         raise RuntimeError(f"Docker {args[0]} failed ({result.returncode})")
     return result.stdout.strip()
+
+
+def source_fingerprint(root):
+    """Hash every archived source file including its relative name, never export source bytes."""
+    digest = hashlib.sha256()
+    files = sorted(
+        (p for p in root.rglob("*") if p.is_file()),
+        key=lambda p: p.relative_to(root).as_posix(),
+    )
+    for path in files:
+        digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\x00")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return {"files": len(files), "sha256": digest.hexdigest()}
+
+
+def prepare_source_overlay(checkout, revision, target):
+    """Export tracked source from the exact immutable commit, not working-tree pyc files."""
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("source revision must be a full Git commit SHA")
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(checkout), *args], timeout=30)
+
+    if (
+        git("rev-parse", "HEAD").decode("ascii").strip() != revision
+        or git("status", "--porcelain", "--", "src").strip()
+    ):
+        raise ValueError("source checkout must match the clean requested revision")
+    archive = git("archive", "--format=zip", revision, "src")
+    target.mkdir()
+    with zipfile.ZipFile(io.BytesIO(archive)) as z:
+        for info in z.infolist():
+            relative = Path(info.filename)
+            if relative.is_absolute() or ".." in relative.parts or relative.parts[0] != "src":
+                raise ValueError("unexpected source archive path")
+            if not info.is_dir():
+                output = target.joinpath(*relative.parts[1:])
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_bytes(z.read(info))
+    fingerprint = source_fingerprint(target)
+    if not fingerprint["files"]:
+        raise ValueError("empty source archive")
+    return {
+        "revision": revision,
+        "git_tree": git("rev-parse", revision + ":src").decode("ascii").strip(),
+        **fingerprint,
+    }
+
+
+_SOURCE_CHECK = """import hashlib,json,pathlib
+root=pathlib.Path('/app/src'); d=hashlib.sha256()
+files=sorted((p for p in root.rglob('*') if p.is_file()),key=lambda p:p.relative_to(root).as_posix())
+for p in files:
+ d.update(p.relative_to(root).as_posix().encode('utf-8')+bytes([0])); d.update(hashlib.sha256(p.read_bytes()).digest())
+print(json.dumps({'files':len(files),'sha256':d.hexdigest()}))"""
+
+
+def validation_entries(text):
+    # Code-owned identifiers only; omit access lines, arbitrary response text and raw stderr.
+    pattern = re.compile(
+        r"render_validation action=(frame|preview-six|inspect|resize|export|demo|urdf|rig) cause=([A-Za-z_][A-Za-z0-9_]*) locations=([A-Za-z0-9_.,:<>-]*)$"
+    )
+    rows = []
+    for line in text.splitlines():
+        match = pattern.search(line)
+        if match:
+            action, cause, locations = match.groups()
+            frames = locations.split(",") if locations else []
+            if all(
+                re.fullmatch(r"[A-Za-z0-9_.-]+\.py:[A-Za-z0-9_<>.]+:[0-9]+", frame)
+                for frame in frames
+            ):
+                rows.append({"action": action, "cause": cause, "locations": frames})
+    return rows
 
 
 def atomic_json(path, value):
@@ -638,12 +713,91 @@ class Run:
         if self.args.cache:
             self.setup_cache()
         self.phase = "render-start"
+        source = None
+        log_config = None
+        if getattr(self.args, "source_checkout", None):
+            source = self.secret_dir / "render-source"
+            self.report["source_overlay"] = prepare_source_overlay(
+                self.args.source_checkout, self.args.source_revision, source
+            )
+            self.report["source_overlay"].update(
+                {
+                    "read_only_verified_pods": [],
+                    "logging": "production logger INFO, no compute instrumentation",
+                }
+            )
+            log_config = self.secret_dir / "render-log-config.json"
+            # Preserve Uvicorn's standard config and enable only the production validation logger.
+            config = {
+                "version": 1,
+                "disable_existing_loggers": False,
+                "formatters": {
+                    "default": {
+                        "()": "uvicorn.logging.DefaultFormatter",
+                        "fmt": "%(levelprefix)s %(message)s",
+                        "use_colors": None,
+                    },
+                    "access": {
+                        "()": "uvicorn.logging.AccessFormatter",
+                        "fmt": '%(levelprefix)s %(client_addr)s - "%(request_line)s" %(status_code)s',
+                    },
+                },
+                "handlers": {
+                    "default": {
+                        "formatter": "default",
+                        "class": "logging.StreamHandler",
+                        "stream": "ext://sys.stderr",
+                    },
+                    "access": {
+                        "formatter": "access",
+                        "class": "logging.StreamHandler",
+                        "stream": "ext://sys.stdout",
+                    },
+                },
+                "loggers": {
+                    "uvicorn": {"handlers": ["default"], "level": "INFO", "propagate": False},
+                    "uvicorn.error": {"level": "INFO"},
+                    "uvicorn.access": {
+                        "handlers": ["access"],
+                        "level": "INFO",
+                        "propagate": False,
+                    },
+                    "workshop_render.http": {
+                        "handlers": ["default"],
+                        "level": "INFO",
+                        "propagate": False,
+                    },
+                },
+            }
+            atomic_json(log_config, config)
         for i in range(self.args.pods):
             extra = (
                 ["--env-file", str(self.envfile), "-v", str(self.ca) + ":/cache-ca.pem:ro"]
                 if self.args.cache
                 else ["-e", "RENDER_PROXY_CACHE_ENABLED=0"]
             )
+            args_after_image = []
+            if source is not None:
+                extra.extend(
+                    [
+                        "-v",
+                        str(source) + ":/app/src:ro",
+                        "-v",
+                        str(log_config) + ":/benchmark-log-config.json:ro",
+                    ]
+                )
+                args_after_image = [
+                    "python",
+                    "-m",
+                    "uvicorn",
+                    "workshop_render.main:app",
+                    "--host",
+                    "0.0.0.0",
+                    "--port",
+                    "8921",
+                    "--log-config",
+                    "/benchmark-log-config.json",
+                ]
             name = f"{self.prefix}-render-{i + 1}"
             ident = self.new_container(
                 name,
@@ -663,9 +817,28 @@ class Run:
                 "OPENBLAS_NUM_THREADS=1",
                 *extra,
                 self.image,
+                *args_after_image,
             )
             port = int(docker("port", ident, "8921/tcp").rsplit(":", 1)[-1])
             self.pods.append({"index": i + 1, "id": ident, "name": name, "port": port})
+            if source is not None:
+                mount = json.loads(docker("inspect", ident, "--format", "{{json .Mounts}}"))
+                if (
+                    sum(
+                        m["Destination"] == "/app/src"
+                        and m["RW"] is False
+                        and m["Type"] == "bind"
+                        for m in mount
+                    )
+                    != 1
+                ):
+                    raise RuntimeError("source mount is not read-only")
+                fingerprint = json.loads(docker("exec", ident, "python", "-c", _SOURCE_CHECK))
+                expected = self.report["source_overlay"]
+                if fingerprint != {key: expected[key] for key in ("files", "sha256")}:
+                    raise RuntimeError("mounted source fingerprint mismatch")
+                expected["read_only_verified_pods"].append(i + 1)
+                self.update()
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             if all((health(p["port"]) or {}).get("ready") for p in self.pods):
@@ -1087,12 +1260,45 @@ class Run:
         if reasons:
             raise RuntimeError("shared cache audit failed; see sanitized reason counts")
 
+    def collect_validation_logs(self):
+        if not getattr(self.args, "source_checkout", None):
+            return
+        evidence = []
+        for pod in self.pods:
+            try:
+                logs = subprocess.run(
+                    ["docker", "logs", pod["id"]],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=15,
+                )
+                if logs.returncode:
+                    raise RuntimeError("log retrieval failed")
+                evidence.append(
+                    {
+                        "pod": pod["index"],
+                        "complete": True,
+                        "entries": validation_entries(logs.stdout + "\n" + logs.stderr),
+                    }
+                )
+            except Exception:
+                evidence.append({"pod": pod["index"], "complete": False, "entries": []})
+        self.report["validation_logs"] = evidence
+        self.update()
+
     def finish(self):
         self.monitor_stop.set()
         if self.monitor:
             self.monitor.join()
         self.request_log.close()
         self.metrics_log.close()
+        try:
+            self.collect_validation_logs()
+        except Exception:
+            # Diagnostics failure must never block exact fixture cleanup.
+            self.report["validation_logs_error"] = True
         try:
             self.report["cleanup"] = cleanup(self.manifest_path)
         except Exception as exc:
@@ -1127,6 +1333,8 @@ class Run:
                 self.report["segments"].append(self.run_segment(segment, offset, rng))
                 offset += segment["seconds"]
                 self.update()
+                if any(s["counts"].get("200:422") for s in self.report["segments"]):
+                    self.collect_validation_logs()
             # Let last bounded asynchronous cache write finish; full audit is outside timed phases.
             time.sleep(0.75)
             self.audit_cache()
@@ -1164,6 +1372,8 @@ def main():
     parser.add_argument("--fixtures", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--image", default=IMAGE)
+    parser.add_argument("--source-checkout", type=Path)
+    parser.add_argument("--source-revision")
     parser.add_argument("--duration", type=duration_seconds, default=1800)
     parser.add_argument(
         "--rates", type=float, nargs="+", choices=(0.5, 1.0, 2.0), default=[0.5, 1.0, 2.0]
@@ -1182,6 +1392,8 @@ def main():
     )
     args = parser.parse_args()
     args.cache = args.cache == "on"
+    if bool(args.source_checkout) != bool(args.source_revision):
+        parser.error("source-checkout and source-revision must be supplied together")
     args.pods, args.active_teams = 4, ACTIVE_TEAMS
     if args.smoke:
         args.pods, args.active_teams, args.duration, args.rates, args.mode = (

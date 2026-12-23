@@ -2,10 +2,12 @@
 
 import hashlib
 import hmac
+import io
 import json
 import struct
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -344,6 +346,49 @@ class LongSoakTest(unittest.TestCase):
             self.assertEqual(evidence["actual_verified_derivatives"], 0)
             response.close.assert_called_once()
             response.release_conn.assert_called_once()
+
+    def test_source_overlay_requires_exact_clean_commit_and_archives_tracked_sources(self):
+        revision = "a" * 40
+        binary = io.BytesIO()
+        with zipfile.ZipFile(binary, "w") as archive:
+            archive.writestr("src/workshop_render/main.py", b"test = True\n")
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "source"
+            with patch.object(
+                soak.subprocess,
+                "check_output",
+                side_effect=[revision.encode(), b"", binary.getvalue(), b"b" * 40],
+            ):
+                evidence = soak.prepare_source_overlay(Path(directory), revision, target)
+            self.assertEqual(evidence["revision"], revision)
+            self.assertEqual(evidence["files"], 1)
+            self.assertEqual(evidence["sha256"], soak.source_fingerprint(target)["sha256"])
+            self.assertTrue((target / "workshop_render/main.py").is_file())
+            with (
+                patch.object(soak.subprocess, "check_output", return_value=b"c" * 40),
+                self.assertRaises(ValueError),
+            ):
+                soak.prepare_source_overlay(Path(directory), revision, target)
+
+    def test_validation_log_extractor_never_returns_arbitrary_text(self):
+        logs = "\n".join(
+            [
+                "INFO: render_validation action=frame cause=ValueError locations=glb.py:require:23,scene.py:compute:1",
+                "INFO: render_validation action=frame cause=ValueError locations=https://private.example/token",
+                "INFO: request private-secret",
+                "INFO: render_validation action=unknown cause=ValueError locations=glb.py:require:23",
+            ]
+        )
+        self.assertEqual(
+            soak.validation_entries(logs),
+            [
+                {
+                    "action": "frame",
+                    "cause": "ValueError",
+                    "locations": ["glb.py:require:23", "scene.py:compute:1"],
+                }
+            ],
+        )
 
     def test_cleanup_refuses_foreign_name_and_retains_first_evidence(self):
         run = "a" * 12
