@@ -86,6 +86,7 @@ def actor(mesh, mat):
 
 PREVIEW_SIZE = (512, 360)
 PREVIEW_VIEWS = ("front", "back", "left", "right", "top", "bottom")
+PREVIEW_VIEWS_V24 = (*PREVIEW_VIEWS, "iso")
 _context = threading.local()
 
 
@@ -145,12 +146,16 @@ def scene_renderer(scene, size):
         ren.RemoveAllViewProps()
 
 
-def set_camera(ren, scene, view, opts):
+def set_camera(ren, scene, view, opts, *, true_isometric=False):
     if view == "orbit":
         yaw, pitch = np.radians([opts["azimuth"], opts["elevation"]])
         direction = np.array(
             [np.sin(yaw) * np.cos(pitch), np.sin(pitch), np.cos(yaw) * np.cos(pitch)]
         )
+    elif view == "iso" and true_isometric:
+        # The result preview uses equal-axis foreshortening. Leave the existing
+        # interactive editor's historical oblique preset unchanged.
+        direction = np.ones(3, dtype=float)
     else:
         direction = np.array(ANGLES[view], float)
     direction /= np.linalg.norm(direction)
@@ -195,12 +200,12 @@ def capture(target, size):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def render_preview_set(scene):
-    """Capture six bounded orthographic PNGs using one shared actor graph and framing."""
+def render_preview_set(scene, *, include_iso=False):
+    """Capture bounded orthographic PNGs using one shared actor graph and framing."""
     with scene_renderer(scene, PREVIEW_SIZE) as (target, ren, _, _):
         views = {}
-        for name in PREVIEW_VIEWS:
-            set_camera(ren, scene, name, {})
+        for name in PREVIEW_VIEWS_V24 if include_iso else PREVIEW_VIEWS:
+            set_camera(ren, scene, name, {}, true_isometric=True)
             views[name] = capture(target, PREVIEW_SIZE)
         return views
 

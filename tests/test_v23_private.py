@@ -121,7 +121,8 @@ def test_aggregate_upload_budget_and_exact_asset_references(monkeypatch):
     execute(monkeypatch, scenario)
 
 
-def test_asymmetric_six_view_pixels_match_world_axes(monkeypatch):
+@pytest.mark.parametrize("action", ["preview-six", "preview-views"])
+def test_asymmetric_preview_pixels_match_world_axes(monkeypatch, action):
     # Three separated colored markers, deliberately unequal positions, visible
     # in every orthographic projection. Compare projected pixel ordering, not
     # merely different PNG checksums.
@@ -146,10 +147,15 @@ def test_asymmetric_six_view_pixels_match_world_axes(monkeypatch):
         "bottom": ((-1, 0, 0), (0, 0, -1)),
     }
 
+    if action == "preview-views":
+        bases["iso"] = (
+            np.array([1, 0, -1]) / np.sqrt(2), np.array([-1, 2, -1]) / np.sqrt(6),
+        )
+
     async def scenario(app, client):
         node = {"asset": "part", "id": "marker", "position": [0, 0, 0], "rotation": [0, 0, 0]}
         response = await client.post(
-            "/api/v1/render/preview-six", data={"options": json.dumps({"nodes": [node]})},
+            f"/api/v1/render/{action}", data={"options": json.dumps({"nodes": [node]})},
             files={"part": ("markers.glb", glb)},
         )
         assert response.json()["code"] == 0, response.text[:1024]

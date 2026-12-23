@@ -33,19 +33,23 @@ def worker_module(monkeypatch):
     return main
 
 
-def test_preview_set_is_image_only(monkeypatch):
+@pytest.mark.parametrize("action,expected_views", [
+    ("preview-six", renderer.PREVIEW_VIEWS),
+    ("preview-views", renderer.PREVIEW_VIEWS_V24),
+])
+def test_preview_set_is_image_only(monkeypatch, action, expected_views):
     module = worker_module(monkeypatch)
 
     async def scenario():
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=module.app), base_url="http://local"
         ) as client:
-            denied = await client.post("/api/v1/render/preview-six", json={})
+            denied = await client.post(f"/api/v1/render/{action}", json={})
             assert denied.status_code == 401
             headers = {"Authorization": "Bearer " + module.TOKEN}
             other = {**NODE, "id": "scene_0", "position": [650, 400, 460]}
             response = await client.post(
-                "/api/v1/render/preview-six", files=files(), headers=headers,
+                f"/api/v1/render/{action}", files=files(), headers=headers,
                 data=encoded([NODE, other], selected="scene", interactionProxy=True),
             )
             assert response.status_code == 200, response.text
@@ -56,7 +60,7 @@ def test_preview_set_is_image_only(monkeypatch):
             }
             assert output["approximate"] is False
             assert output["originalTriangles"] == output["renderedTriangles"] > 0
-            assert tuple(output["views"]) == renderer.PREVIEW_VIEWS
+            assert tuple(output["views"]) == expected_views
             frames = []
             for raster in output["views"].values():
                 png = base64.b64decode(raster, validate=True)
@@ -66,7 +70,7 @@ def test_preview_set_is_image_only(monkeypatch):
                 alpha = np.asarray(image)[:, :, 3]
                 assert alpha[0, 0] == 0 and (alpha == 255).any()
                 frames.append(png)
-            assert len(set(frames)) == 6
+            assert len(set(frames)) == len(expected_views)
             # Reusing the same GL context for low-resolution previews must not resize editor frames.
             frame = await client.post(
                 "/api/v1/render/frame", files=files(), headers=headers, data=encoded([{**NODE, "parentId": "", "linkId": ""}], view="bottom"),

@@ -20,7 +20,7 @@ from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
 from .ingress_integrity import AssetIntegrityError, body_diagnostic, read_asset
-from .protocol import identifier, validate_options
+from .protocol import PREVIEW_ACTIONS, identifier, validate_options
 from .runtime import lifespan
 from .scene import compute
 from .scheduling import PinnedWorker
@@ -65,7 +65,7 @@ async def health():
 
 MAX_SCENE_BYTES = 64 * 1024**2
 JSON_RESPONSE_LIMITS = {
-    "frame": 12 * 1024**2, "preview-six": 8 * 1024**2,
+    "frame": 12 * 1024**2, **dict.fromkeys(PREVIEW_ACTIONS, 8 * 1024**2),
     "inspect": 43 * 1024**2, "rig": 8 * 1024**2,
 }
 BINARY_ACTIONS = frozenset({"resize", "export", "urdf", "demo"})
@@ -73,7 +73,7 @@ MAX_REQUEST_BYTES = 68 * 1024**2
 MAX_JSON_BYTES = 8 * 1024
 OPTIONS_BYTES = 256 * 1024
 
-ACTIONS = frozenset({"inspect", "resize", "frame", "preview-six", "export", "demo", "urdf", "rig"})
+ACTIONS = frozenset({"inspect", "resize", "frame", "export", "demo", "urdf", "rig"}) | PREVIEW_ACTIONS
 _test_worker = PinnedWorker()
 
 
@@ -146,7 +146,7 @@ async def parse_payload(request, action):
             require(aggregate <= MAX_SCENE_BYTES, "Scene payload exceeds 64 MiB")
             files[name] = data
         require(files)
-        if action in {"frame", "preview-six", "export"}:
+        if action in PREVIEW_ACTIONS or action in {"frame", "export"}:
             require(set(files) == {node["asset"] for node in opts["nodes"]},
                     "Uploaded assets differ from scene asset references")
         return opts, files
@@ -196,7 +196,7 @@ async def run(action: str, request: Request):
             413, "Render request is too large or missing Content-Length", status_code=413,
         )
     worker = getattr(app.state, "worker", _test_worker)
-    with worker.slot(preview=action == "preview-six") as slot:
+    with worker.slot(preview=action in PREVIEW_ACTIONS) as slot:
         if not slot.acquired:
             return business(
                 503, "Render worker busy", status_code=503, headers={"Retry-After": "1"},

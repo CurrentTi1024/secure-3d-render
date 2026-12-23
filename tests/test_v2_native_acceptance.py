@@ -129,6 +129,17 @@ def test_native_articulated_mixed_scene(module):
             assert axial.status_code == 200, axial.text
             rasters = [base64.b64decode(s, validate=True) for s in axial.json()["data"]["views"].values()]
             assert len(set(rasters)) == 6
+            seven = await submit("preview-views", options)
+            assert seven.status_code == 200, seven.text
+            seven_views = seven.json()["data"]["views"]
+            assert set(seven.json()["data"]) == {"views"}
+            assert set(seven_views) == set(axial.json()["data"]["views"]) | {"iso"}
+            assert all(seven_views[name] == png for name, png in axial.json()["data"]["views"].items())
+            assert len(set(seven_views.values())) == 7
+            # The isometric image must respond to native joint state too.
+            nodes[2]["joints"] = {"open": 0}
+            closed = await submit("preview-views", options)
+            assert closed.json()["data"]["views"]["iso"] != seven_views["iso"]
             nodes[0]["joints"]["axis_8"] = 1.71
             invalid = await submit("frame", options)
             assert invalid.json()["code"] == 422

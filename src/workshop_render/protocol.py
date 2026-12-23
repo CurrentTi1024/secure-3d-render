@@ -3,6 +3,8 @@ from math import isfinite
 
 from .geometry.glb import require
 
+PREVIEW_ACTIONS = frozenset({"preview-six", "preview-views"})
+
 
 def number(value, lower, upper):
     return type(value) in (int, float) and lower <= value <= upper and isfinite(value)
@@ -36,7 +38,7 @@ def validate_options(opts, action, views):
     require(set(opts) <= {
         "rigs", "nodes", "view", "azimuth", "elevation", "points", "selected",
         "span", "center", "interactionProxy",
-        *({"cacheScope"} if action in {"frame", "preview-six"} else set()),
+        *({"cacheScope"} if action in PREVIEW_ACTIONS or action == "frame" else set()),
     }, "Unknown render option")
     require(type(opts.get("interactionProxy", False)) is bool, "Invalid proxy option")
     rigs = opts.get("rigs", [])

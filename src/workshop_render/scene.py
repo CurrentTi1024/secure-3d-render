@@ -12,7 +12,7 @@ from .geometry.assembly import SCENE_FACE_LIMIT, assemble
 from .geometry.glb import binary, inspect_glb, posed, read, require, resized
 from .geometry.proxy import optional_proxy
 from .geometry.scene_budget import display_scene
-from .protocol import validate_options
+from .protocol import PREVIEW_ACTIONS, validate_options
 from .samples import fixture
 
 
@@ -33,7 +33,7 @@ def compute(action, opts, payloads):
     proxy_request = opts.get("interactionProxy") is True
     if proxy_request and action != "inspect":
         require(
-            action in {"frame", "preview-six"} and not opts.get("points"),
+            (action in PREVIEW_ACTIONS or action == "frame") and not opts.get("points"),
             "Display proxy cannot be used for pick, measurement or export",
         )
         parts, scene, report = display_scene(opts["nodes"], payloads, rigs, opts)
@@ -77,8 +77,8 @@ def compute(action, opts, payloads):
     require(np.isfinite(scene.bounds).all())
     if action == "export":
         return Response(binary(scene), media_type="model/gltf-binary")
-    if action == "preview-six":
-        response = {"views": renderer.render_preview_set(scene)}
+    if action in PREVIEW_ACTIONS:
+        response = {"views": renderer.render_preview_set(scene, include_iso=action == "preview-views")}
         if report is not None:
             response.update(report)
         return response
