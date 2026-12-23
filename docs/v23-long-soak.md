@@ -487,3 +487,64 @@ bounded control spec, control receipt corruption and timeout without retry.
 No actual sibling workload has yet been run as of this change; real execution
 requires separately approved Docker slot and target candidate. A complete
 local run with busy 503 still cannot claim its offered rate as all-success.
+
+
+## Linux direct sibling warm test (2026-12-23): integrity failure reproduced
+
+[Sanitized Linux direct aggregate](performance/v23-warm30-linux-direct-local.json).
+Actual four Render Pods 1 CPU/2 GiB, normal source `61b3c81`, exact fixture and
+image digests equal baseline; 22 tracked source files verified read-only inside
+all four. Independent Linux sibling (2 CPU/2 GiB) verified code/fixture hashes
+at startup, read-only mounted. Large multipart body constructed/hashed once
+inside Linux and sent using fresh stdlib HTTP connections by private Docker DNS;
+protected PNG validated in sibling, Windows loopback carries only small
+SHA-checked/authenticated JSON command/receipt; no hidden retry. No proxy trace
+wrapper. Required ingress hashes and normal logs add validation overhead, so
+not an apples-to-apples baseline or official K8s SLA.
+
+| Load | Actual successes/observed | HTTP429 | Busy503 | Integrity503 | Success P50 / P95 / P99 | Render CPU core-s / throttle s | Max cgroup/RSS HWM |
+|---|---:|---:|---:|---:|---|---|---|
+| 0.5 RPS partial 330.141s | 165/166 | 0 | 0 | 1 | 1.095 / 1.472 / 1.637s | 196.940 / 8.708 | 930.16 / 1,128.52 MiB |
+| 1 RPS not offered | — | — | — | — | — | — | — |
+| 2 RPS not offered | — | — | — | — | — | — | — |
+
+Warmup 12/12 succeeded (56.360s); total 178 request rows, 166 timed; 104
+telemetry rows and final elapsed 397.891s. Stop at first integrity mismatch;
+134 phase-1 arrivals and all later phases intentionally not offered. No
+observed timeout, drop, OOM/restart or HTTP429. Sender dispatched 166 actual
+requests spanning 330.019s, body-build P95 59.530ms, host control round-trip
+P95 1.531s, success E2E P95 1.547s. Sender lifetime CPU 10.657 core-s with zero
+throttle and max cgroup119.67MiB of 2GiB, running/no OOM/restart; separate
+from Render Pod CPU/MEM totals. These are partial measurements only and not an
+accepted offered rate even at 0.5 RPS.
+
+### Contradictory boundary reproduction and fail-closed outcome
+
+Segment 1 sequence 165 / diagnostic sequence 100165 (team 3, dual_arm,
+Pod2, frame), sender expected 31,444,685 bytes and receiver declared and
+actual raw ASGI body lengths both **31,444,685**, body hash match **false**.
+Response HTTP503 `Asset transfer integrity check failed`; zero part logs,
+no ZIP/GLB parsing/compute after rejection per normal code guard. Proxy
+trace was disabled, so no independent proxy trace observation is claimed.
+Other **177/177 admitted body hashes and 472/472 parts verified**, no other
+correlation failures. Strict cache audit passed **12/12 expected** HMAC/STS
+verified keys, zero missing or unexpected objects, unchanged 98,226,336 bytes.
+
+Since actual request generation and data transfer occurred inside the Linux
+sibling-to-Render private bridge, Windows published model-byte forwarding
+is **not necessary** for this reproduction. It does not establish whether
+the corruption originates in the client HTTP stack, Linux bridge/kernel,
+receiver ASGI/HTTP implementation, underlying host, or another component.
+Raw expected/actual hashes were deliberately not persisted, only match flags
+and byte lengths; the same immutable sender object was hashed then sent without
+mutation. Do not assert a hardware cause. Next compare pure synthetic
+same-container localhost versus Linux sibling bridge and independent Linux
+loopback controls, raw HTTP/h11, per-block mismatch offsets; no native models
+needed. No production configuration changes or 4h run authorized by this result.
+
+Runner exit 1 correct, partial plan stopped. Exact cleanup removed six
+containers, one network, one volume and owned private temp; errors zero,
+independent run-label queries empty. All validation and cgroup logs reconciled
+with recorded exact artifact hashes. Previous four experiment aggregates remain
+unchanged. This is negative evidence for a full production capacity gate,
+not an interruption or stalled run.

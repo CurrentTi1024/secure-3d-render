@@ -1,0 +1,665 @@
+{
+  "audit_diagnostics": {
+    "enumeration_complete": true,
+    "listed_objects": 12,
+    "reason_counts": {},
+    "rejected_object_count": 0,
+    "scope_cap_counts": [
+      {
+        "allowed": 1,
+        "cap": 212593,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 1,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 446102,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 1,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 702587,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 1,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 212593,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 2,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 446102,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 2,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 702587,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 2,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 212593,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 3,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 446102,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 3,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 702587,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 3,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 212593,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 4,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 446102,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 4,
+        "verified": 1
+      },
+      {
+        "allowed": 1,
+        "cap": 702587,
+        "expected": 1,
+        "missing_expected": 0,
+        "observed": 1,
+        "team": 4,
+        "verified": 1
+      }
+    ],
+    "status": "verified",
+    "unmatched_keys": 0
+  },
+  "environment": {
+    "host_logical_cpus": 12,
+    "os": "Windows-11-10.0.26300-SP0"
+  },
+  "final_cache_audit": {
+    "actual_verified_derivatives": 12,
+    "all_verified_objects_hmac_and_sts": true,
+    "allowed_keys_from_requests": 12,
+    "expected_keys_from_success": 12,
+    "missing_expected_keys": 0,
+    "verified_object_bytes": 98226336
+  },
+  "final_cache_audit_verified": true,
+  "final_report_hashes_verified": true,
+  "full_run_validated": false,
+  "image_digest": "sha256:48247a7b1a3cead371de2a82bb6fc1c9c92480925978297af156ee95ea7357cb",
+  "ingress_integrity": {
+    "anomalous_sequences": [
+      100165
+    ],
+    "anomaly_count": 1,
+    "counts": {
+      "admitted_or_other_failure": 178,
+      "attempted": 178,
+      "body_integrity_mismatch": 1,
+      "body_verified": 177,
+      "part_log_count_or_index": 1,
+      "part_verified": 472,
+      "reported_integrity_failure": 1,
+      "request_ingress_verified": 177
+    },
+    "failures": [
+      {
+        "action": "frame",
+        "body_evidence": [
+          {
+            "actual_bytes": 31444685,
+            "body_hash_match": false,
+            "declared_bytes": 31444685
+          }
+        ],
+        "case": "dual_arm",
+        "code": 503,
+        "diagnostic_sequence": 100165,
+        "expected_body_bytes": 31444685,
+        "expected_part_sizes": [
+          18012172,
+          11767297,
+          1663860
+        ],
+        "http": 503,
+        "part_log_count": 0,
+        "phase": "segment-1",
+        "planned_cap": 446102,
+        "pod": 2,
+        "proxy_log_count": null,
+        "sequence": 165,
+        "team": 3
+      }
+    ],
+    "logs_complete": true,
+    "verified": false
+  },
+  "last_telemetry_elapsed_s": 397.8909999999996,
+  "minio_image_digest": "sha256:c2b6f65ddd3b4e7fd89c180a9fbbbe5f14848fb8864ac68c74f4033e68b84231",
+  "original_report_cleanup_recorded": true,
+  "periodic_telemetry_verified": true,
+  "plan": {
+    "active_teams": 4,
+    "bounded_client_inflight": 12,
+    "cohort_seconds": null,
+    "cpu_limit_per_pod": 1,
+    "data_plane": "linux_sibling_private_docker_dns",
+    "memory_limit_mib_per_pod": 2048,
+    "mode": "warm",
+    "periodic_sample_seconds": 15,
+    "pods": 4,
+    "pose_seed": 20261223,
+    "roster_assumption": 75,
+    "server_inflight_per_pod": 1,
+    "shared_cache": true,
+    "six_view_every_n": 10,
+    "total_scheduled_seconds": 1800
+  },
+  "recorded_failure": null,
+  "recovery_cleanup": {
+    "container_exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "container_oom_killed_count": 0,
+    "container_restart_count_sum": 0,
+    "error_count": 0,
+    "private_temp_removed": true,
+    "recorded_cleanup_success": true,
+    "recorded_removed_counts": {
+      "container": 6,
+      "network": 1,
+      "volume": 1
+    },
+    "remaining_counts": {
+      "containers": 0,
+      "networks": 0,
+      "volumes": 0
+    }
+  },
+  "request_rows": 178,
+  "sample_fingerprints": {
+    "arm": {
+      "bytes": 11767297,
+      "sha256": "51a26aea4f551fc813b460f0e5f196c3b5b4c5c7ec112ec8244800bce4e46670"
+    },
+    "dog": {
+      "bytes": 11225274,
+      "sha256": "d28ef53886117a85f15eb249e72a314d61acf8ce80dbd54f2bc37a92e6638504"
+    },
+    "gripper": {
+      "bytes": 1663860,
+      "sha256": "37a8d1639d07636460ccfd97df3d5e9f14a20e68e2f662c82e05e7eda9185691"
+    },
+    "synthetic_machine_base": {
+      "bytes": 18012172,
+      "sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30"
+    }
+  },
+  "schema": "workshop-v23-long-soak-recovered-v1",
+  "security_setup": {
+    "restricted_access_denied": {
+      "list": true,
+      "overwrite_original": true,
+      "read_original": true
+    },
+    "sts_prefix_only": true,
+    "sts_remaining_seconds_at_setup": 5399,
+    "sts_requested_seconds": 5400,
+    "tls": true
+  },
+  "segments": [
+    {
+      "actual_http_requests": 166,
+      "all_http_ms": {
+        "max": 1648.8386209985038,
+        "n": 166,
+        "p50": 1094.1296839991992,
+        "p95": 1471.561747001033,
+        "p99": 1636.8566080000164
+      },
+      "attempted_arrivals": 166,
+      "cache_snapshot": {
+        "bytes": 98226336,
+        "objects": 12
+      },
+      "client_drops": 0,
+      "completed_success_rps": null,
+      "counts": {
+        "200:0": 165,
+        "AssetIntegrityMismatch": 1
+      },
+      "cpu_core_s_sampled_sum": 196.94004999999999,
+      "cpu_throttled_s_sampled_sum": 8.708216,
+      "index": 1,
+      "last_logged_completion_phase_s": 330.1409999999996,
+      "last_logged_scheduled_s": 330.0,
+      "logged_sequence_gaps": [],
+      "maximum_pod_cgroup_peak_mib": 930.1640625,
+      "maximum_pod_rss_hwm_mib": 1128.51953125,
+      "offered_rps": 0.5,
+      "per_pod": [
+        {
+          "cpu_core_s": 48.293504,
+          "cpu_throttled_periods": 111,
+          "cpu_throttled_s": 1.806345,
+          "memory_current_mib_at_last_sample": 762.7734375,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 897.55859375,
+          "pod": 1,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1096.17578125,
+          "sample_end_elapsed_s": 397.3289999999997,
+          "sample_start_elapsed_s": 66.48500000000058
+        },
+        {
+          "cpu_core_s": 51.126988,
+          "cpu_throttled_periods": 129,
+          "cpu_throttled_s": 2.688382,
+          "memory_current_mib_at_last_sample": 688.21484375,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 845.19921875,
+          "pod": 2,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1045.46875,
+          "sample_end_elapsed_s": 397.5,
+          "sample_start_elapsed_s": 66.65699999999924
+        },
+        {
+          "cpu_core_s": 47.455383,
+          "cpu_throttled_periods": 128,
+          "cpu_throttled_s": 1.790992,
+          "memory_current_mib_at_last_sample": 795.84375,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 884.48828125,
+          "pod": 3,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1084.09765625,
+          "sample_end_elapsed_s": 397.7039999999997,
+          "sample_start_elapsed_s": 66.82899999999972
+        },
+        {
+          "cpu_core_s": 50.064175,
+          "cpu_throttled_periods": 130,
+          "cpu_throttled_s": 2.422497,
+          "memory_current_mib_at_last_sample": 786.60546875,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 930.1640625,
+          "pod": 4,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1128.51953125,
+          "sample_end_elapsed_s": 397.8909999999996,
+          "sample_start_elapsed_s": 67.01599999999962
+        }
+      ],
+      "planned_arrivals": 300,
+      "planned_seconds": 600,
+      "sender_dispatch": {
+        "body_build_ms": {
+          "max": 63.40120099957858,
+          "n": 166,
+          "p50": 51.3579150001533,
+          "p95": 59.53007000061916,
+          "p99": 63.288429999374785
+        },
+        "control_round_trip_ms": {
+          "max": 1718.9999999991414,
+          "n": 166,
+          "p50": 1155.9999999990396,
+          "p95": 1531.0000000008586,
+          "p99": 1702.9999999995198
+        },
+        "requests": 166,
+        "span_seconds": 330.01948562799953
+      },
+      "server_503": 1,
+      "status": "partial",
+      "success_end_to_end_ms": {
+        "max": 1718.9999999991414,
+        "n": 165,
+        "p50": 1155.9999999990396,
+        "p95": 1547.0000000004802,
+        "p99": 1718.9999999991414
+      },
+      "success_http_ms": {
+        "max": 1648.8386209985038,
+        "n": 165,
+        "p50": 1095.099862999632,
+        "p95": 1471.561747001033,
+        "p99": 1636.8566080000164
+      },
+      "successful": 165,
+      "teams": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "timeouts": 0,
+      "wall_seconds_with_drain": 330.1409999999996
+    },
+    {
+      "actual_http_requests": 0,
+      "all_http_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "attempted_arrivals": 0,
+      "cache_snapshot": null,
+      "client_drops": 0,
+      "completed_success_rps": null,
+      "counts": {},
+      "cpu_core_s_sampled_sum": null,
+      "cpu_throttled_s_sampled_sum": null,
+      "index": 2,
+      "last_logged_completion_phase_s": null,
+      "last_logged_scheduled_s": null,
+      "logged_sequence_gaps": [],
+      "maximum_pod_cgroup_peak_mib": null,
+      "maximum_pod_rss_hwm_mib": null,
+      "offered_rps": 1.0,
+      "per_pod": [],
+      "planned_arrivals": 600,
+      "planned_seconds": 600,
+      "sender_dispatch": {
+        "body_build_ms": {
+          "max": null,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "control_round_trip_ms": {
+          "max": null,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "requests": 0,
+        "span_seconds": null
+      },
+      "server_503": 0,
+      "status": "not_observed",
+      "success_end_to_end_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "success_http_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "successful": 0,
+      "teams": [],
+      "timeouts": 0,
+      "wall_seconds_with_drain": null
+    },
+    {
+      "actual_http_requests": 0,
+      "all_http_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "attempted_arrivals": 0,
+      "cache_snapshot": null,
+      "client_drops": 0,
+      "completed_success_rps": null,
+      "counts": {},
+      "cpu_core_s_sampled_sum": null,
+      "cpu_throttled_s_sampled_sum": null,
+      "index": 3,
+      "last_logged_completion_phase_s": null,
+      "last_logged_scheduled_s": null,
+      "logged_sequence_gaps": [],
+      "maximum_pod_cgroup_peak_mib": null,
+      "maximum_pod_rss_hwm_mib": null,
+      "offered_rps": 2.0,
+      "per_pod": [],
+      "planned_arrivals": 1200,
+      "planned_seconds": 600,
+      "sender_dispatch": {
+        "body_build_ms": {
+          "max": null,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "control_round_trip_ms": {
+          "max": null,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "requests": 0,
+        "span_seconds": null
+      },
+      "server_503": 0,
+      "status": "not_observed",
+      "success_end_to_end_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "success_http_ms": {
+        "max": null,
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "successful": 0,
+      "teams": [],
+      "timeouts": 0,
+      "wall_seconds_with_drain": null
+    }
+  ],
+  "sender": {
+    "code_fingerprints": {
+      "v23_linux_sender.py": "58bfef2ea2227d168491f1bab189cee569b04b97db7549b0842ba814de15fd5c",
+      "v23_sender_protocol.py": "27b5b022bc200f3227985d9c7d8d181c641b8f2fb57c08b968588f9aef5150bf"
+    },
+    "final_cgroup_stats": {
+      "cpu": {
+        "burst_usec": 0,
+        "nice_usec": 0,
+        "nr_bursts": 0,
+        "nr_periods": 883,
+        "nr_throttled": 0,
+        "system_usec": 3705341,
+        "throttled_usec": 0,
+        "usage_usec": 10657382,
+        "user_usec": 6952040
+      },
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0
+      },
+      "memory_peak_bytes": 125480960
+    },
+    "final_state": {
+      "OOMKilled": false,
+      "RestartCount": 0,
+      "Running": true
+    },
+    "final_telemetry_unavailable": false,
+    "fixture_fingerprints_verified": true,
+    "path": "linux_sibling_private_docker_dns",
+    "read_only_verified": true,
+    "sender_cpu_limit": 2,
+    "sender_mem_limit_mib": 2048,
+    "sender_os": "Linux"
+  },
+  "source_artifacts": {
+    "cleanup.json": {
+      "bytes": 3274,
+      "sha256": "51d96c60ae65c6caa869e240da1dcf70e1b6468cc17eb16937f392794e5f98ef"
+    },
+    "report.json": {
+      "bytes": 23499,
+      "sha256": "824de9ac7266652ec6560dfd89936ce77a38ef24f94cc3f931d5942f4c185f08"
+    },
+    "requests.jsonl": {
+      "bytes": 145267,
+      "sha256": "b048c485df0c142641c6f7f3a34f6ea6851f9599b2ce79fde50d182b3761b4c6"
+    },
+    "telemetry.jsonl": {
+      "bytes": 73634,
+      "sha256": "4fcaf6fa4482447684aa272dcd3a32005dd34a05d70b99d91ecd952cc6cca41f"
+    }
+  },
+  "source_overlay": {
+    "files": 22,
+    "git_tree": "87b1f39c3d1b833066f86c3a3c3a4200d1fd6aef",
+    "read_only_verified_pods": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "revision": "61b3c8138c406ccc43d2a22f4d183ca74886f071",
+    "sha256": "57c641948f5aabec69f2043ed9f5e093532b83f9dd8d172a7d9f236f92f1f995",
+    "verified": true
+  },
+  "status": "stopped_on_integrity_mismatch",
+  "synthetic_business_422_recipes": [],
+  "telemetry_rows": 104,
+  "timed_request_rows": 166,
+  "validation_logs": [
+    {
+      "complete": true,
+      "entries": [],
+      "pod": 1
+    },
+    {
+      "complete": true,
+      "entries": [],
+      "pod": 2
+    },
+    {
+      "complete": true,
+      "entries": [],
+      "pod": 3
+    },
+    {
+      "complete": true,
+      "entries": [],
+      "pod": 4
+    }
+  ],
+  "warmup": {
+    "actual_http_requests": 12,
+    "all_http_ms": {
+      "max": 5839.978092999445,
+      "n": 12,
+      "p50": 4214.783119000458,
+      "p95": 5839.978092999445,
+      "p99": 5839.978092999445
+    },
+    "attempted_arrivals": 12,
+    "client_drops": 0,
+    "counts": {
+      "200:0": 12
+    },
+    "elapsed_s": 56.36000000000058,
+    "expected_derivatives": 12,
+    "observed_derivatives": 12,
+    "server_503": 0,
+    "success_end_to_end_ms": {
+      "max": 5890.999999999622,
+      "n": 12,
+      "p50": 4273.50000000024,
+      "p95": 5890.999999999622,
+      "p99": 5890.999999999622
+    },
+    "success_http_ms": {
+      "max": 5839.978092999445,
+      "n": 12,
+      "p50": 4214.783119000458,
+      "p95": 5839.978092999445,
+      "p99": 5839.978092999445
+    },
+    "successful": 12,
+    "teams": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "timeouts": 0,
+    "verified": true
+  }
+}

@@ -663,9 +663,13 @@ def aggregate(blobs):
                         if e["kind"] == "body"
                     ],
                     "part_log_count": sum(e["kind"] == "part" for e in match[0]["entries"]),
-                    "proxy_log_count": sum(
-                        e["diagnostic_sequence"] == seq
-                        for e in report.get("proxy_trace", {}).get("entries", [])
+                    "proxy_log_count": (
+                        sum(
+                            e["diagnostic_sequence"] == seq
+                            for e in report["proxy_trace"]["entries"]
+                        )
+                        if "proxy_trace" in report
+                        else None
                     ),
                 }
             )
