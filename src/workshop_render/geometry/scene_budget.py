@@ -1,6 +1,7 @@
 """Explicit, bounded display-only scene LOD. Never serves pick/measure/export geometry."""
 
 import hashlib
+import logging
 import math
 from collections import Counter, OrderedDict
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ import numpy as np
 import trimesh as tm
 import vtk
 
+from ..errors import InvalidInput, decode_input
 from ..simplify_mesh import polydata
 from . import urdf
 from .assembly import assemble
@@ -232,7 +234,8 @@ def _valid_proxy_bounds(model, stats):
 def _restore_proxy(encoded, stats, cap):
     # The derivative already has the original centered coordinates. Never
     # recenter it via read(), which would introduce source pivot drift.
-    model, pixels = read_visual_mesh(encoded, max_texture_pixels=32_000_000)
+    with decode_input():
+        model, pixels = read_visual_mesh(encoded, max_texture_pixels=32_000_000)
     model.metadata["glb_texture_pixels"] = pixels
     require(0 < count(model) <= cap, "Display triangle budget exceeded")
     _valid_proxy_bounds(model, stats)
@@ -241,6 +244,9 @@ def _restore_proxy(encoded, stats, cap):
 
 def _remember_proxy(cache_key, encoded):
     global _proxy_bytes
+    previous = _proxy_cache.pop(cache_key, None)
+    if previous is not None:
+        _proxy_bytes -= len(previous)
     size = len(encoded)
     if size <= CACHE_BYTES:
         while _proxy_cache and (
@@ -253,21 +259,28 @@ def _remember_proxy(cache_key, encoded):
 
 
 def proxy_model(raw, key, stats, cap, scope=None):
+    global _proxy_bytes
     cache_key = (scope, key, cap)
     hit = _proxy_cache.pop(cache_key, None) if scope is not None else None
     if hit is not None:
-        _proxy_cache[cache_key] = hit
-        return _restore_proxy(hit, stats, cap)
+        _proxy_bytes -= len(hit)
+        try:
+            restored = _restore_proxy(hit, stats, cap)
+        except InvalidInput:
+            logging.getLogger(__name__).warning("Local display proxy rejected; cache miss")
+        else:
+            _remember_proxy(cache_key, hit)
+            return restored
     shared = configured_cache() if scope is not None else None
     if shared is not None:
         encoded = shared.get(scope, key, cap)
         if encoded is not None:
             try:
                 restored = _restore_proxy(encoded, stats, cap)
-            except Exception:
-                # An otherwise authenticated derivative may be obsolete or
-                # invalid for this worker. Treat it as a miss, never as source.
-                pass
+            except InvalidInput:
+                # Only format/contract failures are cache misses. Do not repeat
+                # large allocations after resource exhaustion or internal errors.
+                logging.getLogger(__name__).warning("Shared display proxy rejected; cache miss")
             else:
                 _remember_proxy(cache_key, encoded)
                 return restored
