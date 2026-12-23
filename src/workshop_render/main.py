@@ -19,6 +19,7 @@ from . import renderer
 from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
+from .ingress_integrity import AssetIntegrityError, read_asset
 from .protocol import identifier, validate_options
 from .runtime import lifespan
 from .scene import compute
@@ -111,8 +112,10 @@ async def parse_payload(request, action):
             require(len(form.multi_items()) == 1 and isinstance(form.get("file"), UploadFile))
             file = form["file"]
             require(file.size and file.size <= MAX_BYTES)
-            data = await file.read(MAX_BYTES + 1)
-            require(0 < len(data) <= MAX_BYTES)
+            data = await read_asset(
+                file, max_bytes=MAX_BYTES, action=action, part_index=0,
+                request_headers=request.headers,
+            )
             return {}, {"file": data}
         options = form.getlist("options")
         require(len(options) == 1 and isinstance(options[0], str), "Expected JSON options")
@@ -128,8 +131,10 @@ async def parse_payload(request, action):
                 and file.size and 0 < file.size <= MAX_BYTES
             )
             require(aggregate + file.size <= MAX_SCENE_BYTES, "Scene payload exceeds 64 MiB")
-            data = await file.read(MAX_BYTES + 1)
-            require(0 < len(data) <= MAX_BYTES)
+            data = await read_asset(
+                file, max_bytes=MAX_BYTES, action=action, part_index=len(files),
+                request_headers=request.headers,
+            )
             aggregate += len(data)
             require(aggregate <= MAX_SCENE_BYTES, "Scene payload exceeds 64 MiB")
             files[name] = data
@@ -211,6 +216,11 @@ async def run(action: str, request: Request):
             # A malformed internal result is an infrastructure error, never a
             # successful business response or an unrestricted geometry payload.
             return business(503, "Invalid or oversized render response", status_code=503)
+        except AssetIntegrityError:
+            return business(
+                503, "Asset transfer integrity check failed", status_code=503,
+                headers={"Retry-After": "1"},
+            )
         except BodyLimitExceeded:
             return business(413, "Render request body exceeds its declared limit", status_code=413)
         except TimeoutError:
