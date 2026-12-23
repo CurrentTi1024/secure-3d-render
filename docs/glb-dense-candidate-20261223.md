@@ -125,3 +125,37 @@ Focused pinned Windows regression 75 passed, 1 Linux-only skip
 (2.51s), Ruff passed. Standard and dense limits/feature default
 unchanged. Candidate requires actual full Linux and private HTTP
 gate followed by API/FE joint browser validation before any promotion.
+
+### Actual required-mode Linux gate after marker alignment
+
+Exact tested commit `e8c873eafab6d8408b434f79c6d523ab03415e57`.
+Original pinned Linux runtime, 1CPU/2GiB offline Docker, exact source
+mounted read-only; all GLB private geometry and safety tests plus
+ordinary ingress/cache tests: **236 passed, 13 skipped** in 9.09s.
+The only skips are optional isolated Manifold3D solid study (dependency
+not installed in production runtime); no surfaced product tests
+skipped, Linux native-output file guards included. Solid cavity
+function remains a study, not a private production endpoint.
+
+Actual localhost required-mode private HTTP, standard profile
+accepted 7,744 → 6,640 faces through capability/paired PNG/derive,
+rejected dense inputs. Opt-in private dense-100k profile accepted:
+
+| Model | Source / result faces | Capability | Paired preview | Derive |
+|---|---:|---:|---:|---:|
+| Textured planes | 99,856 / 83,088 | 0.447s | 1.554s | 0.645s |
+| Textured cylinders | 99,856 / 95,186 | 0.441s | 1.551s | 0.592s |
+
+Strict PNG framing/pixel difference, source/derived digest consistency,
+authored materials and embedded texture bytes verified. Genuine
+multipart digest mismatch in each private capability, preview and
+derive gives HTTP503 with exact private precompute marker; missing
+required assertion gives business422 without marker. Bad bearer,
+wrong expected derived digest and unknown feature profile reject.
+Peak 413,970,432 bytes (394.8 MiB), no OOM or memory-limit events.
+All owned label queries empty; isolated test dependency mount removed.
+
+[Sanitized numeric evidence](verification/glb-marker-20261223/required-profile-http.json).
+The user-facing cross-stack remains standard10k only, independent
+API/FE actual gate pending. This test does not enable GLB on main
+or PROD and is not a concurrency or solid editing acceptance.

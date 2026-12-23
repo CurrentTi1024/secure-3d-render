@@ -1,0 +1,94 @@
+{
+  "tested_commit": "e8c873eafab6d8408b434f79c6d523ab03415e57",
+  "linux_pytest": {
+    "passed": 236,
+    "skipped": 13,
+    "skip_reason": "Optional Manifold3D solid study dependency absent; no product skips",
+    "elapsed_s": 9.09
+  },
+  "cleanup": "owned labels empty, isolated copied test dependencies removed",
+  "environment": "local Windows Docker Linux CPU OSMesa llvmpipe, one 1CPU/2GiB container",
+  "synthetic_only": true,
+  "profile": "dense-100k",
+  "unknown_profile_rejected": true,
+  "start_cgroup": {
+    "memory.current": "33705984",
+    "memory.peak": "33705984",
+    "memory.max": "2147483648",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+    "cpu.stat": "usage_usec 266774\nuser_usec 194787\nsystem_usec 71986\nnice_usec 0\nnr_periods 5\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+  },
+  "end_cgroup": {
+    "memory.current": "126132224",
+    "memory.peak": "413970432",
+    "memory.max": "2147483648",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+    "cpu.stat": "usage_usec 11969516\nuser_usec 10019875\nsystem_usec 1949640\nnice_usec 0\nnr_periods 154\nnr_throttled 10\nthrottled_usec 164893\nnr_bursts 0\nburst_usec 0"
+  },
+  "rows": [
+    {
+      "shape": "planes",
+      "source_faces": 99856,
+      "result_faces": 83088,
+      "source_bytes": 2818124,
+      "derived_bytes": 2400844,
+      "source_unchanged": true,
+      "materials_equal": true,
+      "changed_pixels": 29251,
+      "capability_wall_s": 0.44670390099963697,
+      "preview_wall_s": 1.5544015249997756,
+      "derive_wall_s": 0.6450185739995504,
+      "before_png_bytes": 67914,
+      "after_png_bytes": 61101,
+      "default_rejected": true,
+      "bad_token_rejected": true,
+      "bad_digest_rejected": true
+    },
+    {
+      "shape": "cylinders",
+      "source_faces": 99856,
+      "result_faces": 95186,
+      "source_bytes": 2818188,
+      "derived_bytes": 2719012,
+      "source_unchanged": true,
+      "materials_equal": true,
+      "changed_pixels": 13580,
+      "capability_wall_s": 0.44119232299999567,
+      "preview_wall_s": 1.5513046720006969,
+      "derive_wall_s": 0.5921116709996568,
+      "before_png_bytes": 75795,
+      "after_png_bytes": 75144,
+      "default_rejected": true,
+      "bad_token_rejected": true,
+      "bad_digest_rejected": true
+    }
+  ],
+  "standard_result": {
+    "source_faces": 7744,
+    "result_faces": 6640,
+    "valid_required_capability_preview_derive": true
+  },
+  "integrity_faults": [
+    {
+      "action": "surface-cut-capability",
+      "mismatch_http": 503,
+      "mismatch_marker": true,
+      "missing_code": 422,
+      "missing_marker": false
+    },
+    {
+      "action": "surface-cut-preview",
+      "mismatch_http": 503,
+      "mismatch_marker": true,
+      "missing_code": 422,
+      "missing_marker": false
+    },
+    {
+      "action": "surface-cut-derive",
+      "mismatch_http": 503,
+      "mismatch_marker": true,
+      "missing_code": 422,
+      "missing_marker": false
+    }
+  ]
+}
