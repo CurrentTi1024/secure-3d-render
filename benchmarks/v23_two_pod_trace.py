@@ -9,6 +9,7 @@ import argparse
 import collections
 import json
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -43,6 +44,19 @@ def main():
     args.duration, args.rates, args.sample_interval = 60, [0.5], 15
     args.cohort_seconds, args.seed, args.smoke = 600, 20261223, False
 
+    source_tree = Path(__file__).resolve().parents[1]
+    candidate_commit = subprocess.check_output(
+        ["git", "-C", str(source_tree), "rev-parse", "HEAD"], text=True
+    ).strip()
+    runner_commit = subprocess.check_output(
+        ["git", "-C", str(args.runner.resolve()), "rev-parse", "HEAD"], text=True
+    ).strip()
+    if subprocess.check_output(
+        ["git", "-C", str(source_tree), "status", "--porcelain", "--", "src", "benchmarks"],
+        text=True,
+    ).strip():
+        raise RuntimeError("candidate source must be committed")
+
     class Replay(Run):
         def new_container(self, name, role, *params):
             if role == "render":
@@ -51,6 +65,8 @@ def main():
                     *params[:-1],
                     "-v",
                     trace + ":/diagnostic.py:ro",
+                    "-v",
+                    str(source_tree / "src") + ":/app/src:ro",
                     params[-1],
                     "python",
                     "/diagnostic.py",
@@ -115,6 +131,8 @@ def main():
                 signal.signal(sig, lambda *_: self.stop.set())
             rows = []
             self.report["replay"] = rows
+            self.report["candidate_commit"] = candidate_commit
+            self.report["runner_commit"] = runner_commit
             try:
                 self.setup()
                 if self.report["samples"] != source_report["samples"]:
