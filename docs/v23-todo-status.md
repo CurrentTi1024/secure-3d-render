@@ -1,6 +1,6 @@
 # Robotic Workshop V2.3｜待辦追蹤與正式放行門檻
 
-更新：2026-12-23。以下是目前三倉候選版本的**實際完成與待驗狀態**。不是「已在公司 PROD 上線」聲明。舊版 release-todo/progress 的歷史項目以本頁與 [API 32 項放行清單](https://github.com/CurrentTi1024/secure-3d-render-api/blob/feat/workshop-production-v23/docs/v2.3/release-checklist-v2.3.md)為準。Render 候選核心程式 00b5b25，其後資源/2GiB/共享快取證據更新 94c0cb4（本頁追蹤）；API 620da86；Frontend 683f07d。分支均為 `feat/workshop-production-v23`，已推送；main 未合併。
+更新：2026-12-23。以下是目前三倉候選版本的**實際完成與待驗狀態**。不是「已在公司 PROD 上線」聲明。舊版 release-todo/progress 的歷史項目以本頁與 [API 32 項放行清單](https://github.com/CurrentTi1024/secure-3d-render-api/blob/feat/workshop-production-v23/docs/v2.3/release-checklist-v2.3.md)為準。Render 候選核心程式 00b5b25，其後資源/2GiB/共享快取證據更新 94c0cb4（本頁追蹤）；API 620da86；Frontend 683f07d。分支均為 `feat/workshop-production-v23`，已推送。2026-12-23 08:28 UTC+8 使用者決定先發布這版本至 main 作為程式基線，正式部署 gates 不變。
 
 狀態圖例：✅ 本機已實作並有驗收證據；🟡 本機已驗證但正式環境／容量／外部介面未驗；🔴 尚未完成，列明原因。完成本機項目不等於正式放行。
 
@@ -28,7 +28,7 @@
 | 20 | 企業 MinIO/PG/IAM/TLS/registry 部署 | 🔴 正式環境待驗 | 需正式非生產環境的 CA/IAM/角色/憑證供應方式、PG pool/MinIO ACL；本機非 root、TLS、STS 已驗。API/Render 本機候選 image 已 build source overlays，未正式 registry push |
 | 21 | 目標 K8s 資源、30 min 尖峰、4 h 長穩、故障恢復 | 🔴 需目標環境 | 建議初始 4 Render × 1 CPU request/limit、1.5GiB request/2GiB limit（正式需測）；0.1CPU request 對冷混合負載不足；實際監控與容量決策，未完成不可宣稱 PROD 穩定 |
 | 22 | 維護文件、技術 PPT、圖版與驗收證據 | ✅ 候選資料已更新 | 7 AP/ERD/MD/原始 JSON/技術 PPT 版本10（14頁）；更新 CPU/MEM/RPS/動態 LOD，原 11 頁保持，2GiB / shared cache 四隊實測均已更新 PPT |
-| 23 | 三倉 code review/合併 main | 🟡 候選推送完成，main blocked | API54 + Render125 + FE38 = 217 unit/integration（另 build/Chrome）與 32 gate 核對。未宣稱 30 次正式部署或零 bug。外部 #17–21 完成並容量達標才合併 |
+| 23 | 三倉 code review/合併 main | 🟡 main 程式發布已批准，正式部署 blocked | API54 + Render125 + FE38 = 217 unit/integration（另 build/Chrome）與 32 gate 核對。未宣稱 30 次正式部署或零 bug。外部 #17–21 完成並容量達標才正式部署；main 程式基線依最新決定先發布 |
 | 24 | GLB 刪面／實體挖孔 | 🔴 尚未產品化（隔離研究已通過） | [獨立研究分支](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-glb-edit-study-20261223/docs/glb-edit-study-20261223.md) remote 5dff1795：32/32 tests、四個小型 Demo GLB 的 VTK before/after、原始 SHA 與材質不變；開口裁切與解析矩形 solid 挖孔分離。10k 輸入 cap，任意閉合實體 Boolean、百萬面效能、AI 生成 fab 樣本、真正前後端 UI/API/覆蓋流程尚未完成。只 GLB、不改 URDF，絕不合併當前 release |
 | 25 | 碰撞與干涉檢查 | ⏸️ 後續優化 | 使用 URDF collision 或專用 mesh 的精度/效能 trade-off，依用戶指示暫不納入當前復賽交付 |
 
@@ -36,7 +36,7 @@
 
 1. 本機已完成同工況 2GiB 與共享 cache 四隊混合對照、保留 raw evidence；繼續評估冷啟動預處理、原生 per-link LOD（不改正式 exact geometry）；更新 PPT/MD 和候選提交。
 2. 使用者/公司須提供：官網 SSO/roster 與兩個真實 AI endpoint 契約；可訪問的非生產 PG/MinIO/K8s、registry/CA/IAM 與舊資料盤點流程；正式報名 sandbox。密鑰由公司安全渠道配置，不在聊天中傳送。
-3. 目標實測：目標節點冷熱請求、0.5/1/2 RPS、4 RPS 限流、故障恢復與監控、至少 30 分鐘尖峰及 4 小時長穩。驗收到 official gates 才合併 main。
-4. 獨立功能：GLB 裁切/挖孔研究分支已推，下一步是 10k→百萬面可擴展分類/空間索引、取得代表性生成 GLB、任意 watertight/非流形邊界策略與可靠 Boolean，通過後接正式 preview/apply/atomic save/undo UI/API。與主線 release 解耦，不合併研究代碼。碰撞後續。
+3. 目標實測：目標節點冷熱請求、0.5/1/2 RPS、4 RPS 限流、故障恢復與監控、至少 30 分鐘尖峰及 4 小時長穩。驗收到 official gates 才正式部署 PROD；main 可先作程式基線。
+4. 獨立功能：GLB 裁切/挖孔研究分支已推，下一步是 10k→百萬面可擴展分類/空間索引、取得代表性生成 GLB、任意 watertight/非流形邊界策略與可靠 Boolean，通過後接正式 preview/apply/atomic save/undo UI/API。與主線 release 解耦，此次 main 不合併研究代碼。碰撞後續。
 
 **本頁不把合成供應端、短時間壓測、公開模型授權、原型或本機鏡像當成正式可上線證據。**
