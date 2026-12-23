@@ -251,3 +251,66 @@ def test_local_stats_and_proxy_cache_are_isolated_or_disabled(monkeypatch):
         assert len(scene_budget._proxy_cache) == 2
     finally:
         scene_budget.clear_cache()
+
+def test_invalid_local_proxy_is_evicted_and_rebuilt(monkeypatch):
+    from benchmarks.bench_high_density import surface
+    from workshop_render.geometry import scene_budget
+    from workshop_render.geometry.glb import binary
+
+    raw = binary(surface(100))
+    key = scene_budget.source_key(raw)
+    stats = scene_budget.static_stats(raw, key, SCOPE)
+    target = 10000
+    cache_key = (SCOPE, key, target)
+    scene_budget.clear_cache()
+    monkeypatch.setattr(scene_budget, "configured_cache", lambda: None)
+    try:
+        scene_budget._remember_proxy(cache_key, b"invalid")
+        assert scene_budget._proxy_bytes == len(b"invalid")
+        restored = scene_budget.proxy_model(raw, key, stats, target, SCOPE)
+        assert 0 < scene_budget.count(restored) <= target
+        assert scene_budget._proxy_bytes == sum(map(len, scene_budget._proxy_cache.values()))
+        assert scene_budget._proxy_cache[cache_key] != b"invalid"
+        again = scene_budget.proxy_model(raw, key, stats, target, SCOPE)
+        assert scene_budget.count(restored) == scene_budget.count(again)
+    finally:
+        scene_budget.clear_cache()
+
+
+def test_proxy_cache_replacement_does_not_double_count(monkeypatch):
+    from workshop_render.geometry import scene_budget
+
+    monkeypatch.setattr(scene_budget, "CACHE_BYTES", 20)
+    scene_budget.clear_cache()
+    try:
+        scene_budget._remember_proxy("first", b"abcd")
+        scene_budget._remember_proxy("second", b"xyz")
+        scene_budget._remember_proxy("first", b"1234")
+        assert len(scene_budget._proxy_cache) == 2
+        assert scene_budget._proxy_bytes == 7
+    finally:
+        scene_budget.clear_cache()
+
+
+def test_memory_error_on_cached_proxy_is_not_cold_retried(monkeypatch):
+    from workshop_render.geometry import scene_budget
+
+    class Shared:
+        def get(self, *_args):
+            return b"derivative"
+
+    def exhausted(*_args):
+        raise MemoryError
+
+    def no_retry(*_args, **_kwargs):
+        pytest.fail("must not allocate new geometry after memory exhaustion")
+
+    scene_budget.clear_cache()
+    monkeypatch.setattr(scene_budget, "configured_cache", lambda: Shared())
+    monkeypatch.setattr(scene_budget, "_restore_proxy", exhausted)
+    monkeypatch.setattr(scene_budget, "read", no_retry)
+    try:
+        with pytest.raises(MemoryError):
+            scene_budget.proxy_model(b"original", b"d" * 32, None, 4000, SCOPE)
+    finally:
+        scene_budget.clear_cache()

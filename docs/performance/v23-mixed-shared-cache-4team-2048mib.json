@@ -1,0 +1,1435 @@
+{
+  "image": "sha256:48247a7b1a3cead371de2a82bb6fc1c9c92480925978297af156ee95ea7357cb",
+  "samples": {
+    "arm": {
+      "bytes": 11767297,
+      "sha256": "51a26aea4f551fc813b460f0e5f196c3b5b4c5c7ec112ec8244800bce4e46670"
+    },
+    "gripper": {
+      "bytes": 1663860,
+      "sha256": "37a8d1639d07636460ccfd97df3d5e9f14a20e68e2f662c82e05e7eda9185691"
+    },
+    "dog": {
+      "bytes": 11225274,
+      "sha256": "d28ef53886117a85f15eb249e72a314d61acf8ce80dbd54f2bc37a92e6638504"
+    },
+    "humanoid": {
+      "bytes": 9134034,
+      "sha256": "5b3e2ac01dd3bc0b353a3dca244f5f3c314d13ae7a5ef9d43a89ac75869904b9"
+    },
+    "machine": {
+      "bytes": 18012172,
+      "sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30"
+    }
+  },
+  "memory_mib": 2048,
+  "teams": 4,
+  "warmup": [
+    {
+      "case": "fab_arm",
+      "action": "frame",
+      "http": 200,
+      "code": 0,
+      "message": "OK",
+      "wall_ms": 4601.684900000691,
+      "approximate": true,
+      "originalTriangles": 1297111,
+      "renderedTriangles": 999999
+    },
+    {
+      "case": "fab_dog",
+      "action": "frame",
+      "http": 200,
+      "code": 0,
+      "message": "OK",
+      "wall_ms": 6180.165099911392,
+      "approximate": true,
+      "originalTriangles": 1787105,
+      "renderedTriangles": 999999
+    },
+    {
+      "case": "dual_arm",
+      "action": "frame",
+      "http": 200,
+      "code": 0,
+      "message": "OK",
+      "wall_ms": 4945.623300038278,
+      "approximate": true,
+      "originalTriangles": 1553596,
+      "renderedTriangles": 1000000
+    },
+    {
+      "case": "fab_arm",
+      "action": "frame",
+      "http": 200,
+      "code": 0,
+      "message": "OK",
+      "wall_ms": 4287.8833001013845,
+      "approximate": true,
+      "originalTriangles": 1297111,
+      "renderedTriangles": 999999
+    }
+  ],
+  "runs": [
+    {
+      "offered_rps": 0.5,
+      "seconds": 60,
+      "rows": [
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1435.9416000079364,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1310.5165999149904,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1109.722400084138,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1187.3804000206292,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4811.996300006285,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4512.703000102192,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6782.075499999337,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5284.39809998963,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 6859.028300037608,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5443.225900060497,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000,
+          "dimensionsMm": [
+            5781.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 2972.923900000751,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 2350.9844000218436,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1762.652099947445,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 5926.715200068429,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1512.3704000143334,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1581.752400030382,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1418.4784999815747,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 4809.097799938172,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1638.186400057748,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1488.6079999851063,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000,
+          "dimensionsMm": [
+            5781.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1655.1066000247374,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1035.940199973993,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1494.1988000646234,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1660.6868000235409,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1504.2045000009239,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1526.8140999833122,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1126.6955999890342,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1692.3018000088632,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 2022.2690000664443,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1872.8614000137895,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999,
+          "dimensionsMm": [
+            4181.9155,
+            1377.9674,
+            239.9999
+          ]
+        }
+      ],
+      "counts": {
+        "200:0": 30
+      },
+      "success_rps": 0.5009563507213723,
+      "p50_ms": 1657.8967000241391,
+      "p95_ms": 6782.075499999337,
+      "cgroups": [
+        {
+          "cpu_core_s": 20.31957,
+          "peak_mib": 844.33984375,
+          "rss_hwm_mib": 1036.0
+        },
+        {
+          "cpu_core_s": 25.452085,
+          "peak_mib": 744.14453125,
+          "rss_hwm_mib": 944.5703125
+        },
+        {
+          "cpu_core_s": 15.581208,
+          "peak_mib": 740.4609375,
+          "rss_hwm_mib": 940.86328125
+        },
+        {
+          "cpu_core_s": 15.087424,
+          "peak_mib": 718.46875,
+          "rss_hwm_mib": 907.109375
+        }
+      ]
+    },
+    {
+      "offered_rps": 1.0,
+      "seconds": 60,
+      "rows": [
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1208.1202999688685,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1444.3710000487044,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1066.0503999097273,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1329.9638000316918,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1168.6682000290602,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1243.8150000525638,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1684.162399964407,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1078.1722000101581,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1451.4613000210375,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1588.1530999904498,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000,
+          "dimensionsMm": [
+            5781.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1387.8502000588924,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1494.254200020805,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1320.8313999930397,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1459.985899971798,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1256.120799924247,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1295.60740001034,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1109.60820002947,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1199.6779999462888,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1378.3411999465898,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1424.361899960786,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000,
+          "dimensionsMm": [
+            5781.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1374.7509999666363,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1129.59809997119,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1191.9460999779403,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1524.611199973151,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1407.9697000561282,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1551.9268000498414,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1258.4645000752062,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1316.9130999594927,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1063.9483999693766,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1647.5231000222266,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999,
+          "dimensionsMm": [
+            4181.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1578.4452999942005,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1206.7053000209853,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1690.4437000630423,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1121.0066999774426,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1861.3092000596225,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1728.4992000786588,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1395.172099932097,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1672.0605000155047,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1354.3115999782458,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1682.4933000607416,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999,
+          "dimensionsMm": [
+            4181.9155,
+            1377.9674,
+            239.9999
+          ]
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1081.9456999888644,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1340.2385000372306,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1664.9129000725225,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1217.2201999928802,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1561.5851000184193,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1591.0281999967992,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1260.9193000243977,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1625.099299941212,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1364.8664000211284,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1825.1318000257015,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999,
+          "dimensionsMm": [
+            3415.3159,
+            1786.1455,
+            482.0504
+          ]
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1066.835300065577,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1597.464399994351,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1075.9857000084594,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1339.7908000042662,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1344.5918000070378,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1114.5683999639004,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_dog",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1356.8430000450462,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "dual_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1459.8317000782117,
+          "approximate": true,
+          "originalTriangles": 1553596,
+          "renderedTriangles": 1000000
+        },
+        {
+          "case": "fab_arm",
+          "action": "frame",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1267.3404000233859,
+          "approximate": true,
+          "originalTriangles": 1297111,
+          "renderedTriangles": 999999
+        },
+        {
+          "case": "fab_dog",
+          "action": "preview-six",
+          "http": 200,
+          "code": 0,
+          "message": "OK",
+          "wall_ms": 1696.752000018023,
+          "approximate": true,
+          "originalTriangles": 1787105,
+          "renderedTriangles": 999999,
+          "dimensionsMm": [
+            3415.3159,
+            1786.1455,
+            482.0504
+          ]
+        }
+      ],
+      "counts": {
+        "200:0": 60
+      },
+      "success_rps": 0.9883256454529498,
+      "p50_ms": 1360.8547000330873,
+      "p95_ms": 1696.752000018023,
+      "cgroups": [
+        {
+          "cpu_core_s": 19.253082,
+          "peak_mib": 986.53125,
+          "rss_hwm_mib": 1177.9765625
+        },
+        {
+          "cpu_core_s": 20.523393,
+          "peak_mib": 885.484375,
+          "rss_hwm_mib": 1083.34765625
+        },
+        {
+          "cpu_core_s": 19.081059,
+          "peak_mib": 786.015625,
+          "rss_hwm_mib": 985.8515625
+        },
+        {
+          "cpu_core_s": 20.280624,
+          "peak_mib": 961.77734375,
+          "rss_hwm_mib": 1161.02734375
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "running_before_removal": true,
+      "oom_killed": false,
+      "removed": true
+    },
+    {
+      "running_before_removal": true,
+      "oom_killed": false,
+      "removed": true
+    },
+    {
+      "running_before_removal": true,
+      "oom_killed": false,
+      "removed": true
+    },
+    {
+      "running_before_removal": true,
+      "oom_killed": false,
+      "removed": true
+    }
+  ],
+  "protected_overflow": {
+    "case": "protected_overflow",
+    "action": "frame",
+    "http": 200,
+    "code": 422,
+    "message": "Protected model minimum exceeds display capacity; isolate a subset",
+    "wall_ms": 1193.6944999033585
+  },
+  "shared_cache": {
+    "enabled": true,
+    "tls": true,
+    "sts_prefix_only": true,
+    "image": "sha256:48247a7b1a3cead371de2a82bb6fc1c9c92480925978297af156ee95ea7357cb",
+    "cache_snapshots": [
+      {
+        "phase": "offered_0.5",
+        "object_count": 12,
+        "total_bytes": 98226336,
+        "sizes_bytes": [
+          3844504,
+          3844504,
+          3844504,
+          3844504,
+          8047684,
+          8047684,
+          8047684,
+          8047684,
+          12664396,
+          12664396,
+          12664396,
+          12664396
+        ]
+      },
+      {
+        "phase": "offered_1.0",
+        "object_count": 12,
+        "total_bytes": 98226336,
+        "sizes_bytes": [
+          3844504,
+          3844504,
+          3844504,
+          3844504,
+          8047684,
+          8047684,
+          8047684,
+          8047684,
+          12664396,
+          12664396,
+          12664396,
+          12664396
+        ]
+      },
+      {
+        "phase": "final",
+        "object_count": 12,
+        "total_bytes": 98226336,
+        "sizes_bytes": [
+          3844504,
+          3844504,
+          3844504,
+          3844504,
+          8047684,
+          8047684,
+          8047684,
+          8047684,
+          12664396,
+          12664396,
+          12664396,
+          12664396
+        ]
+      }
+    ],
+    "cache_objects": [
+      {
+        "team": 1,
+        "case": "dual_arm",
+        "face_cap": 446102,
+        "bytes": 8047684,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 1,
+        "case": "fab_arm",
+        "face_cap": 702587,
+        "bytes": 12664396,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 1,
+        "case": "fab_dog",
+        "face_cap": 212593,
+        "bytes": 3844504,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 2,
+        "case": "dual_arm",
+        "face_cap": 446102,
+        "bytes": 8047684,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 2,
+        "case": "fab_arm",
+        "face_cap": 702587,
+        "bytes": 12664396,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 2,
+        "case": "fab_dog",
+        "face_cap": 212593,
+        "bytes": 3844504,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 3,
+        "case": "dual_arm",
+        "face_cap": 446102,
+        "bytes": 8047684,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 3,
+        "case": "fab_arm",
+        "face_cap": 702587,
+        "bytes": 12664396,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 3,
+        "case": "fab_dog",
+        "face_cap": 212593,
+        "bytes": 3844504,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 4,
+        "case": "dual_arm",
+        "face_cap": 446102,
+        "bytes": 8047684,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 4,
+        "case": "fab_arm",
+        "face_cap": 702587,
+        "bytes": 12664396,
+        "hmac_verified": true,
+        "sts_read": true
+      },
+      {
+        "team": 4,
+        "case": "fab_dog",
+        "face_cap": 212593,
+        "bytes": 3844504,
+        "hmac_verified": true,
+        "sts_read": true
+      }
+    ],
+    "cleanup": [
+      {
+        "role": "render",
+        "removed": true,
+        "state": {
+          "Running": true,
+          "OOMKilled": false,
+          "ExitCode": 0,
+          "Status": "running"
+        }
+      },
+      {
+        "role": "render",
+        "removed": true,
+        "state": {
+          "Running": true,
+          "OOMKilled": false,
+          "ExitCode": 0,
+          "Status": "running"
+        }
+      },
+      {
+        "role": "render",
+        "removed": true,
+        "state": {
+          "Running": true,
+          "OOMKilled": false,
+          "ExitCode": 0,
+          "Status": "running"
+        }
+      },
+      {
+        "role": "render",
+        "removed": true,
+        "state": {
+          "Running": true,
+          "OOMKilled": false,
+          "ExitCode": 0,
+          "Status": "running"
+        }
+      },
+      {
+        "role": "minio",
+        "removed": true,
+        "state": {
+          "Running": true,
+          "OOMKilled": false,
+          "ExitCode": 0,
+          "Status": "running"
+        }
+      }
+    ],
+    "network_cleanup": {
+      "removed": true
+    },
+    "error": null,
+    "method": "Exact baseline main; only cache endpoint/env + isolated network added",
+    "restricted_denials": {
+      "list": "AccessDenied",
+      "read_original": "AccessDenied",
+      "overwrite_original": "AccessDenied"
+    },
+    "unique_expected_keys": 12,
+    "cache_object_notes": "Actual persisted derived GLBs, independently read using restricted STS and checked by HMAC. Object count is not a request-level hit rate; source preflight and native URDF still run."
+  }
+}

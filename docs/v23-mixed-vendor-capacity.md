@@ -32,7 +32,7 @@ All 12 test containers: OOMKilled=false, running at inspection, removed after ex
 
 `R_offered = 75 × active_team_fraction × active_editors_per_team × effective_commits_per_editor_per_second`
 
-Examples: 2% active × 1 × 0.33 = 0.495 RPS; 5% active × 1 × 0.33 = 1.238 RPS. The measured conservative short mixed-cold baseline is **0.5 offered RPS**, not a production SLA. At 4.898 core-s/success and 60% utilization, four *actually allocated* cores give 4×0.6/4.898 ≈ 0.49 RPS; only 0.4 reserved cores gives ≈0.049 RPS. For 1RPS at 5.322 core-s/request and 60% headroom approximate 8.9 actual cores; need real mixed soak, not a linear promise. Increasing memory alone cannot resolve CPU/cold cache misses. Initial resource request proposal: reserve nearer 1 CPU/Render Pod if available, keep one in-flight, use 2GiB limit with matching tested memory request planning (2GiB is a **proposed**, not tested, limit); if 1GiB hard cap, reject workloads conservatively and obtain further pressure/quality evidence. Use horizontal scale or validated scoped shared cache/preprocessing before raising face caps. Actual resource application, load mix, and final SLA are deployment gates.
+Examples: 2% active × 1 × 0.33 = 0.495 RPS; 5% active × 1 × 0.33 = 1.238 RPS. The measured conservative short mixed-cold baseline is **0.5 offered RPS**, not a production SLA. At 4.898 core-s/success and 60% utilization, four *actually allocated* cores give 4×0.6/4.898 ≈ 0.49 RPS; only 0.4 reserved cores gives ≈0.049 RPS. For 1RPS at 5.322 core-s/request and 60% headroom approximate 8.9 actual cores; need real mixed soak, not a linear promise. Increasing memory alone cannot resolve CPU/cold cache misses. Initial resource request proposal: reserve nearer 1 CPU/Render Pod if available, keep one in-flight, use 2GiB limit with matching tested memory request planning (2GiB was a **proposed** limit at this stage; see subsequent measured 2GiB follow-up below); if 1GiB hard cap, reject workloads conservatively and obtain further pressure/quality evidence. Use horizontal scale or validated scoped shared cache/preprocessing before raising face caps. Actual resource application, load mix, and final SLA are deployment gates.
 
 Keep 32MiB/source, 1.5M static display source, 3M original visible display ceiling and 1M display output; exact 1M per source/1.5M scene unchanged. Native URDF per-link proxy remains study-only; B1+G1 protected floor cannot yet fit. Do not silently lower native fidelity or raise limits from this test.
 
@@ -57,7 +57,7 @@ Evidence JSON (all per-request status, face counts, latency and cgroup measureme
 |---|---|---|
 | 副本數 | 起步 4 | 四隊混合實測 0.5 offered RPS 30/30，1 RPS 32/60（28 HTTP503）；不是正式 SLA |
 | CPU request / limit | 1000m / 1000m | 每個 Pod 1 CPU 是測試上限；100m 只保留 0.1 核調度資源，節點爭用期間不等同 1 核可用 |
-| Memory request / limit | 1.5 GiB / 2 GiB（建議） | 1 GiB 測試 cgroup 峰值 1025.5 MiB；四隊未優化峰值 1373.7 MiB、優化後 1015.7 MiB。2 GiB **尚未壓測**，目的是穩定性而非速度保證 |
+| Memory request / limit | 1.5 GiB / 2 GiB（建議） | 1 GiB 測試 cgroup 峰值 1025.5 MiB；四隊未優化峰值 1373.7 MiB、優化後 1015.7 MiB。2 GiB 為穩定性建議，已完成同條件補測（見後節），非速度保證 |
 | Pod 內並發 | 1 in-flight | 同時多筆渲染可能複製幾何、材質及 VTK 中間緩衝；勿僅因增加 RAM 而直接改為 2 |
 
 四副本起步合計 CPU request 4 核、memory request 6 GiB、memory limit 8 GiB（不含 API、PG、MinIO、AI）。如資源充足且容量管理需更保守，可將 memory request 同步設 2 GiB。K8s request 為調度保留，limit 為上限，需驗證實際節點資源及 throttling。0.5 RPS 的實測每成功請求含 busy 開銷為 4.898 core-s；1 RPS 為 5.322 core-s。四個實際可用核心 × 60% / 4.898 ≈ 0.49 RPS；1 RPS × 5.322 / 60% ≈ 8.9 核。這是 CPU sizing 估算而非線性擴容保證。若希望 1 RPS 無拒絕，先改善跨 Pod cache 命中與預處理，再用正式混合負載測定所需 replica（CPU 型工作現有單 in-flight），不能宣稱增加記憶體必然提高吞吐。
@@ -71,7 +71,7 @@ Evidence JSON (all per-request status, face counts, latency and cgroup measureme
 | 關節與組裝 | FK、link transform、scene transform、bounding envelope | 按原始 native pose 展開的 mesh、每個 occurrence 的場景/渲染表示、mapper / OpenGL buffer |
 | VTK 軟體算圖 | Mesa llvmpipe CPU rasterization、光照、影像 readback、PNG 壓縮（六視角為多次渲染） | depth、color、software framebuffer 與 PNG buffer；1000×700 RGBA 約 2.8 MB（僅一層） |
 
-注意：上述為實作與資料結構對應的**定性拆解**，尚未逐階段量測 CPU 百分比與 heap 分配比例。cgroup memory.peak 和 process RSS HWM 口徑不同，不得相加。原始 20 MB GLB 壓縮/序列化檔並不代表 live memory 20 MB。1 GiB 的風險在解碼、降面與渲染同時保留中間資料時出現；2 GiB 只留餘裕，需另測。
+注意：上述為實作與資料結構對應的**定性拆解**，尚未逐階段量測 CPU 百分比與 heap 分配比例。cgroup memory.peak 和 process RSS HWM 口徑不同，不得相加。原始 20 MB GLB 壓縮/序列化檔並不代表 live memory 20 MB。1 GiB 的風險在解碼、降面與渲染同時保留中間資料時出現；2 GiB 只留餘裕，同條件補測見後節。
 
 ### 目前是按場景動態降面，不是生成後一律先降面
 
@@ -98,3 +98,47 @@ flowchart LR
 - 下一階段可評估 AI 生成完成後／模型匯入後非同步預先產生常用 cap 的衍生 GLB（例如 250k、500k、750k），以減少首次打開的 cold cost；保留原始檔並在組裝時計算實際面額，適配既有 cap-keyed cache。這是**提案，未實作**；要測儲存額外成本、品質、命中率、預處理資源和失敗回退。不要在生成成功前阻塞 AI Worker，也不應直接永久降面原檔。
 
 來源：本倉庫 `src/workshop_render/geometry/scene_budget.py`、`docs/v23-shared-proxy-cache.md`、`docs/v23-mixed-vendor-capacity.md` 及同目錄原始 JSON。
+
+
+### 2 GiB 同條件補測（2026-12-23 08:18 local）
+
+同一 optimized image、四個團隊 cache scope、同模型、4×1 CPU、one-inflight、optional shared cache disabled、每 rate 60s，只有 memory/swap hard cap 改為 2048 MiB。仍是單次 repeat；不可把差異視為因果證明或正式 SLA。
+
+| RAM/Pod | Offered RPS | OK/total | 503 | P95 successful s | Peak cgroup/RSS MiB | CPU core-s / success (incl busy) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1.5 GiB | 0.5 | 30/30 | 0 | 7.480 | 846.7 / 1041.1 | 4.898 |
+| 2 GiB | 0.5 | 30/30 | 0 | 6.954 | 1362.4 / 1017.3 | 4.651 |
+| 1.5 GiB | 1 | 32/60 | 28 | 7.227 | 1015.7 / 1209.8 | 5.322 |
+| 2 GiB | 1 | 32/60 | 28 | 7.083 | 1456.5 / 1103.5 | 5.289 |
+
+**結論：**在測試 1 RPS 中，提升 1.5→2 GiB 沒有改善成功件數及 503；成功 P95 只差約 2%，屬單次觀測，不能保證性能改善。0.5 RPS P95 低約 7%；2 GiB peak cgroup 1456.5 MiB，顯示 1.5 GiB 可能只剩約 80 MiB 餘量（不同 run，不直接相等），2 GiB 約有 591 MiB 相對實際最高水位餘裕。保持 1 CPU/Pod、建議 1.5 GiB request／2 GiB memory limit、單 in-flight；2 GiB 本機已驗，正式 K8s 仍待測。不要把較高的 cgroup peak 誤解為 2 GiB 一定多耗記憶體；allocator、page cache、實際請求/完成時序等都影響 high-water mark。四個隔離容器均 OOMKilled=false，正常移除。
+
+Raw evidence: `performance/v23-mixed-optimized-4team-2048mib.json`。與 1.5 GiB 對照設定一致。
+
+實際觸發時點補充：AI upstream 的交付驗證不呼叫 Render 算圖；AI 提供模型＋六張預覽。使用者匯入／首次進入編輯或儲存 preview-six 時可能已觸發 display LOD（尤其資產缺少完整 geometry metadata 時），但不是每次生成完成就固定降到某面數。API `v23_platform/editor.py` 的 `source_meta` 在 user editor operation 做 `preview-six(..., interactionProxy=True, cacheScope=workspace)`；`preview_display` 也以同一方向產生顯示代理，原始檔不變。真正進入組裝，依實際 visible occurrences 重新配置 cap。
+
+## 共享快取四隊混合實測（2026-12-23，追加）
+
+在相同 optimized image、四個隊伍 scope、4×1 CPU/2 GiB、one-inflight、相同真實 URDF + 合成 999,698 面 GLB、同 60 秒 × 0.5 / 1 RPS 順序下，只增設隔離的私有 TLS MinIO shared proxy cache。以動態生成的 STS credential 只允許 cache prefix GetObject/PutObject，HMAC 簽章與 key 含 scope。此組第 2 階段 1 RPS 從前一階段暖 cache 繼續，**不是冷 1 RPS**。
+
+| Offered RPS / cache | OK/total | 503 | Achieved RPS | p50 / p95 success (s) | CPU core-s/success | Peak cgroup MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.5 / off (2 GiB) | 30/30 | 0 | 0.483 | 4.716 / 6.954 | 4.651 | 1362.4 |
+| 0.5 / on (2 GiB) | 30/30 | 0 | 0.501 | 1.658 / 6.782 | 2.548 | 844.3 |
+| 1 / off (2 GiB) | 32/60 | 28 | 0.529 | 5.257 / 7.083 | 5.289 | 1456.5 |
+| 1 / on (2 GiB, warmed) | 60/60 | 0 | 0.988 | 1.361 / 1.697 | 1.319 | 986.5 |
+
+- 1 RPS 暖快取：成功 32/60 → 60/60，成功影格 P95 7.083 → 1.697 秒，約 -76%；含 busy 開銷 CPU 核秒/成功 5.289 → 1.319，約 -75%。0.5 階段仍有 cold tail；這是本機單次 repeat，不代表真正的冷啟動 1 RPS 或正式 1 RPS SLA。
+- 12 個預期衍生 objects（4 scope × 3 cap）在 0.5 階段建完，1 RPS 未新增；共 98,226,336 bytes（93.68 MiB），全部以 restricted STS 經 TLS 讀回驗證 HMAC 與 GLB signature。ListBucket、read original、overwrite original 全部 AccessDenied；無可見跨 scope 高速複用。物件數不是逐請求命中率。
+- 4 Render + 1 MinIO 測試容器皆 running、OOMKilled=false，已精確核對 ID/name 移除、隔離網路移除。正式 MinIO IAM/TLS/CA/HMAC/quota/lifecycle 與 K8s 冷/暖負載、30min/4h soak 仍待驗。Shared cache 預設關閉，正式啟用需按部署權限、驗收放行；不因本機通過而自動開啟。
+- 依 1.319 core-s/success 暖期成本，4 × 0.6 / 1.319 ≈ 1.82 RPS 為 CPU sizing 理論值，**只實測至 1 RPS warm**，不可寫成 2 RPS 保證。若要提高多隊冷起載，優先評估生成/匯入後的常用 cap 預處理、以每隊 storage quota/TTL 受控分配；任務仍完成後才可檢視，不把衍生製作堵住 AI worker。
+
+可重現：
+
+```powershell
+python benchmarks/v23_mixed_shared_cache.py <public-fixtures-ready-dir> cache-4team-2048.json --image workshop-render:v23-mixed-opt-local
+```
+
+Raw evidence: `performance/v23-mixed-shared-cache-4team-2048mib.json`（保存逐請求供交叉理解、cache audit 與清理結果，排除隨機容器/網路 ID 與名字；原始報告 SHA256 77ed89ce94aef12dd73b0674a26d0754aca87307fe02826efc29cd39827d62cb）。
+
+Benchmark code was executed with SHA256 `90cf55b5e8a84fea671ed0593888442dc58618c272cd15b0d8c13e8e88a5579e`; subsequent committed version only sorts imports, formats code and replaces an equivalent zero-argument lambda with a function. Ruff and Python compilation passed; no production render implementation changed in this benchmark commit.
