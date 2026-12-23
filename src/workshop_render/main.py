@@ -226,7 +226,7 @@ async def run(action: str, request: Request):
         except AssetIntegrityError:
             return business(
                 503, "Asset transfer integrity check failed", status_code=503,
-                headers={"Retry-After": "1"},
+                headers={"Retry-After": "1", "X-Render-Reject-Reason": "asset-integrity"},
             )
         except BodyLimitExceeded:
             return business(413, "Render request body exceeds its declared limit", status_code=413)
