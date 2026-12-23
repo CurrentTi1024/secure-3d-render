@@ -1,0 +1,199 @@
+{
+  "path": "linux-sibling-direct-smoke",
+  "planned": 8,
+  "observed": 8,
+  "success": 8,
+  "failures": 0,
+  "body_bytes": 31444666,
+  "rps": 2.0,
+  "rows": [
+    {
+      "protocol": "raw",
+      "seq": 0,
+      "status": 200,
+      "sender": {
+        "bytes": 31444666,
+        "match": true,
+        "first_bad_block": null
+      },
+      "server": {
+        "seq": 0,
+        "header_match": true,
+        "raw": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        }
+      },
+      "elapsed_s": 0.165754752999419,
+      "ok": true
+    },
+    {
+      "protocol": "h11",
+      "seq": 1,
+      "status": 200,
+      "sender": {
+        "bytes": 31444666,
+        "match": true,
+        "first_bad_block": null
+      },
+      "server": {
+        "seq": 1,
+        "header_match": true,
+        "raw": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        },
+        "asgi": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        }
+      },
+      "elapsed_s": 0.2408035230000678,
+      "ok": true
+    },
+    {
+      "protocol": "raw",
+      "seq": 2,
+      "status": 200,
+      "sender": {
+        "bytes": 31444666,
+        "match": true,
+        "first_bad_block": null
+      },
+      "server": {
+        "seq": 2,
+        "header_match": true,
+        "raw": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        }
+      },
+      "elapsed_s": 0.1569882959993265,
+      "ok": true
+    },
+    {
+      "protocol": "h11",
+      "seq": 3,
+      "status": 200,
+      "sender": {
+        "bytes": 31444666,
+        "match": true,
+        "first_bad_block": null
+      },
+      "server": {
+        "seq": 3,
+        "header_match": true,
+        "raw": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        },
+        "asgi": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        }
+      },
+      "elapsed_s": 0.2490648399998463,
+      "ok": true
+    },
+    {
+      "protocol": "raw",
+      "seq": 4,
+      "status": 200,
+      "sender": {
+        "bytes": 31444666,
+        "match": true,
+        "first_bad_block": null
+      },
+      "server": {
+        "seq": 4,
+        "header_match": true,
+        "raw": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        }
+      },
+      "elapsed_s": 0.15648925499954203,
+      "ok": true
+    },
+    {
+      "protocol": "h11",
+      "seq": 5,
+      "status": 200,
+      "sender": {
+        "bytes": 31444666,
+        "match": true,
+        "first_bad_block": null
+      },
+      "server": {
+        "seq": 5,
+        "header_match": true,
+        "raw": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        },
+        "asgi": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        }
+      },
+      "elapsed_s": 0.25448167900140106,
+      "ok": true
+    },
+    {
+      "protocol": "raw",
+      "seq": 6,
+      "status": 200,
+      "sender": {
+        "bytes": 31444666,
+        "match": true,
+        "first_bad_block": null
+      },
+      "server": {
+        "seq": 6,
+        "header_match": true,
+        "raw": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        }
+      },
+      "elapsed_s": 0.1543651840001985,
+      "ok": true
+    },
+    {
+      "protocol": "h11",
+      "seq": 7,
+      "status": 200,
+      "sender": {
+        "bytes": 31444666,
+        "match": true,
+        "first_bad_block": null
+      },
+      "server": {
+        "seq": 7,
+        "header_match": true,
+        "raw": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        },
+        "asgi": {
+          "bytes": 31444666,
+          "match": true,
+          "first_bad_block": null
+        }
+      },
+      "elapsed_s": 0.2442474540002877,
+      "ok": true
+    }
+  ]
+}
