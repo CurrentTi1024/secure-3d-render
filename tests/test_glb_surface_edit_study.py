@@ -143,3 +143,65 @@ def test_touch_disjoint_and_complete_removal_fail_closed(lo,hi,msg):
     data,_ = fixture()
     with pytest.raises(InvalidInput,match=msg):
         cut(data,lo,hi)
+
+
+def test_vectorized_classifier_bypasses_inside_outside_and_touch(monkeypatch):
+    import workshop_render.geometry.glb_surface_edit_study as study
+
+    positions = np.array([
+        [2,2,0],[3,2,0],[2,3,0],      # outside
+        [-.2,-.2,0],[.2,-.2,0],[0,.2,0], # inside
+        [-1,0,0],[1,0,0],[0,1,0],    # boundary
+        [-.4,-.4,.5],[.4,-.4,.5],[0,.4,.5], # exactly touching Z upper
+    ],dtype=float)
+    normals = np.tile([0.,0.,1.],(len(positions),1))
+    faces = np.arange(len(positions)).reshape(-1,3)
+    calls = []
+    real_cut = study._cut_triangle
+
+    def counted(tri, lo, hi):
+        calls.append(tri.copy())
+        return real_cut(tri,lo,hi)
+
+    monkeypatch.setattr(study,"_cut_triangle",counted)
+    out, inds, a0, a1, changed = study._clip_primitive(
+        {"POSITION":positions,"NORMAL":normals},faces,positions,
+        np.array([-.5,-.5,-.5]),np.array([.5,.5,.5]),[0],100)
+    assert len(calls)==1
+    np.testing.assert_array_equal(calls[0],positions[faces[2]])
+    np.testing.assert_array_equal(out["POSITION"][inds[0]],positions[faces[0]])
+    np.testing.assert_array_equal(out["POSITION"][inds[1]],positions[faces[3]])
+    assert changed and 0 < a1 < a0
+
+
+def test_boundary_candidate_budget_rejects_before_expensive_clipping(monkeypatch):
+    import workshop_render.geometry.glb_surface_edit_study as study
+
+    data,_ = fixture(shared=True)
+    monkeypatch.setattr(study,"MAX_BOUNDARY_FACES",1)
+    def fail(*args):
+        pytest.fail("Expensive clip called despite exceeded boundary budget")
+    monkeypatch.setattr(study,"_cut_triangle",fail)
+    with pytest.raises(InvalidInput,match="boundary clipping budget exceeded"):
+        cut(data)
+
+
+def test_experiment_limit_never_implicitly_exceeds_conservative_default():
+    data,_=fixture()
+    with pytest.raises(InvalidInput,match="Invalid experimental source face limit"):
+        edit_surface_glb(data,cutter_min_m=[-.5,-.5,-.1],cutter_max_m=[.5,.5,.1],
+                         experimental_face_limit=1_000_001)
+    with pytest.raises(InvalidInput,match="Triangle budget exceeded"):
+        edit_surface_glb(data,cutter_min_m=[-.5,-.5,-.1],cutter_max_m=[.5,.5,.1],
+                         experimental_face_limit=1)
+
+
+def test_real_large_boundary_budget_with_overlapping_triangles(monkeypatch):
+    import workshop_render.geometry.glb_surface_edit_study as study
+
+    p = np.array([[-1,0,0],[1,0,0],[0,1,0]],dtype=float)
+    faces = np.tile([0,1,2], (study.MAX_BOUNDARY_FACES+1,1))
+    monkeypatch.setattr(study,"_cut_triangle",lambda *args: pytest.fail("Boundary budget not enforced"))
+    with pytest.raises(InvalidInput,match="boundary clipping budget exceeded"):
+        study._clip_primitive({"POSITION":p},faces,p,
+                             np.array([-.5,-.5,-.5]),np.array([.5,.5,.5]),[0],100_000)

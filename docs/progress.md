@@ -148,3 +148,5 @@ Implemented dynamic original 3M / visible 1M triangle display budget, dense stat
 ### Independent GLB geometry study (2026-12-23)
 
 Experimental static surface editing and rectangular-solid subtraction validated; no API/UI/main merge and no general solid hollowing or million-triangle guarantee. See docs/glb-edit-study-20261223.md for results and release gates.
+
+Independent GLB study follow-up: vectorized static surface clipping, conservative default 10k; explicit synthetic 1M planar/curved evidence passed in 1 CPU/2 GiB, 25k boundary guard. No API/UI, real fab model or arbitrary solid certification.

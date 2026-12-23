@@ -1,0 +1,339 @@
+[
+  {
+    "requested_faces": 10000,
+    "original_faces": 10000,
+    "result_faces": 8464,
+    "source_bytes": 288304,
+    "derived_bytes": 262384,
+    "source_sha256": "91ad208be3fa55471718921d75d1336b9a3d8a8bbb108b130f863c0f98d1d573",
+    "derived_sha256": "b58562fed7f4a1f7b34803d1beefb735d29b8438680bfe8a730d558f518b5065",
+    "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+    "materials_equal": true,
+    "original_sha_unchanged": true,
+    "area_actual_m2": 6.553519961099624,
+    "area_expected_m2": 6.55352,
+    "geometry_elapsed_s": 0.06684401305392385,
+    "cgroup_before": {
+      "memory.current": "115863552",
+      "memory.peak": "115867648",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "cgroup_after_edit": {
+      "memory.current": "117166080",
+      "memory.peak": "117166080",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "original_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "result_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "different_pixels": 31416,
+    "cgroup_after_render": {
+      "memory.current": "882835456",
+      "memory.peak": "912191488",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    }
+  },
+  {
+    "requested_faces": 1000000,
+    "original_faces": 1000000,
+    "result_faces": 822156,
+    "source_bytes": 28065956,
+    "derived_bytes": 23251764,
+    "source_sha256": "317e667ff7c38b4eee3620a7afb761c6013219c0c9f6dd4993c411060bd4307e",
+    "derived_sha256": "eb832cadb3d81203cd6661aed12994d37ba5de765d917744b85f2c2be011cbb0",
+    "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+    "materials_equal": true,
+    "original_sha_unchanged": true,
+    "area_actual_m2": 6.553519961189031,
+    "area_expected_m2": 6.55352,
+    "geometry_elapsed_s": 1.6017951659159735,
+    "cgroup_before": {
+      "memory.current": "61820928",
+      "memory.peak": "125976576",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "cgroup_after_edit": {
+      "memory.current": "288518144",
+      "memory.peak": "324513792",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "original_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "result_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "different_pixels": 31416,
+    "cgroup_after_render": {
+      "memory.current": "549220352",
+      "memory.peak": "638783488",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    }
+  },
+  {
+    "requested_faces": 250000,
+    "original_faces": 250000,
+    "result_faces": 206356,
+    "source_bytes": 7033936,
+    "derived_bytes": 5894912,
+    "source_sha256": "789a1512e857e4249fa04a7980bd963ce82fdaeae18c1c0159fc57dc27afdda8",
+    "derived_sha256": "f94dc9fa907aab4c1cb9baad07189cf3e6f1ec8244e03d6f572e913afe966d4b",
+    "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+    "materials_equal": true,
+    "original_sha_unchanged": true,
+    "area_actual_m2": 6.553519961099624,
+    "area_expected_m2": 6.55352,
+    "geometry_elapsed_s": 0.5017440419178456,
+    "cgroup_before": {
+      "memory.current": "40386560",
+      "memory.peak": "55980032",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "cgroup_after_edit": {
+      "memory.current": "95916032",
+      "memory.peak": "104611840",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "original_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "result_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "different_pixels": 31416,
+    "cgroup_after_render": {
+      "memory.current": "254627840",
+      "memory.peak": "291946496",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    }
+  },
+  {
+    "requested_faces": 50000,
+    "original_faces": 49284,
+    "result_faces": 41212,
+    "source_bytes": 1396084,
+    "derived_bytes": 1207188,
+    "source_sha256": "44828b631dc128a357e5e54510b0a66881a4d0d1f29360c21dcfd955347dbc0f",
+    "derived_sha256": "9578a4599ba1963e6a7c55afcb764423e0eaca2eda1ac13b26573610b84c577f",
+    "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+    "materials_equal": true,
+    "original_sha_unchanged": true,
+    "area_actual_m2": 6.553519961099624,
+    "area_expected_m2": 6.55352,
+    "geometry_elapsed_s": 0.1553824149305001,
+    "cgroup_before": {
+      "memory.current": "35426304",
+      "memory.peak": "37416960",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "cgroup_after_edit": {
+      "memory.current": "46813184",
+      "memory.peak": "46813184",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "original_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "result_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ]
+  },
+  {
+    "requested_faces": 500000,
+    "original_faces": 498436,
+    "result_faces": 410232,
+    "source_bytes": 14003344,
+    "derived_bytes": 11650620,
+    "source_sha256": "995ce909257474d2b9794cbe44af4199dc6e4c8ad9966d32b04da9f6e60eaeab",
+    "derived_sha256": "e7cf71b37ce8fbd12bd17d5192d4682e2cf4bb2dd6172863808b225ab1867f5b",
+    "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+    "materials_equal": true,
+    "original_sha_unchanged": true,
+    "area_actual_m2": 6.553519961186668,
+    "area_expected_m2": 6.55352,
+    "geometry_elapsed_s": 0.7734654119703919,
+    "cgroup_before": {
+      "memory.current": "47710208",
+      "memory.peak": "79724544",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "cgroup_after_edit": {
+      "memory.current": "178429952",
+      "memory.peak": "178429952",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "original_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "result_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ]
+  },
+  {
+    "requested_faces": 100000,
+    "original_faces": 99856,
+    "result_faces": 83088,
+    "source_bytes": 2818124,
+    "derived_bytes": 2400844,
+    "source_sha256": "5e60abca77f29a0de16abd33207f81c9b783b7db0660ef898ba1ed6ebd4e469d",
+    "derived_sha256": "9c74db7f22a7908816c66687d1906ae31abb64888e18dda10ffce27a0c527e05",
+    "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+    "materials_equal": true,
+    "original_sha_unchanged": true,
+    "area_actual_m2": 6.553519961099624,
+    "area_expected_m2": 6.55352,
+    "geometry_elapsed_s": 0.23801118799019605,
+    "cgroup_before": {
+      "memory.current": "37146624",
+      "memory.peak": "41775104",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "cgroup_after_edit": {
+      "memory.current": "54005760",
+      "memory.peak": "63078400",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "original_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "result_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ]
+  },
+  {
+    "shape": "cylinders",
+    "requested_faces": 1000000,
+    "original_faces": 1000000,
+    "result_faces": 948058,
+    "boundary_candidates": 2064,
+    "source_bytes": 28065964,
+    "derived_bytes": 26710884,
+    "source_sha256": "d727c966c27c3a02cca8af21ebcc3f52c8e3e1791a64108f323f66332f275b9e",
+    "derived_sha256": "9f2a17b507a11d0cd8685bbcff3447c7836309e92e0e5c5d84aacd8f73ee3ee9",
+    "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+    "materials_equal": true,
+    "original_sha_unchanged": true,
+    "area_actual_m2": 26.77395524183923,
+    "area_expected_m2": null,
+    "geometry_elapsed_s": 1.4360441019525751,
+    "cgroup_before": {
+      "memory.current": "73551872",
+      "memory.peak": "137707520",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "cgroup_after_edit": {
+      "memory.current": "319590400",
+      "memory.peak": "350289920",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "original_anchor_m": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "result_anchor_m": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "different_pixels": 17245,
+    "paired_render_elapsed_s": 1.3660288129467517,
+    "cgroup_after_render": {
+      "memory.current": "525037568",
+      "memory.peak": "676929536",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    }
+  },
+  {
+    "shape": "planes",
+    "requested_faces": 1000000,
+    "original_faces": 1000000,
+    "result_faces": 822156,
+    "boundary_candidates": 3440,
+    "source_bytes": 28065956,
+    "derived_bytes": 23251764,
+    "source_sha256": "317e667ff7c38b4eee3620a7afb761c6013219c0c9f6dd4993c411060bd4307e",
+    "derived_sha256": "eb832cadb3d81203cd6661aed12994d37ba5de765d917744b85f2c2be011cbb0",
+    "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+    "materials_equal": true,
+    "original_sha_unchanged": true,
+    "area_actual_m2": 6.553519961189031,
+    "area_expected_m2": 6.55352,
+    "geometry_elapsed_s": 1.6031633839011192,
+    "cgroup_before": {
+      "memory.current": "145100800",
+      "memory.peak": "209522688",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "cgroup_after_edit": {
+      "memory.current": "366022656",
+      "memory.peak": "402018304",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    },
+    "original_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "result_anchor_m": [
+      0.0,
+      -1.0,
+      0.5
+    ],
+    "different_pixels": 31416,
+    "paired_render_elapsed_s": 1.4793124980060384,
+    "cgroup_after_render": {
+      "memory.current": "1312493568",
+      "memory.peak": "1393897472",
+      "memory.max": "2147483648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+    }
+  }
+]

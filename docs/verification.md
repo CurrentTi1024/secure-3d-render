@@ -333,3 +333,5 @@ All rendered exact (`approximate:false`). Five front images changed after first 
 ### Independent GLB editing evidence (2026-12-23)
 
 32 local tests passed; 4/4 local demo GLBs reloaded and rendered in 1 CPU / 1 GiB actual Docker. Exact material and source hashes checked, synthetic UV/texture preservation verified. See docs/glb-edit-study-20261223.md; not production acceptance.
+
+Dense GLB follow-up: 36 tests passed, 6 staged synthetic CPU Docker runs and 1M planar/curved paired PNGs succeeded; four existing local demo PNG pairs unchanged by optimization. Full measurements and caveats in docs/glb-edit-study-20261223.md and adjacent JSON.

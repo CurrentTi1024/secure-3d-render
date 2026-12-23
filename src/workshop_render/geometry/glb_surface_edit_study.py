@@ -36,6 +36,10 @@ from .glb_edit_study import (
 _DTYPES = {5121: np.dtype("<u1"), 5123: np.dtype("<u2"), 5125: np.dtype("<u4"),
            5126: np.dtype("<f4")}
 _WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+# Explicit experiment ceiling; default remains conservative (10k).
+MAX_EXPERIMENT_FACES = 1_000_000
+MAX_EXPERIMENT_RESULT_FACES = 1_500_000
+MAX_BOUNDARY_FACES = 25_000
 
 
 @dataclass(frozen=True)
@@ -50,6 +54,7 @@ class SurfaceEditResult:
     edited_primitives: int
     removed_primitives: int
     unchanged_primitives: int
+    boundary_candidates: int
     image_sha256: tuple[str, ...]
     original_anchor_m: tuple[float, float, float]
     result_anchor_m: tuple[float, float, float]
@@ -227,68 +232,91 @@ def _cut_triangle(world_tri, lo, hi):
     return outside, _polygon_area(remainder)
 
 
-def _clip_primitive(attrs, faces, world_positions, lo, hi):
-    areas = _triangle_areas(world_positions, faces)
-    require((areas > EPS ** 2).all(), "Degenerate authored face unsupported")
-    source_area = float(areas.sum())
-    # Bypass unaffected primitives entirely. Their local arrays/indices remain
-    # numerically unchanged except harmless normalized integer -> float32.
-    triangle_lo, triangle_hi = world_positions[faces].min(axis=1), world_positions[faces].max(axis=1)
-    possible = np.all((triangle_hi > lo + EPS) & (triangle_lo < hi - EPS), axis=1)
-    if not possible.any():
-        return attrs, faces, source_area, source_area, False
+def _clip_primitive(attrs, faces, world_positions, lo, hi, budget, max_result_faces):
+    """Classify triangles in bounded NumPy chunks; clip only boundary candidates."""
+    retained, crossing = [], []
+    source_area = removed = 0.0
+    for start in range(0, len(faces), 65_536):
+        block = faces[start:start + 65_536]
+        tri = world_positions[block]
+        areas = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0],
+                                       tri[:, 2] - tri[:, 0]), axis=1) / 2
+        require((areas > EPS ** 2).all(), "Degenerate authored face unsupported")
+        source_area += float(areas.sum())
+        lower, upper = tri.min(axis=1), tri.max(axis=1)
+        possible = np.all((upper > lo + EPS) & (lower < hi - EPS), axis=1)
+        # A triangle lying completely on a box plane is outside (touching).
+        inside = possible & np.all((lower >= lo - EPS) & (upper <= hi + EPS), axis=1)
+        boundary = possible & ~inside
+        count = int(boundary.sum())
+        budget[0] += count
+        require(budget[0] <= MAX_BOUNDARY_FACES, "Study boundary clipping budget exceeded")
+        retained.append(block[~possible])
+        crossing.append(block[boundary])
+        removed += float(areas[inside].sum())
     values = {k: [] for k in attrs}
-    ids = {}
     output_faces = []
-    removed = 0.0
+    original_vertices = len(world_positions)
 
-    def append_triangle(original_face, weights):
+    def append_triangle(original_face, weights, ids):
         points = weights @ world_positions[original_face]
         if float(np.linalg.norm(np.cross(points[1] - points[0], points[2] - points[0]))) <= EPS ** 2:
             return
         local_rows = {k: weights @ arr[original_face] for k, arr in attrs.items()}
+        original_vertex = np.max(weights, axis=1) >= 1 - EPS
         if "NORMAL" in local_rows:
             rows = local_rows["NORMAL"]
             norms = np.linalg.norm(rows, axis=1)
             require((norms > EPS).all(), "Interpolated opposing normals are ambiguous")
-            # Only normalize newly created vertices; original vertex values remain intact.
-            original_vertex = np.max(weights, axis=1) >= 1 - EPS
             rows[~original_vertex] /= norms[~original_vertex, None]
         indices = []
         for i in range(3):
-            key = tuple(float(v) for k in attrs for v in np.round(local_rows[k][i], 12))
+            if original_vertex[i]:
+                indices.append(int(original_face[np.argmax(weights[i])]))
+                continue
+            # Share intersections within a source triangle, but do not weld
+            # unrelated authored vertices or destroy UV/material seams.
+            key = tuple(np.round(weights[i], 12))
             if key not in ids:
-                ids[key] = len(values["POSITION"])
+                ids[key] = original_vertices + len(values["POSITION"])
                 for k in attrs:
                     values[k].append(local_rows[k][i])
             indices.append(ids[key])
         if len(set(indices)) == 3:
             output_faces.append(indices)
-            require(len(output_faces) <= MAX_RESULT_FACES, "Surface edit face budget exceeded")
+            require(len(output_faces) <= max_result_faces,
+                    "Surface edit face budget exceeded")
 
-    for i, face in enumerate(faces):
-        if not possible[i]:
-            append_triangle(face, np.eye(3))
-            continue
-        pieces, inside_area = _cut_triangle(world_positions[face], lo, hi)
-        # If only touching (zero positive area), retain the source triangle
-        # rather than fragmenting it gratuitously.
-        if inside_area <= EPS ** 2:
-            append_triangle(face, np.eye(3))
-            continue
-        removed += inside_area
-        for poly in pieces:
-            for j in range(1, len(poly) - 1):
-                append_triangle(face, np.array([poly[0][3:], poly[j][3:], poly[j + 1][3:]]))
+    for group in crossing:
+        for face in group:
+            pieces, inside_area = _cut_triangle(world_positions[face], lo, hi)
+            if inside_area <= EPS ** 2:
+                output_faces.append(face.tolist())
+                continue
+            removed += inside_area
+            ids = {}
+            for poly in pieces:
+                for j in range(1, len(poly) - 1):
+                    append_triangle(face, np.array([poly[0][3:], poly[j][3:], poly[j + 1][3:]]), ids)
     if removed <= EPS ** 2:
         return attrs, faces, source_area, source_area, False
-    if not output_faces:
+    if output_faces:
+        retained.append(np.asarray(output_faces, dtype=np.int64))
+    out_f = np.concatenate(retained, axis=0)
+    if not len(out_f):
         require(np.isclose(removed, source_area, rtol=1e-6, atol=EPS ** 2),
                 "Unexpected complete primitive loss")
         return None, None, source_area, 0.0, True
-    out_f = np.asarray(output_faces, dtype=np.int64)
-    out = {k: np.asarray(v, dtype=float) for k, v in values.items()}
-    return out, out_f, source_area, source_area - removed, True
+    require(len(out_f) <= max_result_faces, "Surface edit face budget exceeded")
+    # Compact original indexed vertices without converting each triangle to
+    # Python objects. Generated vertices append after the original index range.
+    used, remapped = np.unique(out_f, return_inverse=True)
+    out = {}
+    for k, arr in attrs.items():
+        if values[k]:
+            arr = np.concatenate((arr, np.asarray(values[k], dtype=float)))
+        out[k] = arr[used]
+    return out, remapped.reshape(-1, 3), source_area, source_area - removed, True
 
 
 class _Writer:
@@ -364,7 +392,7 @@ def _mesh_stats(doc, raw):
     return counts, areas, np.vstack(vertices)
 
 
-def _edit(data, lo, hi):
+def _edit(data, lo, hi, max_result_faces):
     original = _json(data)
     world = _world_matrices(original)
     raw = _bin(data)
@@ -380,6 +408,7 @@ def _edit(data, lo, hi):
     counts_before = counts_after = edited = removed = unchanged = 0
     area_before = expected_area = 0.0
     original_points = []
+    boundary_budget = [0]
     for i, mat in world.items():
         node = original["nodes"][i]
         if "mesh" not in node:
@@ -394,7 +423,7 @@ def _edit(data, lo, hi):
             require(np.isfinite(wp).all() and np.abs(wp).max() <= MAX_ABS_METRES,
                     "Geometry outside bounded study world range")
             original_points.append(wp[np.unique(faces)])
-            av, af, a0, a1, changed = _clip_primitive(attrs, faces, wp, lo, hi)
+            av, af, a0, a1, changed = _clip_primitive(attrs, faces, wp, lo, hi, boundary_budget, max_result_faces)
             counts_before += len(faces)
             area_before += a0
             expected_area += a1
@@ -405,7 +434,7 @@ def _edit(data, lo, hi):
             edited += int(changed)
             unchanged += int(not changed)
             counts_after += len(af)
-            require(counts_after <= MAX_RESULT_FACES, "Edited scene face budget exceeded")
+            require(counts_after <= max_result_faces, "Edited scene face budget exceeded")
             new_prim = copy.deepcopy(prim)
             new_prim["attributes"] = {k: writer.accessor(v, position=(k == "POSITION"))
                                       for k, v in av.items()}
@@ -427,7 +456,7 @@ def _edit(data, lo, hi):
     require(edited + removed > 0 and area_before > expected_area,
             "Cutter does not remove positive surface area")
     output = writer.finish()
-    inspect_glb(output, max_faces=MAX_RESULT_FACES)
+    inspect_glb(output, max_faces=max_result_faces)
     check = _json(output)
     out_raw = _bin(output)
     count, area, result_points = _mesh_stats(check, out_raw)
@@ -456,20 +485,25 @@ def _edit(data, lo, hi):
         derived_sha256=hashlib.sha256(output).hexdigest(),
         original_faces=counts_before, result_faces=counts_after, source_area_m2=area_before,
         result_area_m2=area, edited_primitives=edited, removed_primitives=removed,
-        unchanged_primitives=unchanged, image_sha256=tuple(image_sha),
+        unchanged_primitives=unchanged, boundary_candidates=boundary_budget[0],
+        image_sha256=tuple(image_sha),
         original_anchor_m=_anchor(np.vstack(original_points)),
         result_anchor_m=_anchor(result_points),
     )
 
 
-def edit_surface_glb(data, *, cutter_min_m, cutter_max_m):
+def edit_surface_glb(data, *, cutter_min_m, cutter_max_m, experimental_face_limit=MAX_STUDY_FACES):
     """Clip all active static primitives in authored model metres; never cap."""
     require(type(data) is bytes, "Immutable GLB bytes are required")
     lo, hi = _bounded_vec(cutter_min_m), _bounded_vec(cutter_max_m)
     require((hi - lo >= MIN_DIM_METRES).all(), "Invalid cutter extents")
+    require(type(experimental_face_limit) is int and 0 < experimental_face_limit <= MAX_EXPERIMENT_FACES,
+            "Invalid experimental source face limit")
+    max_result_faces = MAX_RESULT_FACES if experimental_face_limit <= MAX_STUDY_FACES else min(
+        experimental_face_limit + MAX_BOUNDARY_FACES * 12, MAX_EXPERIMENT_RESULT_FACES)
     source_sha = hashlib.sha256(data).hexdigest()
     with decode_input():
-        inspect_glb(data, max_faces=MAX_STUDY_FACES)
-        result = _edit(data, lo, hi)
+        inspect_glb(data, max_faces=experimental_face_limit)
+        result = _edit(data, lo, hi, max_result_faces)
     require(hashlib.sha256(data).hexdigest() == source_sha, "Source bytes changed")
     return result
