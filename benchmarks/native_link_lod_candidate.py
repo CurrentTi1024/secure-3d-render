@@ -1,0 +1,157 @@
+"""Native LOD public-model smoke with the real private HTTP entry point.
+
+Run only with the 16-model explicitly approved public RobotLibrary manifest.
+No external network, production token, or user assets are needed.
+"""
+
+import argparse
+import base64
+import hashlib
+import io
+import json
+import os
+import secrets
+import threading
+import time
+from pathlib import Path
+
+import httpx
+import numpy as np
+import uvicorn
+from PIL import Image
+
+MODELS = ("models/techman/techman-tm16x.zip", "models/techman/techman-tm20x.zip")
+
+
+def run(public, output):
+    manifest = {r["file"]: r["sha256"] for r in json.loads((public / "manifest.json").read_text())}
+    raw = {f"r{i}": (public / name).read_bytes() for i, name in enumerate(MODELS)}
+    sha = {key: hashlib.sha256(data).hexdigest() for key, data in raw.items()}
+    assert all(sha[f"r{i}"] == manifest[name] for i, name in enumerate(MODELS))
+    os.environ["WORKER_TOKEN"] = secrets.token_hex(24)
+    os.environ.pop("URDF_DISPLAY_LOD", None)
+    from workshop_render import main
+    from workshop_render.geometry import native_lod
+
+    # Run actual Uvicorn loopback in one isolated container, no published port.
+    config = uvicorn.Config(main.app, host="127.0.0.1", port=8922, log_level="warning")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    report = {"fixtures": {name: sha[f"r{i}"] for i, name in enumerate(MODELS)}, "steps": []}
+    try:
+        with httpx.Client(
+            base_url="http://127.0.0.1:8922",
+            headers={"Authorization": "Bearer " + main.TOKEN},
+            timeout=100,
+            trust_env=False,
+        ) as client:
+            for _ in range(100):
+                try:
+                    health = client.get("/health").json()["data"]
+                    if health and health["ready"]:
+                        report["backend"] = health["backend"]
+                        break
+                except httpx.TransportError:
+                    pass
+                time.sleep(.1)
+            else:
+                raise RuntimeError("Render worker not ready")
+            nodes = [
+                {"id": f"n{i}", "asset": asset, "position": [x, 0, z], "rotation": [0, 0, 0]}
+                for i, (asset, x, z) in enumerate([
+                    ("r0", -2300, 0), ("r0", 0, 0), ("r0", 2300, 0),
+                    ("r1", -1200, -2300), ("r1", 1200, -2300),
+                ])
+            ]
+            opts = {"nodes": nodes, "rigs": list(raw), "view": "iso"}
+            files = {key: (key + ".zip", data) for key, data in raw.items()}
+
+            def frame(options, step, expected):
+                start = time.perf_counter()
+                cpu = time.process_time()
+                resp = client.post("/api/v1/render/frame",
+                                   data={"options": json.dumps(options)}, files=files)
+                body = resp.json()
+                row = {"step": step, "status": resp.status_code, "code": body["code"],
+                       "elapsed_s": time.perf_counter() - start,
+                       "process_cpu_s": time.process_time() - cpu}
+                report["steps"].append(row)
+                if body["code"] != 0:
+                    row["message"] = body["message"]
+                else:
+                    data = body["data"]
+                    png = base64.b64decode(data["image"], validate=True)
+                    assert Image.open(io.BytesIO(png)).size == (1000, 700)
+                    (output / (step + ".png")).write_bytes(png)
+                    row.update({k: data[k] for k in
+                                ("approximate", "originalTriangles","renderedTriangles","span","center")
+                                if k in data})
+                    row["png_sha256"] = hashlib.sha256(png).hexdigest()
+                    row["cache_bytes"] = native_lod._cache_bytes
+                print(json.dumps(row), flush=True)
+                assert body["code"] == expected, (step, row)
+                return body["data"]
+
+            exact = frame(opts, "exact", 0)
+            # Same camera for recomputed exact and candidate comparison.
+            proxy = {**opts, "span": exact["span"], "center": exact["center"],
+                     "interactionProxy": True,
+                     "cacheScope": "11111111-1111-4111-8111-111111111111"}
+            frame(proxy, "gate_off", 422)
+            os.environ["URDF_DISPLAY_LOD"] = "1"
+            reduced = frame(proxy, "cold_proxy", 0)
+            assert reduced["originalTriangles"] == 3 * 212150 + 2 * 191098
+            assert reduced["renderedTriangles"] <= 1_000_000 and reduced["approximate"]
+            a = np.asarray(Image.open(output / "exact.png").convert("RGBA"))
+            b = np.asarray(Image.open(output / "cold_proxy.png").convert("RGBA"))
+            mask_a, mask_b = a[:,:,3] > 100, b[:,:,3] > 100
+            union = np.count_nonzero(mask_a | mask_b)
+            report["same_camera"] = {
+                "foreground_iou": np.count_nonzero(mask_a & mask_b) / max(1, union),
+                "changed_pixels": int(np.count_nonzero(np.any(a != b, axis=2))),
+                "foreground_rgb_mae": float(np.mean(np.abs(a[:,:,:3][mask_a & mask_b].astype(float) -
+                                                          b[:,:,:3][mask_a & mask_b]))),
+            }
+            # Vary one native articulation, reusing identical source/target.
+            rig_response = client.post("/api/v1/render/rig", files={"file": ("r0.zip", raw["r0"])}).json()
+            slider = rig_response["data"]["controls"][0]
+            value = float(np.clip(slider["default"] + .35, slider["lower"], slider["upper"]))
+            if value == slider["default"]:
+                value = float(np.clip(slider["default"] - .35, slider["lower"], slider["upper"]))
+            nodes[0]["joints"] = {slider["name"]: value}
+            report["joint"] = {"name": slider["name"], "before": slider["default"], "after": value}
+            moved = frame(proxy, "moved_proxy", 0)
+            assert moved["renderedTriangles"] == reduced["renderedTriangles"]
+            assert report["steps"][-1]["png_sha256"] != report["steps"][-2]["png_sha256"]
+            assert native_lod._cache_bytes <= native_lod.CACHE_BYTES
+            # Exact paths still reject explicit proxy use for picks.
+            frame({**proxy, "points": [[.5,.5]]}, "proxy_pick_rejected", 422)
+            assert all(hashlib.sha256((public / name).read_bytes()).hexdigest() == sha[f"r{i}"]
+                       for i, name in enumerate(MODELS))
+            report["source_unchanged"] = True
+            report["successful"] = True
+    finally:
+        server.should_exit = True
+        thread.join(20)
+        report["worker_stopped"] = not thread.is_alive()
+        report["memory_peak_mib"] = int(Path("/sys/fs/cgroup/memory.peak").read_text()) / 2**20
+        status = Path("/proc/self/status").read_text().splitlines()
+        report["rss_peak_mib"] = int(next(s.split()[1] for s in status if s.startswith("VmHWM:"))) / 1024
+        report["memory_events"] = Path("/sys/fs/cgroup/memory.events").read_text()
+        (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(json.dumps(report), flush=True)
+
+
+def cli():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("public", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    run(args.public, args.output)
+
+
+if __name__ == "__main__":
+    cli()
+
