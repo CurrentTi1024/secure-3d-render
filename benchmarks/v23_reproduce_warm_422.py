@@ -105,7 +105,9 @@ def error_stack(exc):
     # Avoid printing input values, credentials, or model bytes. Function/line
     # and exception class are sufficient to isolate a decoder or guard.
     chain=[]
-    while exc is not None:
+    seen=set()
+    while exc is not None and id(exc) not in seen and len(chain)<8:
+        seen.add(id(exc))
         chain.append({"exception":type(exc).__name__,"stack":[
             {"file":Path(x.filename).name,"line":x.lineno,"function":x.name}
             for x in traceback.extract_tb(exc.__traceback__)
@@ -129,7 +131,7 @@ def main():
     original=json.loads(args.original_report.read_bytes())
     rows=[json.loads(line) for line in args.original_rows.read_bytes().splitlines()]
     failures=[stable_spec(r) for r in rows if r.get("code")==422]
-    assert failures, "No recorded 422"
+    assert 0 < len(failures) <= 24, "Expected bounded recorded 422 set"
     assets={"machine":args.machine.read_bytes() if args.machine else fixture(707),
             **{name:(args.fixtures/path).read_bytes() for name,path in SAMPLES.items()}}
     for name,raw in assets.items():
@@ -141,6 +143,7 @@ def main():
 
     os.environ.update(WORKER_TOKEN=TOKEN,RENDER_DEVICE="cpu",RENDER_PROXY_CACHE_ENABLED="0")
     import uvicorn
+
     from workshop_render import main as app_module
     from workshop_render.geometry import scene_budget
 
@@ -227,6 +230,12 @@ def main():
         thread.join(15)
         if thread.is_alive():
             raise RuntimeError("Server shutdown did not complete")
+        metrics={}
+        for key in ("memory.peak","memory.max","memory.events","cpu.stat"):
+            path=Path("/sys/fs/cgroup")/key
+            if path.exists():
+                metrics[key]=path.read_text().strip()
+        (args.output/"cgroup.json").write_text(json.dumps(metrics,indent=2))
 
 
 if __name__=="__main__":
