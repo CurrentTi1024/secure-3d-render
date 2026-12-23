@@ -98,3 +98,33 @@ If mismatch happens, classify transfer/parser/spool, then isolate
 with exact stream and shortest failing chunk sequence. A digest
 mismatch is a failed offered request, not successful production
 acceptance; preserve actual 422/503 and performance counts.
+
+### Whole-wire-body diagnostic (opt-in synthetic only)
+
+When diagnostics are enabled, the harness may additionally supply
+`X-Render-Diagnostic-Body-Sha256` (same strict digest grammar) and
+`X-Render-Diagnostic-Sequence` (canonical integer 0..999999999).
+The request must authenticate and acquire normal admission before
+diagnostics. Invalid/duplicate digest or sequence in diagnostic mode
+is business422. The receiver hashes each existing ASGI chunk
+incrementally (no buffering or copies beyond the normal existing
+stream); logs only known action, numeric sequence, declared and
+actual lengths and `body_hash_match` boolean, once on final chunk.
+Mismatch is fail-closed 503 before compute. Disabled by default,
+no body-hash work and no diagnostic-log value exposure while off.
+
+This establishes whether the assembled wire body received by the
+ASGI app matches the client-side body hash (before comparing
+each parsed/spooled part). If body matches but part fails,
+focus on multipart parser or spool. If body fails, focus on
+client/network/ASGI ingress; if all match yet ZIP fails, focus
+on decoder or native geometry. Never claim a mismatch as successful
+geometry or broaden strict derivative audit. The production API
+only needs per-file assertions; the whole-body header is optional
+synthetic diagnostic tooling.
+
+Final focused tests: 23/23 pass, including streaming 7-byte chunk
+partitions with actual body mismatch, malformed diagnostic headers,
+and disabled-mode header ignored/no log. Ruff passes. None of the
+new tests require native render or Docker. Full Linux and real
+long-load benchmark remain separate gates.

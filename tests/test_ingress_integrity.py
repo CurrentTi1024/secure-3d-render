@@ -214,3 +214,87 @@ def test_second_part_corruption_rejects_entire_scene(monkeypatch, caplog):
         assert SHA not in caplog.text and "second.bin" not in caplog.text
 
     run(monkeypatch, scenario)
+
+
+@pytest.mark.parametrize("correct", [True, False])
+def test_whole_body_diagnostic_stream_hash(monkeypatch, caplog, correct):
+    monkeypatch.setenv("RENDER_INGRESS_DIAGNOSTICS", "1")
+    caplog.set_level("INFO")
+
+    async def scenario(_app, client, calls):
+        boundary = "wk-diagnostic-body"
+        body = (
+            (
+                f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="secret.bin"\r\n'
+                f"X-Render-Asset-Sha256: {SHA}\r\nX-Render-Asset-Bytes: {len(RAW)}\r\n\r\n"
+            ).encode()
+            + RAW
+            + f"\r\n--{boundary}--\r\n".encode()
+        )
+        body_sha = hashlib.sha256(body).hexdigest() if correct else "0" * 64
+
+        async def stream():
+            for i in range(0, len(body), 7):
+                yield body[i : i + 7]
+
+        response = await client.post(
+            "/api/v1/render/rig",
+            content=stream(),
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "Content-Length": str(len(body)),
+                "X-Render-Diagnostic-Sequence": "117",
+                "X-Render-Diagnostic-Body-Sha256": body_sha,
+            },
+        )
+        if correct:
+            assert response.status_code == 200 and response.json()["code"] == 0
+            assert len(calls) == 1
+            assert "hash_match=True" in caplog.text
+        else:
+            assert response.status_code == 503 and not calls
+        assert "render_ingress_body" in caplog.text
+        assert f"body_hash_match={correct}" in caplog.text
+        assert "diagnostic_sequence=117" in caplog.text
+        assert body_sha not in caplog.text and SHA not in caplog.text
+        assert "secret.bin" not in caplog.text
+
+    run(monkeypatch, scenario)
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"X-Render-Diagnostic-Body-Sha256": SHA},
+        {"X-Render-Diagnostic-Sequence": "01"},
+        {"X-Render-Diagnostic-Sequence": "1", "X-Render-Diagnostic-Body-Sha256": "g" * 64},
+    ],
+)
+def test_malformed_opt_in_diagnostic_rejected(monkeypatch, headers):
+    monkeypatch.setenv("RENDER_INGRESS_DIAGNOSTICS", "1")
+
+    async def scenario(_app, client, calls):
+        response = await request(client, request_headers=headers)
+        assert response.status_code == 200 and response.json()["code"] == 422
+        assert not calls
+
+    run(monkeypatch, scenario)
+
+
+def test_default_off_does_not_hash_diagnostic_body(monkeypatch, caplog):
+    monkeypatch.delenv("RENDER_INGRESS_DIAGNOSTICS", raising=False)
+    caplog.set_level("INFO")
+
+    async def scenario(_app, client, calls):
+        response = await request(
+            client,
+            request_headers={
+                "X-Render-Diagnostic-Body-Sha256": "invalid-ignored-when-off",
+                "X-Render-Diagnostic-Sequence": "invalid-ignored-when-off",
+            },
+        )
+        assert response.json()["code"] == 0 and len(calls) == 1
+        assert "render_ingress_body" not in caplog.text
+        assert "invalid-ignored-when-off" not in caplog.text
+
+    run(monkeypatch, scenario)

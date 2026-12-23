@@ -43,9 +43,52 @@ def _diagnostic_sequence(headers):
     if os.getenv("RENDER_INGRESS_DIAGNOSTICS") != "1":
         return None
     seqs = headers.getlist("x-render-diagnostic-sequence")
-    if len(seqs) == 1 and DIAGNOSTIC_SEQUENCE.fullmatch(seqs[0]):
-        return int(seqs[0])
-    return None
+    if not seqs:
+        return None
+    if len(seqs) != 1 or not DIAGNOSTIC_SEQUENCE.fullmatch(seqs[0]):
+        raise InvalidInput("Invalid diagnostic sequence")
+    return int(seqs[0])
+
+
+class BodyDiagnostic:
+    """Streaming hash for opted-in synthetic diagnostics; no body retention."""
+
+    def __init__(self, expected, action, sequence, declared):
+        self.expected = expected
+        self.action = action
+        self.sequence = sequence
+        self.declared = declared
+        self.digest = hashlib.sha256()
+
+    def update(self, chunk):
+        self.digest.update(chunk)
+
+    def finish(self, received):
+        match = secrets.compare_digest(self.digest.hexdigest(), self.expected)
+        LOG.log(
+            logging.INFO if match else logging.WARNING,
+            "render_ingress_body action=%s diagnostic_sequence=%d "
+            "declared_bytes=%d actual_bytes=%d body_hash_match=%s",
+            self.action,
+            self.sequence,
+            self.declared,
+            received,
+            match,
+        )
+        if not match:
+            raise AssetIntegrityError
+
+
+def body_diagnostic(headers, action, declared):
+    if os.getenv("RENDER_INGRESS_DIAGNOSTICS") != "1":
+        return None
+    sequence = _diagnostic_sequence(headers)
+    hashes = headers.getlist("x-render-diagnostic-body-sha256")
+    if not hashes:
+        return None
+    if len(hashes) != 1 or not SHA256.fullmatch(hashes[0]) or sequence is None:
+        raise InvalidInput("Invalid diagnostic body integrity assertion")
+    return BodyDiagnostic(hashes[0], action, sequence, declared)
 
 
 async def read_asset(file, *, max_bytes, action, part_index, request_headers):

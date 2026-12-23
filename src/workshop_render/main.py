@@ -19,7 +19,7 @@ from . import renderer
 from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
-from .ingress_integrity import AssetIntegrityError, read_asset
+from .ingress_integrity import AssetIntegrityError, body_diagnostic, read_asset
 from .protocol import identifier, validate_options
 from .runtime import lifespan
 from .scene import compute
@@ -81,18 +81,25 @@ class BodyLimitExceeded(Exception):
     """The body violates its declared bounded byte count."""
 
 
-def bounded_request(request, declared):
+def bounded_request(request, declared, action):
     received = 0
+    diagnostic = body_diagnostic(request.headers, action, declared)
 
     async def receive():
         nonlocal received
         message = await request.receive()
         if message["type"] == "http.request":
-            received += len(message.get("body", b""))
+            chunk = message.get("body", b"")
+            received += len(chunk)
             if received > declared:
                 raise BodyLimitExceeded
-            if not message.get("more_body", False) and received != declared:
-                raise BodyLimitExceeded
+            if diagnostic is not None:
+                diagnostic.update(chunk)
+            if not message.get("more_body", False):
+                if received != declared:
+                    raise BodyLimitExceeded
+                if diagnostic is not None:
+                    diagnostic.finish(received)
         return message
 
     return Request(request.scope, receive=receive)
@@ -198,7 +205,7 @@ async def run(action: str, request: Request):
             # Cap actual streamed bytes as well as the declared size. No body is
             # consumed before authentication and admission. Disconnected/slow
             # clients cannot keep a pre-compute permit indefinitely.
-            bounded = bounded_request(request, int(length))
+            bounded = bounded_request(request, int(length), action)
             async with asyncio.timeout(30):
                 opts, payloads = await parse_payload(bounded, action)
             result = await slot.run(compute, action, opts, payloads)
