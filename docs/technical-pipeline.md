@@ -124,3 +124,5 @@ flowchart TD
 | Frontend | `src/features/editor/Studio.tsx`、`prototypes/prototype-v2.html`；Chrome 原型相關驗證位於 `tests/e2e/prototype-v2-*.test.cjs` |
 
 驗證結果、部署環境和已知限制請以[驗證紀錄](verification.md)及[容量紀錄](capacity.md)為準。三張圖描述實際資料與互動流程，不是效能或硬體容量承諾。
+
+2026-12-23 V2.3 補充：現行互動顯示採場景面額動態分配與來源/團隊/cap cache，原始檔不因顯示降面而修改；native URDF link reduction 尚未上線。CPU／記憶體占用、Pod 的建議 request/limit、真實四隊混合壓測、以及生成/匯入後預處理提案請參見 [最新 V2.3 混合容量報告](v23-mixed-vendor-capacity.md#資源占用與動態降面設計2026-12-23-補充)。舊版容量值為歷史測試，不再作為 V2.3 上線建議。

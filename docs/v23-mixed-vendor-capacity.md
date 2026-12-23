@@ -47,3 +47,54 @@ python benchmarks/v23_mixed_vendor_soak.py <public-fixtures-ready-dir> optimized
 ```
 
 Evidence JSON (all per-request status, face counts, latency and cgroup measurements; no source file contents or credentials): `performance/v23-mixed-baseline-1team.json`, `performance/v23-mixed-baseline-4team.json`, `performance/v23-mixed-optimized-4team.json`. The first report was produced before CLI memory/team options were added (hardcoded 1024 MiB/one scope); normalized metadata is explicitly noted.
+
+
+## 資源占用與動態降面設計（2026-12-23 補充）
+
+### 建議初始配置（Render Pod，不是 AI Worker）
+
+| 項目 | 建議 | 實測依據／限制 |
+|---|---|---|
+| 副本數 | 起步 4 | 四隊混合實測 0.5 offered RPS 30/30，1 RPS 32/60（28 HTTP503）；不是正式 SLA |
+| CPU request / limit | 1000m / 1000m | 每個 Pod 1 CPU 是測試上限；100m 只保留 0.1 核調度資源，節點爭用期間不等同 1 核可用 |
+| Memory request / limit | 1.5 GiB / 2 GiB（建議） | 1 GiB 測試 cgroup 峰值 1025.5 MiB；四隊未優化峰值 1373.7 MiB、優化後 1015.7 MiB。2 GiB **尚未壓測**，目的是穩定性而非速度保證 |
+| Pod 內並發 | 1 in-flight | 同時多筆渲染可能複製幾何、材質及 VTK 中間緩衝；勿僅因增加 RAM 而直接改為 2 |
+
+四副本起步合計 CPU request 4 核、memory request 6 GiB、memory limit 8 GiB（不含 API、PG、MinIO、AI）。如資源充足且容量管理需更保守，可將 memory request 同步設 2 GiB。K8s request 為調度保留，limit 為上限，需驗證實際節點資源及 throttling。0.5 RPS 的實測每成功請求含 busy 開銷為 4.898 core-s；1 RPS 為 5.322 core-s。四個實際可用核心 × 60% / 4.898 ≈ 0.49 RPS；1 RPS × 5.322 / 60% ≈ 8.9 核。這是 CPU sizing 估算而非線性擴容保證。若希望 1 RPS 無拒絕，先改善跨 Pod cache 命中與預處理，再用正式混合負載測定所需 replica（CPU 型工作現有單 in-flight），不能宣稱增加記憶體必然提高吞吐。
+
+### CPU 和記憶體用在哪裡？
+
+| Pipeline | CPU 工作 | 記憶體壓力 |
+|---|---|---|
+| 讀取與解析 | multipart、ZIP/7z、GLB accessor、URDF XML 與 Mesh 解碼、SHA256 | 壓縮輸入 bytes、解壓及解碼後 vertex/index/normal/UV/texture、Python/VTK runtime |
+| 動態預檢/降面 | 原始面數/texture checks、面額分配、VTK mesh simplification、偏差驗證、序列化/解碼 proxy | 原始 geometry、縮減 geometry、鄰接與 decimator 暫存、cache 的 serialized derivative；皆非原檔大小的固定倍數 |
+| 關節與組裝 | FK、link transform、scene transform、bounding envelope | 按原始 native pose 展開的 mesh、每個 occurrence 的場景/渲染表示、mapper / OpenGL buffer |
+| VTK 軟體算圖 | Mesa llvmpipe CPU rasterization、光照、影像 readback、PNG 壓縮（六視角為多次渲染） | depth、color、software framebuffer 與 PNG buffer；1000×700 RGBA 約 2.8 MB（僅一層） |
+
+注意：上述為實作與資料結構對應的**定性拆解**，尚未逐階段量測 CPU 百分比與 heap 分配比例。cgroup memory.peak 和 process RSS HWM 口徑不同，不得相加。原始 20 MB GLB 壓縮/序列化檔並不代表 live memory 20 MB。1 GiB 的風險在解碼、降面與渲染同時保留中間資料時出現；2 GiB 只留餘裕，需另測。
+
+### 目前是按場景動態降面，不是生成後一律先降面
+
+```mermaid
+flowchart LR
+  AI[AI 生成 GLB/URDF] --> STORE[(MinIO 私有原始資產)]
+  STORE --> LOAD[互動請求：實際可見模型及 occurrence]
+  LOAD --> STATS[SHA256 / 團隊 scope / 面數與尺寸預檢]
+  STATS --> B{總顯示面額 ≤ 1M?}
+  B -->|原始可用| EXACT[保留原始顯示幾何]
+  B -->|需降面| ALLOC[保護 native URDF；剩餘面額依靜態模型分配]
+  ALLOC --> CACHE{scope + source hash + cap 命中?}
+  CACHE -->|是| PROXY[驗證並使用既有衍生 GLB]
+  CACHE -->|否| DEC[計算靜態 GLB proxy、品質驗證，寫入快取]
+  DEC --> PROXY
+  EXACT --> POSE[FK / 組裝 / VTK 影格]
+  PROXY --> POSE
+  POSE --> PNG[僅回 PNG 與白名單 metadata]
+```
+
+- 原始資產一次存入 MinIO，不因畫面降面而覆蓋原 GLB/URDF。顯示時以每模型原始面數、場景出現次數與幾何尺度（投影面積上界）動態分配靜態 GLB cap；若面額充足且來源本身未超過 exact ceiling，就不必降面。大於 1M 面的純靜態來源僅 display 允許至 1.5M 原面，衍生 cap 至多 750k；原始可見全場景≤3M、顯示≤1M。exact pick/measure 仍是原始幾何且嚴守 1M/source、1.5M/scene，不能把近似代理的結果當精確量測。
+- Native URDF 目前保護原始 link geometry 與 joint graph，未啟用 per-link reduction。若 protected minimum 超過顯示面額（如 B1+G1=1,217,466 面），明確回 422，不能省略 link。其 metadata LRU 只保存原始面數／bounds／texture 數量，不保存已調姿 Mesh。
+- 同一 scope、source SHA256、演算法版本、face-cap 命中則重用衍生 GLB；姿態本身不必重新降面，模型增減/面額改變、來源修改、scope 變化或 eviction 才可能 miss。local LRU 是現有預設機制；可選共享 MinIO cache 已於本機驗證但預設關閉，正式 IAM/TLS/quota/lifecycle 待驗。之前合成 1,996,570 面場景，同 scope 跨 Pod cold 7.802s、shared hit 1.613s，並非真實多隊場景 SLA。即使命中，原始來源傳輸與預檢成本仍存在。
+- 下一階段可評估 AI 生成完成後／模型匯入後非同步預先產生常用 cap 的衍生 GLB（例如 250k、500k、750k），以減少首次打開的 cold cost；保留原始檔並在組裝時計算實際面額，適配既有 cap-keyed cache。這是**提案，未實作**；要測儲存額外成本、品質、命中率、預處理資源和失敗回退。不要在生成成功前阻塞 AI Worker，也不應直接永久降面原檔。
+
+來源：本倉庫 `src/workshop_render/geometry/scene_budget.py`、`docs/v23-shared-proxy-cache.md`、`docs/v23-mixed-vendor-capacity.md` 及同目錄原始 JSON。
