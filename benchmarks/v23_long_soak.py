@@ -7,6 +7,7 @@ import datetime as dt
 import functools
 import hashlib
 import hmac
+import http.client
 import io
 import json
 import math
@@ -32,20 +33,22 @@ import boto3
 from minio import Minio
 from urllib3 import PoolManager
 from v23_four_pod_capacity import fixture, health
+from v23_linux_sender import ControlIntegrityError, control_call
 from v23_lod_capacity import req
 from v23_mixed_shared_cache import CASE_CAPS, MINIO_IMAGE, PREFIX, VERSION, restricted_denials
 from v23_mixed_vendor_soak import SAMPLES
+from v23_sender_protocol import (
+    CASES,
+    TEAM_COUNT,
+    diagnostic_sequence,
+    integrity_headers,
+    make_payload,
+    scope_for,
+)
 
 IMAGE = "workshop-render:v23-mixed-opt-local"
 LABEL = "org.workshop.benchmark.run"
-TEAM_COUNT = 75
 ACTIVE_TEAMS = 4
-CASES = {
-    "fab_arm": ("machine", "arm", "gripper"),
-    "fab_dog": ("machine", "dog"),
-    "dual_arm": ("machine", "arm", "arm", "gripper"),
-}
-BASE_SCOPE = 0x11111111111141118111111111111111
 CLIENT_LIMIT = 12
 
 
@@ -174,10 +177,6 @@ def cohort(elapsed, mode, cohort_seconds, count=ACTIVE_TEAMS):
     return tuple((start + i) % TEAM_COUNT + 1 for i in range(count))
 
 
-def scope_for(team):
-    return str(UUID(int=BASE_SCOPE + team - 1))
-
-
 def tagged_glb(raw, team):
     """Different source hash, same geometry: change only synthetic JSON extras."""
     magic, version, total = struct.unpack_from("<4sII", raw)
@@ -201,62 +200,6 @@ def cache_key(signing, team, source_sha, cap):
         + cap.to_bytes(4, "big")
     )
     return PREFIX + hmac.new(signing, claim, hashlib.sha256).hexdigest() + ".glb"
-
-
-def make_payload(assets, case, team, angle, hip, action, *, integrity=False):
-    aliases = CASES[case]
-    names = tuple(dict.fromkeys(aliases))
-    boundary = "wk" + secrets.token_hex(12)
-    opts = {
-        "nodes": [
-            {
-                "id": f"m{i}",
-                "asset": name,
-                "position": [i * 1600, 0, 0],
-                "rotation": [0, 0, angle],
-                **({"joints": {"FR_hip_joint": hip}} if name == "dog" else {}),
-            }
-            for i, name in enumerate(aliases)
-        ],
-        "rigs": [name for name in names if name != "machine"],
-        "interactionProxy": True,
-        "cacheScope": scope_for(team),
-    }
-    if action == "frame":
-        opts["view"] = "iso"
-    parts = [
-        f'--{boundary}\r\nContent-Disposition: form-data; name="options"\r\n\r\n'.encode()
-        + json.dumps(opts).encode()
-    ]
-    for name in names:
-        ext, mime = (
-            ("glb", "model/gltf-binary") if name == "machine" else ("zip", "application/zip")
-        )
-        raw = assets[name]
-        headers = f'\r\n--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{name}.{ext}"\r\nContent-Type: {mime}\r\n'
-        if integrity:
-            headers += f"X-Render-Asset-Bytes: {len(raw)}\r\nX-Render-Asset-Sha256: {hashlib.sha256(raw).hexdigest()}\r\n"
-        parts.append((headers + "\r\n").encode() + raw)
-    parts.append(f"\r\n--{boundary}--\r\n".encode())
-    return b"".join(parts), boundary
-
-
-def diagnostic_sequence(spec):
-    phase = spec["phase"]
-    segment = 0 if phase == "warmup" else int(phase.removeprefix("segment-"))
-    index = spec["sequence"]
-    if not 0 <= segment < 10_000 or not 0 <= index < 100_000:
-        raise ValueError("diagnostic sequence out of bounds")
-    return segment * 100_000 + index
-
-
-def integrity_headers(body, sequence):
-    if type(sequence) is not int or not 0 <= sequence <= 999_999_999:
-        raise ValueError("diagnostic sequence out of bounds")
-    return {
-        "X-Render-Diagnostic-Sequence": str(sequence),
-        "X-Render-Diagnostic-Body-Sha256": hashlib.sha256(body).hexdigest(),
-    }
 
 
 def ingress_entries(text, pod):
@@ -1144,6 +1087,113 @@ class Run:
         else:
             raise RuntimeError("Render not ready")
         self.report["cache"]["enabled"] = self.args.cache
+        if getattr(self.args, "linux_sender", False):
+            self.setup_linux_sender()
+        self.update()
+
+    def setup_linux_sender(self):
+        self.phase = "sender-start"
+        self.report["plan"]["data_plane"] = "linux_sibling_private_docker_dns"
+        root = self.secret_dir / "linux-sender"
+        root.mkdir()
+        for name, raw in {"machine": self.base, **self.rigs}.items():
+            (root / (name + ".bin")).write_bytes(raw)
+        code_hashes = {}
+        for name in ("v23_linux_sender.py", "v23_sender_protocol.py"):
+            raw = Path(__file__).with_name(name).read_bytes()
+            (root / name).write_bytes(raw)
+            code_hashes[name] = hashlib.sha256(raw).hexdigest()
+        atomic_json(
+            root / "manifest.json",
+            {"samples": self.report["samples"], "pod_names": [p["name"] for p in self.pods]},
+        )
+        self.sender_token = secrets.token_hex(24)
+        self.sender_id = self.new_container(
+            self.prefix + "-sender",
+            "sender",
+            "--network",
+            self.network,
+            "--cpus=2",
+            "--memory=2048m",
+            "--memory-swap=2048m",
+            "--read-only",
+            "--no-healthcheck",
+            "-p",
+            "127.0.0.1::9921",
+            "-e",
+            "WORKER_TOKEN=" + self.token,
+            "-e",
+            "SENDER_CONTROL_TOKEN=" + self.sender_token,
+            "-v",
+            str(root) + ":/benchmark-sender:ro",
+            self.image,
+            "python",
+            "/benchmark-sender/v23_linux_sender.py",
+        )
+        self.sender_port = int(docker("port", self.sender_id, "9921/tcp").rsplit(":", 1)[-1])
+        mounts = json.loads(docker("inspect", self.sender_id, "--format", "{{json .Mounts}}"))
+        if (
+            sum(
+                m["Destination"] == "/benchmark-sender"
+                and m["RW"] is False
+                and m["Type"] == "bind"
+                for m in mounts
+            )
+            != 1
+        ):
+            raise RuntimeError("sender mount is not read-only")
+        inside = json.loads(
+            docker(
+                "exec",
+                self.sender_id,
+                "python",
+                "-c",
+                "import hashlib,json,pathlib;root=pathlib.Path('/benchmark-sender');print(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in root.glob('*.py')}))",
+            )
+        )
+        if inside != code_hashes:
+            raise RuntimeError("sender code fingerprint mismatch")
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            conn = http.client.HTTPConnection("127.0.0.1", self.sender_port, timeout=2)
+            try:
+                conn.request(
+                    "GET", "/health", headers={"Authorization": "Bearer " + self.sender_token}
+                )
+                response = conn.getresponse()
+                raw = response.read(16385)
+                digest = response.getheader("X-Control-Sha256") or ""
+                if (
+                    response.status == 200
+                    and len(raw) <= 16384
+                    and secrets.compare_digest(hashlib.sha256(raw).hexdigest(), digest)
+                ):
+                    data = json.loads(raw)
+                    if (
+                        data.get("ok") is True
+                        and data.get("os") == "Linux"
+                        and data.get("samples") == self.report["samples"]
+                    ):
+                        break
+            except (OSError, ValueError, http.client.HTTPException):
+                pass
+            finally:
+                conn.close()
+            if self.stop.wait(0.5):
+                raise RuntimeError("stopped before sibling sender ready")
+        else:
+            raise RuntimeError("sibling sender readiness verification failed")
+        self.report["sender"] = {
+            "path": "linux_sibling_private_docker_dns",
+            "sender_os": "Linux",
+            "read_only_verified": True,
+            "code_fingerprints": code_hashes,
+            "fixture_fingerprints_verified": True,
+            "sender_cpu_limit": 2,
+            "sender_mem_limit_mib": 2048,
+            "host_control": "loopback small hashed JSON only",
+            "render_http": "stdlib http.client fresh private network connection, no retries",
+        }
         self.update()
 
     @functools.lru_cache(maxsize=8)
@@ -1164,41 +1214,64 @@ class Run:
             if self.expected_faces(spec["case"]) > 1_000_000:
                 with self.touched_lock:
                     self.allowed_keys.add((spec["team"], spec["case"], digest))
-            assets = {"machine": raw, **self.rigs}
             integrity = getattr(self.args, "ingress_integrity", False)
-            body, boundary = make_payload(
-                assets,
-                spec["case"],
-                spec["team"],
-                spec["angle_z_deg"],
-                spec["hip_rad"],
-                spec["action"],
-                integrity=integrity,
-            )
-            extra_headers = None
-            if integrity:
-                seq = diagnostic_sequence(spec)
-                extra_headers = integrity_headers(body, seq)
+            if getattr(self.args, "linux_sender", False):
+                control_start = time.monotonic()
+                direct = control_call(self.sender_port, self.sender_token, spec)
+                row["sender_control_round_trip_ms"] = (time.monotonic() - control_start) * 1000
+                metadata = direct["metadata"]
+                expected_sizes = [
+                    len(raw if name == "machine" else self.rigs[name])
+                    for name in dict.fromkeys(CASES[spec["case"]])
+                ]
+                if (
+                    metadata["expected_part_sizes"] != expected_sizes
+                    or type(metadata["expected_body_bytes"]) is not int
+                    or metadata["expected_body_bytes"] <= sum(expected_sizes)
+                ):
+                    raise ControlIntegrityError("sender part size evidence mismatch")
                 row.update(
-                    diagnostic_sequence=seq,
-                    expected_body_bytes=len(body),
-                    expected_part_sizes=[
-                        len(assets[name]) for name in dict.fromkeys(CASES[spec["case"]])
-                    ],
+                    metadata,
                     planned_cap=CASE_CAPS[spec["case"]],
                     planned_source_faces=self.machine_faces,
                 )
-            row["http_attempted"] = True
-            row.update(
-                req(
-                    self.pods[spec["pod"] - 1]["port"],
-                    self.token,
-                    body,
-                    boundary,
+                row.update(direct["render"])
+            else:
+                assets = {"machine": raw, **self.rigs}
+                integrity = getattr(self.args, "ingress_integrity", False)
+                body, boundary = make_payload(
+                    assets,
+                    spec["case"],
+                    spec["team"],
+                    spec["angle_z_deg"],
+                    spec["hip_rad"],
                     spec["action"],
-                    extra_headers=extra_headers,
+                    integrity=integrity,
                 )
-            )
+                extra_headers = None
+                if integrity:
+                    seq = diagnostic_sequence(spec)
+                    extra_headers = integrity_headers(body, seq)
+                    row.update(
+                        diagnostic_sequence=seq,
+                        expected_body_bytes=len(body),
+                        expected_part_sizes=[
+                            len(assets[name]) for name in dict.fromkeys(CASES[spec["case"]])
+                        ],
+                        planned_cap=CASE_CAPS[spec["case"]],
+                        planned_source_faces=self.machine_faces,
+                    )
+                row["http_attempted"] = True
+                row.update(
+                    req(
+                        self.pods[spec["pod"] - 1]["port"],
+                        self.token,
+                        body,
+                        boundary,
+                        spec["action"],
+                        extra_headers=extra_headers,
+                    )
+                )
             if (
                 integrity
                 and row.get("http") == 503
@@ -1223,6 +1296,9 @@ class Run:
                         self.touched.add((spec["team"], spec["case"], digest))
         except Exception as exc:
             row["error"] = type(exc).__name__
+            if getattr(self.args, "linux_sender", False):
+                row["control_transport_uncertain"] = True
+                self.stop.set()
         row["arrival_to_finish_ms"] = (time.monotonic() - target) * 1000
         return row
 
@@ -1670,6 +1746,39 @@ class Run:
             self.monitor.join()
         self.request_log.close()
         self.metrics_log.close()
+        if getattr(self.args, "linux_sender", False) and getattr(self, "sender_id", None):
+            try:
+                sender_state = state(self.sender_id)
+                stats = docker(
+                    "exec",
+                    self.sender_id,
+                    "sh",
+                    "-c",
+                    "echo CPU; cat /sys/fs/cgroup/cpu.stat; echo PEAK; cat /sys/fs/cgroup/memory.peak; echo EVENTS; cat /sys/fs/cgroup/memory.events",
+                ).splitlines()
+                self.report.setdefault("sender", {})["final_state"] = {
+                    k: sender_state[k] for k in ("Running", "OOMKilled", "RestartCount")
+                }
+                a, b, c = (stats.index(marker) for marker in ("CPU", "PEAK", "EVENTS"))
+                self.report["sender"]["final_cgroup_stats"] = {
+                    "cpu": {k: int(v) for k, v in (line.split() for line in stats[a + 1 : b])},
+                    "memory_peak_bytes": int(stats[b + 1]),
+                    "memory_events": {
+                        k: int(v) for k, v in (line.split() for line in stats[c + 1 :])
+                    },
+                }
+                events = self.report["sender"]["final_cgroup_stats"]["memory_events"]
+                if events.get("oom") or events.get("oom_kill"):
+                    self.telemetry_bad = True
+                if (
+                    not sender_state["Running"]
+                    or sender_state["OOMKilled"]
+                    or sender_state["RestartCount"]
+                ):
+                    self.telemetry_bad = True
+            except Exception:
+                self.report.setdefault("sender", {})["final_telemetry_unavailable"] = True
+                self.telemetry_bad = True
         try:
             self.collect_validation_logs()
         except Exception:
@@ -1772,6 +1881,11 @@ def main():
     parser.add_argument("--source-revision")
     parser.add_argument("--ingress-integrity", action="store_true")
     parser.add_argument(
+        "--linux-sender",
+        action="store_true",
+        help="Warm workload from private Linux sibling; only small hashed orchestration JSON crosses host bridge",
+    )
+    parser.add_argument(
         "--trace-proxy",
         action="store_true",
         help="Synthetic diagnostic only, changes timing; not capacity acceptance",
@@ -1798,6 +1912,8 @@ def main():
         parser.error("source-checkout and source-revision must be supplied together")
     if args.ingress_integrity and not args.source_checkout:
         parser.error("ingress-integrity requires exact source overlay")
+    if args.linux_sender and (not args.ingress_integrity or args.mode != "warm" or args.smoke):
+        parser.error("linux-sender requires warm integrity mode and four Render Pods")
     if args.trace_proxy and (not args.ingress_integrity or args.mode != "warm" or args.smoke):
         parser.error("trace-proxy requires warm integrity mode, not smoke")
     args.pods, args.active_teams = 4, ACTIVE_TEAMS

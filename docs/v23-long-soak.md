@@ -434,3 +434,56 @@ Render or user/company content.
   resources, no errors, independent run-label queries empty. Historical cold
   and both warm datasets unchanged. Do not approve 1/2 RPS or 4h capacity
   acceptance until transport root cause/mitigation and end-to-end validation.
+
+
+### Private Linux sibling sender (same benchmark, alternate data path)
+
+Optional `--linux-sender --ingress-integrity --mode warm` with exact
+`--source-checkout` and `--source-revision`; keeps the same deterministic
+0.5/1/2 RPS ×600s scheduler, four Render Pods at 1 CPU/2 GiB, four active teams,
+public fixture hashes, protected PNG validation, warmup, strict scoped MinIO
+audit and exact labelled teardown. Do not enable the optional proxy trace
+wrapper for an uninstrumented-capacity comparison. Required byte-integrity
+hashes/logging still add CPU overhead; this is a distinct local Linux
+container-network experiment, not actual corporate K8s acceptance.
+
+```
+Windows orchestration and cgroup telemetry
+  -> loopback small JSON control + SHA256 + synthetic sequence
+Linux sibling (2 CPU / 2 GiB client budget, separate from Render)
+  -> immutable multipart body constructed/signed locally, fresh HTTP connection
+  -> direct private Docker DNS wk-long-<run>-render-N:8921
+  -> actual Render worker; protected PNG decoded/validated inside sibling
+  -> tiny hashed/correlated JSON receipt only back to host
+```
+
+The sibling mounts an owned snapshot containing the same synthetic GLB and
+public URDF fixtures plus shared stdlib payload/client code read-only; verifies
+all file SHA256/byte counts and code fingerprints, and announces Linux/read-only
+readiness to the authenticated host control endpoint. The 31MB request and PNG
+response never traverse the Windows published bridge on this path, only small
+control receipts and the existing health/storage orchestration. The same
+multipart boundary/options/part headers, asset and whole-body assertions,
+sequence formula and stdlib request implementation apply in both sender modes.
+Host scheduler remains open-loop and bounded at 12; sibling control permits
+12 simultaneous requests. Per-request renderer HTTP latency is measured inside
+the sibling; host end-to-end includes control and construction overhead. Sender
+monotonic dispatch span, body-build and control-round-trip percentiles are
+reported, separate client resources recorded at teardown, and do not enter
+Render Pod resource denominators. No retries or hidden success reclassification;
+unknown control receipt failure is explicitly uncertain, stops the run, and
+cannot support successful geometry evidence. Source and sender fixtures are
+exact run-owned resources, not production/network settings changes.
+
+Example (only after approved load-slot and exact candidate verification):
+
+```powershell
+python benchmarks/v23_long_soak.py --fixtures $fixtures --output "$out\linux-sibling-warm30" --duration 30m --mode warm --cache on --source-checkout $checkout --source-revision $exactCommit --ingress-integrity --linux-sender
+```
+
+The shared payload/client extraction and sibling protocol have pure tests for
+same immutable body/part hash and internal destination, invalid fixture digest,
+bounded control spec, control receipt corruption and timeout without retry.
+No actual sibling workload has yet been run as of this change; real execution
+requires separately approved Docker slot and target candidate. A complete
+local run with busy 503 still cannot claim its offered rate as all-success.

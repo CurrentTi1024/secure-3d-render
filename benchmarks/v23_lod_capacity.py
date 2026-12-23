@@ -1,6 +1,4 @@
 """Synthetic interaction LOD on real 1CPU/1GiB Docker Render, isolated per case."""
-import base64
-import http.client
 import json
 import secrets
 import statistics
@@ -8,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 from v23_four_pod_capacity import docker, fixture, health
+from v23_sender_protocol import request_render
 
 IMAGE="workshop-render:v23-lod-final-20261223"
 
@@ -34,20 +33,7 @@ def cgroup(ident):
 
 
 def req(port,token,payload,boundary,action,*,extra_headers=None):
-    start=time.perf_counter()
-    conn=http.client.HTTPConnection("127.0.0.1",port,timeout=90)
-    try:
-        conn.request("POST","/api/v1/render/"+action,body=payload,headers={
-            "Authorization":"Bearer "+token,"Content-Type":"multipart/form-data; boundary="+boundary,**(extra_headers or {})})
-        r=conn.getresponse(); obj=json.loads(r.read(12*1024**2+1024)); elapsed=1000*(time.perf_counter()-start)
-        data=obj.get("data") or {}
-        if r.status==200 and obj["code"]==0:
-            pictures=[data["image"]] if action=="frame" else list(data["views"].values())
-            assert len(pictures)==(1 if action=="frame" else 6)
-            assert all(base64.b64decode(p).startswith(b"\x89PNG\r\n\x1a\n") for p in pictures)
-        return {"http":r.status,"code":obj["code"],"message":obj.get("message"),"wall_ms":elapsed,
-                **{k:data[k] for k in ("approximate","originalTriangles","renderedTriangles","dimensionsMm") if k in data}}
-    finally:conn.close()
+    return request_render("127.0.0.1",port,token,payload,boundary,action,extra_headers=extra_headers)
 
 
 def case(name,assets,aliases,expected,action="frame"):

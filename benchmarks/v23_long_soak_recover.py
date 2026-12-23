@@ -59,6 +59,8 @@ def request_metrics(rows):
         "AssetIntegrityMismatch",
         "Unexpected503",
         "InvalidGeometryEvidence",
+        "ControlIntegrityError",
+        "SenderRenderRequestError",
         "unknown",
     }
     # Unknown exception names may contain sensitive details; aggregate separately.
@@ -551,6 +553,57 @@ def aggregate(blobs):
         if result["full_run_validated"] and not source_verified:
             result["full_run_validated"] = False
             result["status"] = "complete_timed_schedule_failed_gate"
+    if "sender" in report:
+        sender = report["sender"]
+        result["sender"] = {
+            "path": "linux_sibling_private_docker_dns",
+            "sender_os": "Linux" if sender.get("sender_os") == "Linux" else "unverified",
+            "read_only_verified": sender.get("read_only_verified") is True,
+            "fixture_fingerprints_verified": sender.get("fixture_fingerprints_verified")
+            is True,
+            "sender_cpu_limit": sender.get("sender_cpu_limit"),
+            "sender_mem_limit_mib": sender.get("sender_mem_limit_mib"),
+            "code_fingerprints": {
+                k: v
+                for k, v in sender.get("code_fingerprints", {}).items()
+                if k in ("v23_linux_sender.py", "v23_sender_protocol.py")
+                and re.fullmatch(r"[0-9a-f]{64}", v)
+            },
+            "final_state": {
+                k: sender.get("final_state", {}).get(k)
+                for k in ("Running", "OOMKilled", "RestartCount")
+            },
+            "final_telemetry_unavailable": sender.get("final_telemetry_unavailable") is True,
+            "final_cgroup_stats": sender.get("final_cgroup_stats"),
+        }
+        result["plan"]["data_plane"] = "linux_sibling_private_docker_dns"
+        for phase in result["segments"]:
+            matched = [
+                row
+                for row in requests
+                if row["phase"] == f"segment-{phase['index']}"
+                and "sender_dispatch_monotonic_s" in row
+            ]
+            stamps = [row["sender_dispatch_monotonic_s"] for row in matched]
+            phase["sender_dispatch"] = {
+                "requests": len(stamps),
+                "span_seconds": max(stamps) - min(stamps) if len(stamps) >= 2 else None,
+                "body_build_ms": percentiles([row["sender_body_build_ms"] for row in matched]),
+                "control_round_trip_ms": percentiles(
+                    [row["sender_control_round_trip_ms"] for row in matched]
+                ),
+            }
+        if not (
+            result["sender"]["read_only_verified"]
+            and result["sender"]["fixture_fingerprints_verified"]
+            and result["sender"]["sender_os"] == "Linux"
+            and result["sender"]["final_state"]
+            == {"Running": True, "OOMKilled": False, "RestartCount": 0}
+            and not result["sender"]["final_telemetry_unavailable"]
+        ):
+            result["full_run_validated"] = False
+            if overall_complete:
+                result["status"] = "complete_timed_schedule_failed_gate"
     # The opt-in ingress probe stores only pre-sanitized numeric/boolean entries and enumerated reasons.
     # Preserve counts and anomalies without raw request headers, SHA strings, or storage keys.
     if "ingress_integrity" in report:
