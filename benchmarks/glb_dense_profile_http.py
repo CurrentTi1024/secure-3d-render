@@ -27,7 +27,8 @@ from workshop_render.surface_edit import _validate_png
 @contextlib.contextmanager
 def server(profile, output):
     env = dict(os.environ, WORKER_TOKEN=TOKEN, GLB_SURFACE_EDIT="1",
-               GLB_SURFACE_EDIT_PROFILE=profile, RENDER_DEVICE="cpu")
+               GLB_SURFACE_EDIT_PROFILE=profile, RENDER_DEVICE="cpu",
+               RENDER_REQUIRE_ASSET_INTEGRITY="1", RENDER_INGRESS_DIAGNOSTICS="1")
     with (output / (profile + ".log")).open("wb") as log:
         process = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "workshop_render.main:app",
@@ -79,10 +80,31 @@ def main():
         digest = hashlib.sha256(data).hexdigest()
         opts = {"algorithm": "surface-window-v1", "sourceSha256": digest}
         inputs.append((shape, data, count, texture, opts))
+    integrity_faults = []
+    standard_result = None
     with server("standard", args.output):
+        small, small_count, _ = dense_model(8_000, "planes")
+        small_opts = {"algorithm":"surface-window-v1","sourceSha256":hashlib.sha256(small).hexdigest()}
+        status, _, raw = post("surface-cut-capability", small_opts, small)
+        assert status==200 and json.loads(raw)["code"]==0
+        assert json.loads(raw)["data"]["sourceFaces"]==small_count<=10_000
+        small_recipe={**small_opts,"cutterMinM":[-.453,-.321,-.1],"cutterMaxM":[.527,.417,1.1]}
+        status, _, raw=post("surface-cut-preview",{**small_recipe,"view":"iso"},small)
+        obj=json.loads(raw)
+        assert status==200 and obj["code"]==0
+        for key in ("sourcePreviewPng","previewPng"):
+            _validate_png(base64.b64decode(obj["data"][key],validate=True))
+        expected=obj["data"]["derivedSha256"]
+        status,headers,derived=post("surface-cut-derive",{**small_recipe,"expectedDerivedSha256":expected},small)
+        assert status==200 and hashlib.sha256(derived).hexdigest()==expected
+        assert "x-render-reject-reason" not in {k.lower() for k in headers}
+        standard_result={"source_faces":small_count,"result_faces":obj["data"]["resultFaces"],
+                         "valid_required_capability_preview_derive":True}
+
         for shape, data, count, texture, opts in inputs:
-            status, _, raw = post("surface-cut-capability", opts, data)
+            status, headers, raw = post("surface-cut-capability", opts, data)
             assert status == 200 and json.loads(raw)["code"] == 422
+            assert "x-render-reject-reason" not in {k.lower() for k in headers}
     with server("dense-100k", args.output):
         for shape, data, count, texture, opts in inputs:
             assert post("surface-cut-capability", opts, data, token="wrong")[0] == 401
@@ -113,6 +135,23 @@ def main():
             (args.output / f"{shape}-after.png").write_bytes(after)
             assert preview["sourceFaces"] == count and 0 < preview["resultFaces"] <= 150_000
             expected = preview["derivedSha256"]
+            if shape=="planes":
+                bad = bytes([data[0]^1])+data[1:]
+                for action, options in (
+                    ("surface-cut-capability",opts),
+                    ("surface-cut-preview",{**recipe,"view":"iso"}),
+                    ("surface-cut-derive",{**recipe,"expectedDerivedSha256":expected}),
+                ):
+                    status,h,raw=post(action,options,bad,asserted=data)
+                    assert status==503 and json.loads(raw)["code"]==503
+                    assert {k.lower():v for k,v in h.items()}["x-render-reject-reason"]=="asset-integrity"
+                    assert {k.lower():v for k,v in h.items()}["retry-after"]=="1"
+                    status,h,raw=post(action,options,data,missing=True)
+                    assert status==200 and json.loads(raw)["code"]==422
+                    assert "x-render-reject-reason" not in {k.lower() for k in h}
+                    integrity_faults.append({"action":action,"mismatch_http":503,
+                                             "mismatch_marker":True,"missing_code":422,
+                                             "missing_marker":False})
             start = time.perf_counter()
             status, headers, derived = post("surface-cut-derive",
                                             {**recipe, "expectedDerivedSha256": expected}, data)
@@ -126,9 +165,10 @@ def main():
             assert original["materials"] == edited["materials"]
             assert [hashlib.sha256(_image_bytes(edited, _bin(derived), i)).hexdigest()
                     for i in edited["images"]] == [texture]
-            status, _, raw = post("surface-cut-derive",
+            status, headers, raw = post("surface-cut-derive",
                                   {**recipe, "expectedDerivedSha256": "0"*64}, data)
             assert status==200 and json.loads(raw)["code"]==422
+            assert "x-render-reject-reason" not in {k.lower() for k in headers}
             row = {
                 "shape": shape, "source_faces": count, "result_faces": preview["resultFaces"],
                 "source_bytes": len(data), "derived_bytes": len(derived),
@@ -159,7 +199,8 @@ def main():
         renderer.close_window()
     report = {"environment": "local Windows Docker Linux CPU OSMesa llvmpipe, one 1CPU/2GiB container",
               "synthetic_only": True, "profile": "dense-100k", "unknown_profile_rejected": True,
-              "start_cgroup": start_cgroup, "end_cgroup": cgroup(), "rows": rows}
+              "start_cgroup": start_cgroup, "end_cgroup": cgroup(), "rows": rows,
+              "standard_result":standard_result,"integrity_faults":integrity_faults}
     (args.output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report), flush=True)
 

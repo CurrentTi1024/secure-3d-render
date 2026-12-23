@@ -3,6 +3,7 @@ import argparse
 import base64
 import hashlib
 import io
+import itertools
 import json
 import os
 import subprocess
@@ -14,6 +15,7 @@ from pathlib import Path
 
 TOKEN="local-study-only-token-0123456789"
 BASE="http://127.0.0.1:18921"
+SEQUENCE=itertools.count()
 
 
 def request(path, body=None, headers=None):
@@ -25,20 +27,29 @@ def request(path, body=None, headers=None):
         return e.code,dict(e.headers),e.read()
 
 
-def multipart(opts,data,extra=False):
+def multipart(opts,data,extra=False,asserted=None,missing=False):
     b="StudyBoundary1234"
+    expected=data if asserted is None else asserted
+    manifest=b"" if missing else (
+        f"X-Render-Asset-Sha256: {hashlib.sha256(expected).hexdigest()}\r\n"
+        f"X-Render-Asset-Bytes: {len(expected)}\r\n"
+    ).encode()
     parts=[
         f'--{b}\r\nContent-Disposition: form-data; name="options"\r\n\r\n'.encode()+json.dumps(opts).encode()+b"\r\n",
-        f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="source.glb"\r\nContent-Type: model/gltf-binary\r\n\r\n'.encode()+data+b"\r\n",
+        f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="source.glb"\r\nContent-Type: model/gltf-binary\r\n'.encode()+manifest+b"\r\n"+data+b"\r\n",
     ]
     if extra:
-        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="another"; filename="other.glb"\r\n\r\n'.encode()+data+b"\r\n")
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="another"; filename="other.glb"\r\n'.encode()+manifest+b"\r\n"+data+b"\r\n")
     return b"".join(parts)+f"--{b}--\r\n".encode(),f"multipart/form-data; boundary={b}"
 
 
-def post(action,opts,data,token=TOKEN,extra=False):
-    body,ct=multipart(opts,data,extra)
-    return request("/api/v1/render/"+action,body,{"Content-Type":ct,"Authorization":"Bearer "+token})
+def post(action,opts,data,token=TOKEN,extra=False,asserted=None,missing=False):
+    body,ct=multipart(opts,data,extra,asserted,missing)
+    return request("/api/v1/render/"+action,body,{
+        "Content-Type":ct,"Authorization":"Bearer "+token,
+        "X-Render-Diagnostic-Sequence":str(next(SEQUENCE)),
+        "X-Render-Diagnostic-Body-Sha256":hashlib.sha256(body).hexdigest(),
+    })
 
 
 def main():
@@ -95,8 +106,8 @@ def main():
         capability=capability["data"]
         assert set(capability)=={"algorithm","sourceSha256","sourceFaces","boundsMinM","boundsMaxM"}
         assert capability["sourceSha256"]==sha
-        import trimesh as tm
         import numpy as np
+        import trimesh as tm
         source=tm.load_scene(io.BytesIO(data),file_type="glb",process=False,allow_remote=False)
         np.testing.assert_allclose([capability["boundsMinM"],capability["boundsMaxM"]],source.bounds,rtol=0,atol=1e-7)
         start=time.perf_counter()
@@ -135,9 +146,9 @@ def main():
 
         # Closed uniform box: shallow window removes only +Z front surface.
         # No solid Boolean or through-cut; inspect obliquely to see back wall.
-        from workshop_render.geometry.glb_edit_study import _encode
-        from workshop_render.geometry.glb import read,posed
         from workshop_render import renderer
+        from workshop_render.geometry.glb import posed, read
+        from workshop_render.geometry.glb_edit_study import _encode
         from workshop_render.runtime import configure_device
         box=tm.creation.box(extents=[1,1,1])
         source_box=_encode(box.vertices,box.faces,{"pbrMetallicRoughness":{"baseColorFactor":[.4,.6,.8,1]}})
