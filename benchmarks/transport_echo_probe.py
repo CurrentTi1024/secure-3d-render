@@ -9,6 +9,7 @@ import json
 import random
 import threading
 import time
+import zlib
 from pathlib import Path
 
 import uvicorn
@@ -17,6 +18,8 @@ from uvicorn.protocols.http.h11_impl import H11Protocol
 SIZE = 31_444_666
 EXPECTED = random.Random(20261223).randbytes(SIZE)
 SHA = hashlib.sha256(EXPECTED).hexdigest()
+BLAKE = hashlib.blake2b(EXPECTED).digest()
+CRC = zlib.crc32(EXPECTED)
 PROBES = {}
 
 
@@ -24,11 +27,15 @@ class Compare:
     def __init__(self):
         self.count = 0
         self.digest = hashlib.sha256()
+        self.blake = hashlib.blake2b()
+        self.crc = 0
         self.bad_block = None
 
     def feed(self, data):
         start, end = self.count, self.count + len(data)
         self.digest.update(data)
+        self.blake.update(data)
+        self.crc = zlib.crc32(data, self.crc)
         if self.bad_block is None and data != memoryview(EXPECTED)[start:end]:
             for i, (a, b) in enumerate(zip(data, memoryview(EXPECTED)[start:end])):
                 if a != b:
@@ -39,9 +46,18 @@ class Compare:
         self.count = end
 
     def result(self):
+        correct_length = self.count == SIZE
+        sha_match = self.digest.hexdigest() == SHA
+        blake_match = self.blake.digest() == BLAKE
+        crc_match = self.crc == CRC
+        byte_match = self.bad_block is None and correct_length
         return {
             "bytes": self.count,
-            "match": self.count == SIZE and self.digest.hexdigest() == SHA,
+            "match": correct_length and sha_match and blake_match and crc_match and byte_match,
+            "sha_match": sha_match,
+            "blake_match": blake_match,
+            "crc_match": crc_match,
+            "byte_match": byte_match,
             "first_bad_block": self.bad_block,
         }
 
@@ -126,7 +142,7 @@ class RawProtocol(H11Protocol):
         super().data_received(data)
 
     def connection_lost(self, exc):
-        if self.seq is not None:
+        if self.seq is not None and PROBES.get(self.seq) is self.probe:
             PROBES.pop(self.seq, None)
         super().connection_lost(exc)
 
