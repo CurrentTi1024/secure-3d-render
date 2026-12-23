@@ -1,0 +1,389 @@
+{
+  "candidate_commit": "a46d3e93c5d906329621b792c585781b4b235f64",
+  "runner_commit": "03fb12ce26a1b52977f9bfbe01dcab44ea797338",
+  "image": "sha256:48247a7b1a3cead371de2a82bb6fc1c9c92480925978297af156ee95ea7357cb",
+  "minio_image": "sha256:c2b6f65ddd3b4e7fd89c180a9fbbbe5f14848fb8864ac68c74f4033e68b84231",
+  "samples": {
+    "synthetic_machine_base": {
+      "bytes": 18012172,
+      "sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30"
+    },
+    "arm": {
+      "bytes": 11767297,
+      "sha256": "51a26aea4f551fc813b460f0e5f196c3b5b4c5c7ec112ec8244800bce4e46670"
+    },
+    "gripper": {
+      "bytes": 1663860,
+      "sha256": "37a8d1639d07636460ccfd97df3d5e9f14a20e68e2f662c82e05e7eda9185691"
+    },
+    "dog": {
+      "bytes": 11225274,
+      "sha256": "d28ef53886117a85f15eb249e72a314d61acf8ce80dbd54f2bc37a92e6638504"
+    }
+  },
+  "warmup": {
+    "performed": true,
+    "elapsed_s": 54.73400000000038,
+    "request_count": 12,
+    "expected_derivatives": 12,
+    "observed_derivatives": 12
+  },
+  "trace_key_classification": [
+    {
+      "classes": {
+        "allowed": 12
+      },
+      "unexpected_observed": [],
+      "trace_count": 12
+    },
+    {
+      "classes": {
+        "allowed": 12
+      },
+      "unexpected_observed": [],
+      "trace_count": 32
+    }
+  ],
+  "audit": {
+    "audit_status": "verified",
+    "enumeration_complete": true,
+    "expected_keys_from_success": 12,
+    "allowed_keys_from_requests": 12,
+    "actual_verified_derivatives": 12,
+    "missing_expected_keys": 0,
+    "reason_counts": {},
+    "scope_cap_counts": [
+      {
+        "team": 1,
+        "cap": 212593,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 1,
+        "cap": 446102,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 1,
+        "cap": 702587,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 2,
+        "cap": 212593,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 2,
+        "cap": 446102,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 2,
+        "cap": 702587,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 3,
+        "cap": 212593,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 3,
+        "cap": 446102,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 3,
+        "cap": 702587,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 4,
+        "cap": 212593,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 4,
+        "cap": 446102,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      },
+      {
+        "team": 4,
+        "cap": 702587,
+        "allowed": 1,
+        "expected": 1,
+        "observed": 1,
+        "verified": 1,
+        "missing_expected": 0
+      }
+    ],
+    "object_classifications": [
+      {
+        "ordinal": 1,
+        "team": 3,
+        "case": "dual_arm",
+        "cap": 446102,
+        "status": "verified"
+      },
+      {
+        "ordinal": 2,
+        "team": 1,
+        "case": "dual_arm",
+        "cap": 446102,
+        "status": "verified"
+      },
+      {
+        "ordinal": 3,
+        "team": 2,
+        "case": "fab_arm",
+        "cap": 702587,
+        "status": "verified"
+      },
+      {
+        "ordinal": 4,
+        "team": 4,
+        "case": "fab_arm",
+        "cap": 702587,
+        "status": "verified"
+      },
+      {
+        "ordinal": 5,
+        "team": 2,
+        "case": "dual_arm",
+        "cap": 446102,
+        "status": "verified"
+      },
+      {
+        "ordinal": 6,
+        "team": 2,
+        "case": "fab_dog",
+        "cap": 212593,
+        "status": "verified"
+      },
+      {
+        "ordinal": 7,
+        "team": 3,
+        "case": "fab_arm",
+        "cap": 702587,
+        "status": "verified"
+      },
+      {
+        "ordinal": 8,
+        "team": 1,
+        "case": "fab_arm",
+        "cap": 702587,
+        "status": "verified"
+      },
+      {
+        "ordinal": 9,
+        "team": 3,
+        "case": "fab_dog",
+        "cap": 212593,
+        "status": "verified"
+      },
+      {
+        "ordinal": 10,
+        "team": 1,
+        "case": "fab_dog",
+        "cap": 212593,
+        "status": "verified"
+      },
+      {
+        "ordinal": 11,
+        "team": 4,
+        "case": "fab_dog",
+        "cap": 212593,
+        "status": "verified"
+      },
+      {
+        "ordinal": 12,
+        "team": 4,
+        "case": "dual_arm",
+        "cap": 446102,
+        "status": "verified"
+      }
+    ]
+  },
+  "telemetry": [
+    {
+      "label": "before",
+      "pod": 1,
+      "memory_peak_bytes": 154001408,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "cpu": {
+        "usage_usec": 1179729,
+        "user_usec": 1039285,
+        "system_usec": 140443,
+        "nice_usec": 0,
+        "nr_periods": 19,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      }
+    },
+    {
+      "label": "before",
+      "pod": 2,
+      "memory_peak_bytes": 154456064,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "cpu": {
+        "usage_usec": 1089258,
+        "user_usec": 893750,
+        "system_usec": 195508,
+        "nice_usec": 0,
+        "nr_periods": 17,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      }
+    },
+    {
+      "label": "after",
+      "pod": 1,
+      "memory_peak_bytes": 820162560,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "cpu": {
+        "usage_usec": 42097850,
+        "user_usec": 39959787,
+        "system_usec": 2138062,
+        "nice_usec": 0,
+        "nr_periods": 574,
+        "nr_throttled": 161,
+        "throttled_usec": 1264915,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      }
+    },
+    {
+      "label": "after",
+      "pod": 2,
+      "memory_peak_bytes": 775438336,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "cpu": {
+        "usage_usec": 41273158,
+        "user_usec": 39205694,
+        "system_usec": 2067464,
+        "nice_usec": 0,
+        "nr_periods": 566,
+        "nr_throttled": 226,
+        "throttled_usec": 983178,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      }
+    }
+  ],
+  "cleanup": {
+    "removed_count": 5,
+    "errors": [],
+    "remaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "private_temp_removed": true,
+    "independent_exact_label_check": "empty"
+  },
+  "request_counts": {
+    "warmup": 12,
+    "targeted": 8,
+    "eviction": 12
+  },
+  "wall_ms": {
+    "warmup": {
+      "min": 3593.0529999995997,
+      "median": 4081.1357000002317,
+      "max": 5904.081699999551
+    },
+    "targeted": {
+      "min": 1029.8087000001033,
+      "median": 1492.4851499999932,
+      "max": 1818.9739000008558
+    },
+    "eviction": {
+      "min": 1035.7608000003893,
+      "median": 1405.7723500000066,
+      "max": 2296.070000000327
+    }
+  },
+  "traced_paths": {
+    "local_hits": 7,
+    "shared_hits": 13,
+    "shared_misses": 12,
+    "shared_put_attempts": 12
+  }
+}

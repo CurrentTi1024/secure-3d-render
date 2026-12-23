@@ -75,7 +75,7 @@ type, not user content, identifiers, credentials or exception text.
 Targeted tests: 24/24 in `tests/test_shared_proxy_cache.py`. Full local pinned Windows Python regression: 128/128 in 7.21s with one BLAS/OMP thread; Ruff checks passed. Exact tested code commit: `b0270f365934b86d696dc9514619fd5a142d50ec`. The full unit regression is not a replacement for multi-Pod Linux integration.
 The original warm soak failure remains open.
 
-## Next diagnostic gate (not run)
+## Two-Pod shared-cache diagnostic plan (executed below)
 
 Coordinate with other local load tests. Start two isolated workers with
 the same 1 CPU/2 GiB profile and an ephemeral TLS MinIO/STS scoped
@@ -96,3 +96,42 @@ reproduce, require a new instrumented warm soak before claiming closure.
 Do not broaden the expected key set to make the final audit pass, lower
 quality thresholds, enable dense editing, or alter the production
 release gate to mask these failures.
+
+## Two-Pod actual replay outcome (2026-12-23)
+
+Candidate `a46d3e93c5d906329621b792c585781b4b235f64` loaded committed Render
+source read-only into the original pinned Linux runtime image. Strict audit
+runner `03fb12ce26a1b52977f9bfbe01dcab44ea797338`. Two isolated Render
+workers, each 1 CPU / 2 GiB, one in-flight worker; disposable TLS MinIO/STS
+scope cache. Source and vendor archive hashes exactly matched the original
+run; no company inputs.
+
+- Exit 0; **32/32** real HTTP 200/code0 with expected triangle counts:
+  12 prewarm requests, 8 exact prior failure poses/actions, 12 forced
+  cross-worker eviction/reuse requests. No 422, transport failure, or
+  geometry-evidence error.
+- Prewarm elapsed 54.734s. Both strict audits: exactly 12 allowed,
+  12 HMAC/GLB/STS verified, 0 missing, 0 unknown, 0 unexpectedly observed
+  source/cap. No audit guard relaxed.
+- All 32 selected cap traces used exact known source face count 999,698
+  and caps: 702,587 (arm/gripper), 446,102 (dual arm/gripper),
+  212,593 (dog). Seven local hits, 13 shared hits, 12 shared misses,
+  12 put attempts.
+- Peak cgroup 782.2 MiB (Pod 1), 739.5 MiB (Pod 2); no OOM or
+  memory-limit events. This sequential bounded test is not a throughput
+  or concurrent-load benchmark.
+- All three containers, one network, one volume removed; private
+  credential temp directory removed; independently queried exact-label
+  inventory empty.
+
+[Sanitized summary](verification/warm-422-replay-20261223/two-pod-summary.json),
+[requests](verification/warm-422-replay-20261223/two-pod-requests.json),
+[worker traces](verification/warm-422-replay-20261223/two-pod-traces.json).
+
+**Conclusion:** the independently demonstrated cache fault fixes are
+validated on the candidate, and the specific failing case inputs work
+under controlled TLS/STS shared-cache reuse. The original rare 4/2100
+business 422s and 14-versus-12 object audit discrepancy remain
+unexplained; this short passing diagnostic does not replace an
+instrumented long concurrent soak. Retain the original failed release
+gate until further actual evidence warrants closure.

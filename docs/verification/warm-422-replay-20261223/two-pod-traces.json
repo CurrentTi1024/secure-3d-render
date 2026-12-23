@@ -1,0 +1,1139 @@
+[
+  {
+    "pod": 1,
+    "ordinal": 1,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 1,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 702587
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 702587,
+        "bytes": 12664396
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 2,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 1,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 446102
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 446102,
+        "bytes": 8047684
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 3,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 2,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 212593
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 212593,
+        "bytes": 3844504
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 4,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 702587
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 702587,
+        "bytes": 12664396
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 5,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 446102
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 446102,
+        "bytes": 8047684
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 6,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 4,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 212593
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 212593,
+        "bytes": 3844504
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 7,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": true
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 8,
+    "action": "preview-six",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 4,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": true
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 9,
+    "action": "preview-six",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 4,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": true
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 10,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": true
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 11,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 1,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 212593
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 12,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 2,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 702587
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 13,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 2,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 446102
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 14,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 212593
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 15,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 4,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 702587
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 1,
+    "ordinal": 16,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 4,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 446102
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 1,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 1,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 212593
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 212593,
+        "bytes": 3844504
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 2,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 2,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 702587
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 702587,
+        "bytes": 12664396
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 3,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 2,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 446102
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 446102,
+        "bytes": 8047684
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 4,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 212593
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 212593,
+        "bytes": 3844504
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 5,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 4,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 702587
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 702587,
+        "bytes": 12664396
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 6,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 4,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": false,
+        "cap": 446102
+      },
+      {
+        "event": "shared-put-attempt",
+        "cap": 446102,
+        "bytes": 8047684
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 7,
+    "action": "preview-six",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 446102
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 8,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": true
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 9,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": true
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 10,
+    "action": "preview-six",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": true
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 11,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 1,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 702587
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 12,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 1,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 446102
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 13,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 2,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 212593
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 14,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 702587,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 702587
+      },
+      {
+        "event": "restored",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 15,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 256485
+      },
+      {
+        "event": "native-stats",
+        "faces": 40928
+      },
+      {
+        "event": "proxy",
+        "team": 3,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 446102,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 446102
+      },
+      {
+        "event": "restored",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "pod": 2,
+    "ordinal": 16,
+    "action": "frame",
+    "events": [
+      {
+        "event": "static-stats",
+        "faces": 999698
+      },
+      {
+        "event": "native-stats",
+        "faces": 787407
+      },
+      {
+        "event": "proxy",
+        "team": 4,
+        "source": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+        "cap": 212593,
+        "faces": 999698,
+        "local_hit": false
+      },
+      {
+        "event": "shared-get",
+        "hit": true,
+        "cap": 212593
+      },
+      {
+        "event": "restored",
+        "faces": 212592
+      }
+    ]
+  }
+]
