@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import os
 import re
@@ -17,9 +18,10 @@ from .protocol import vector
 
 ACTIONS = frozenset({"surface-cut-capability", "surface-cut-preview", "surface-cut-derive"})
 ALGORITHM = "surface-window-v1"
-VIEWS = frozenset({"front","back","left","right","top","bottom"})
+VIEWS = frozenset({"front","back","left","right","top","bottom","iso"})
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 MAX_PNG = 3 * 1024**2
+MAX_PNG_PAIR = 7 * 1024**2 // 2
 MAX_METADATA = 4096
 MAX_TEXTURE_PIXELS = 4_000_000
 MAX_FACES = 10_000 # integration cap; dense research remains separate
@@ -48,7 +50,7 @@ def validate(opts, action):
     require(vector(lo,3,-20,20) and vector(hi,3,-20,20)
             and all(b-a>=0.0001 for a,b in zip(lo,hi)), "Invalid surface cut box")
     if action=="surface-cut-preview":
-        require(type(opts["view"]) is str and opts["view"] in VIEWS,"Invalid orthographic view")
+        require(type(opts["view"]) is str and opts["view"] in VIEWS,"Invalid surface review view")
 
 
 class SurfaceChildUnavailable(RuntimeError):
@@ -64,6 +66,18 @@ def _read_bounded(path, limit):
         raise SurfaceChildUnavailable("Oversized surface child result")
     return value
 
+
+def _validate_png(png):
+    from PIL import Image
+    if not png.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise SurfaceChildUnavailable("Invalid surface preview PNG")
+    try:
+        with Image.open(io.BytesIO(png), formats=["PNG"]) as image:
+            if image.format!="PNG" or image.size!=(1000,700):
+                raise SurfaceChildUnavailable("Invalid surface preview PNG dimensions")
+            image.verify()
+    except (ValueError,OSError,SyntaxError) as exc:
+        raise SurfaceChildUnavailable("Invalid surface preview PNG") from exc
 
 def compute_private(action, opts, payloads):
     """Never persists draft derivatives; only authenticated API calls can receive bytes."""
@@ -96,6 +110,8 @@ def compute_private(action, opts, payloads):
             raise SurfaceChildUnavailable("Surface cut worker timed out or unavailable") from exc
         if child.returncode==2:
             raise InvalidInput("Unsupported surface edit or cut removes no positive area")
+        if child.returncode==3:
+            raise InvalidInput("Surface preview PNG pair exceeds limit")
         if child.returncode!=0:
             raise SurfaceChildUnavailable("Surface cut worker unavailable")
 
@@ -127,8 +143,12 @@ def compute_private(action, opts, payloads):
                 "Cache-Control":"private, no-store",
             })
         png=_read_bounded(work/"preview.png",MAX_PNG)
-        if not png.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise SurfaceChildUnavailable("Invalid surface preview PNG")
+        source_png=_read_bounded(work/"source-preview.png",MAX_PNG)
+        if len(png)+len(source_png)>MAX_PNG_PAIR:
+            raise InvalidInput("Surface preview PNG pair exceeds limit")
+        _validate_png(png)
+        _validate_png(source_png)
         return {**meta,"algorithm":ALGORITHM,"view":opts["view"],
                 "cutterMinM":opts["cutterMinM"],"cutterMaxM":opts["cutterMaxM"],
-                "previewPng":base64.b64encode(png).decode("ascii")}
+                "previewPng":base64.b64encode(png).decode("ascii"),
+                "sourcePreviewPng":base64.b64encode(source_png).decode("ascii")}

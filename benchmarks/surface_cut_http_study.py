@@ -109,8 +109,12 @@ def main():
         png=base64.b64decode(preview["previewPng"],validate=True)
         from PIL import Image
         assert Image.open(io.BytesIO(png)).size==(1000,700)
+        source_png=base64.b64decode(preview["sourcePreviewPng"],validate=True)
+        assert Image.open(io.BytesIO(source_png)).size==(1000,700)
+        assert len(png)+len(source_png)<=7*1024**2//2
+        (args.output/"http-source-preview.png").write_bytes(source_png)
         assert set(preview)=={"sourceSha256","derivedSha256","sourceFaces","resultFaces",
-                              "anchorCompensationM","algorithm","view","cutterMinM","cutterMaxM","previewPng"}
+                              "anchorCompensationM","algorithm","view","cutterMinM","cutterMaxM","previewPng","sourcePreviewPng"}
         (args.output/"http-preview.png").write_bytes(png)
         recipe={k:opts[k] for k in ("algorithm","sourceSha256","cutterMinM","cutterMaxM")}
         recipe["expectedDerivedSha256"]=preview["derivedSha256"]
@@ -123,11 +127,54 @@ def main():
         assert h["x-glb-sha256"]==preview["derivedSha256"]
         assert h["cache-control"]=="private, no-store"
         assert hashlib.sha256(args.fixture.read_bytes()).hexdigest()==sha
-        row={k:v for k,v in preview.items() if k!="previewPng"}
+        row={k:v for k,v in preview.items() if k not in {"previewPng","sourcePreviewPng"}}
         row.update(capability=capability,capability_elapsed_s=capability_elapsed,preview_elapsed_s=preview_elapsed,derive_elapsed_s=derive_elapsed,
-                   preview_bytes=len(png),derived_bytes=len(blob),
+                   preview_bytes=len(png),source_preview_bytes=len(source_png),derived_bytes=len(blob),
                    original_source_unchanged=True,bad_token=401,solid_route=404,
                    bad_options_and_digest=422)
+
+        # Closed uniform box: shallow window removes only +Z front surface.
+        # No solid Boolean or through-cut; inspect obliquely to see back wall.
+        from workshop_render.geometry.glb_edit_study import _encode
+        from workshop_render.geometry.glb import read,posed
+        from workshop_render import renderer
+        from workshop_render.runtime import configure_device
+        box=tm.creation.box(extents=[1,1,1])
+        source_box=_encode(box.vertices,box.faces,{"pbrMetallicRoughness":{"baseColorFactor":[.4,.6,.8,1]}})
+        box_opts={"algorithm":"surface-window-v1","sourceSha256":hashlib.sha256(source_box).hexdigest(),
+                  "cutterMinM":[-.18,-.2,.45],"cutterMaxM":[.18,.2,.55]}
+        afters={}
+        for view in ("front","iso"):
+            status,_,raw=post("surface-cut-preview",{**box_opts,"view":view},source_box)
+            result=json.loads(raw)
+            assert status==200 and result["code"]==0,(status,result)
+            afters[view]=result["data"]
+        assert afters["front"]["derivedSha256"]==afters["iso"]["derivedSha256"]
+        configure_device()
+        iso_evidence={"sourceSha256":box_opts["sourceSha256"],
+                      "derivedSha256":afters["iso"]["derivedSha256"],
+                      "cutterMinM":box_opts["cutterMinM"],"cutterMaxM":box_opts["cutterMaxM"]}
+        try:
+            scene=posed([({"id":"edit","position":[0,0,0],"rotation":[0,0,0]},read(source_box))])
+            for view in ("front","iso"):
+                original=renderer.render(scene,{"view":view})
+                before_png=base64.b64decode(afters[view]["sourcePreviewPng"],validate=True)
+                assert before_png==base64.b64decode(original["image"],validate=True)
+                after_png=base64.b64decode(afters[view]["previewPng"],validate=True)
+                original_pixels=np.asarray(Image.open(io.BytesIO(before_png)).convert("RGBA"))
+                edited_pixels=np.asarray(Image.open(io.BytesIO(after_png)).convert("RGBA"))
+                assert original_pixels.shape==edited_pixels.shape
+                changed=int(np.any(original_pixels!=edited_pixels,axis=2).sum())
+                (args.output/f"shallow-{view}-before.png").write_bytes(before_png)
+                (args.output/f"shallow-{view}-after.png").write_bytes(after_png)
+                iso_evidence[view+"ChangedPixels"]=changed
+                iso_evidence[view+"BeforePngSha256"]=hashlib.sha256(before_png).hexdigest()
+                iso_evidence[view+"AfterPngSha256"]=hashlib.sha256(after_png).hexdigest()
+        finally:
+            renderer.close_window()
+        assert iso_evidence["isoChangedPixels"]>0
+        row["shallowClosedBoxReview"]=iso_evidence
+
         for key in ("memory.peak","memory.events","memory.max"):
             f=Path("/sys/fs/cgroup")/key
             if f.exists():

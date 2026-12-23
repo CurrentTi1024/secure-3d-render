@@ -341,3 +341,5 @@ Optional solid study: 49 Windows total tests and 13 Linux isolated tests pass; 3
 Private surface-cut seam: full local Render suite 187 passed, actual Docker Uvicorn gate/auth/digest/PNG/derive test passed. Source unchanged; no PROD feature enablement. See docs/surface-cut-private-contract-20261223.md and raw JSON.
 
 Source capability exact authored bounds and strict static eligibility tested via actual Linux HTTP, same preflight on preview/derive; full local suite 194 passed. See private contract follow-up.
+
+Review-only ISO and mandatory original/result PNG pair: 200 tests passed; real same-camera shallow box HTTP preview front 0 changed pixels vs ISO 14,172, identical derivative SHA; PNG pair cap and malformed rejection verified. Same-UID subprocess is not a production security boundary. See private contract follow-up.

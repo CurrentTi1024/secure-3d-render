@@ -17,7 +17,7 @@ def main():
     from .errors import InvalidInput
     from .geometry.glb import MAX_BYTES, posed, read, require
     from .geometry.glb_surface_edit_study import edit_surface_glb, inspect_surface_source
-    from .surface_edit import ACTIONS, MAX_FACES, MAX_TEXTURE_PIXELS, MAX_PNG, ALGORITHM, validate
+    from .surface_edit import ACTIONS, MAX_FACES, MAX_TEXTURE_PIXELS, MAX_PNG, MAX_PNG_PAIR, ALGORITHM, validate
 
     action,d=sys.argv[1:]
     if action not in ACTIONS:
@@ -53,7 +53,11 @@ def main():
                 camera={k:first[k] for k in ("view","azimuth","elevation","span","center")}
                 image=renderer.render(pose(edited.data,delta),camera)["image"]
                 png=base64.b64decode(image,validate=True)
-                require(0<len(png)<=MAX_PNG,"Preview image too large")
+                source_png=base64.b64decode(first["image"],validate=True)
+                if (not 0<len(png)<=MAX_PNG or not 0<len(source_png)<=MAX_PNG
+                        or len(png)+len(source_png)>MAX_PNG_PAIR):
+                    return 3
+                (work/"source-preview.png").write_bytes(source_png)
                 (work/"preview.png").write_bytes(png)
             finally:
                 renderer.close_window()

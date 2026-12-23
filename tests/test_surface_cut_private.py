@@ -20,7 +20,7 @@ def options(data=b"input"):
 
 
 @pytest.mark.parametrize("change",[
-    {"sourceSha256":"bad"},{"algorithm":"solid-v1"},{"view":"iso"},
+    {"sourceSha256":"bad"},{"algorithm":"solid-v1"},{"view":"orbit"},
     {"cutterMinM":[True,0,0]},{"cutterMaxM":[0,0,float("nan")]},
     {"cutterMaxM":[-1,-1,-1]},{"cutterMaxM":[21,1,1]},{"assetId":"untrusted"},
 ])
@@ -147,3 +147,55 @@ def test_capability_child_returns_metadata_without_derived_file(monkeypatch):
     monkeypatch.setattr(subprocess,"run",fake)
     assert surface_edit.compute_private("surface-cut-capability",o,{"file":b"input"})==expected
     assert not dirs[0].exists()
+
+def test_iso_accepted_only_as_review_view_not_cutter_or_derive_option():
+    o={**options(),"view":"iso"}
+    surface_edit.validate(o,"surface-cut-preview")
+    derive={k:v for k,v in o.items() if k!="view"}
+    derive["expectedDerivedSha256"]="0"*64
+    surface_edit.validate(derive,"surface-cut-derive")
+    with pytest.raises(InvalidInput):
+        surface_edit.validate({**derive,"view":"iso"},"surface-cut-derive")
+
+@pytest.mark.parametrize("case",["valid","missing","wrong-dimensions","bad-signature","over-cap"])
+def test_required_png_pair_validated_and_capped(monkeypatch,case):
+    import base64
+    import io
+    from PIL import Image
+    monkeypatch.setattr(surface_edit,"enabled",lambda:True)
+    def png(size,color):
+        b=io.BytesIO()
+        Image.new("RGB",size,color).save(b,format="PNG")
+        return b.getvalue()
+    after=png((1000,700),"blue")
+    before=png((1000,700),"red")
+    if case=="over-cap":
+        monkeypatch.setattr(surface_edit,"MAX_PNG_PAIR",len(after)+len(before)-1)
+    if case=="wrong-dimensions":
+        before=png((10,10),"red")
+    if case=="bad-signature":
+        before=b"invalid PNG"
+    def fake(args,**kw):
+        directory=Path(args[-1])
+        (directory/"derived.glb").write_bytes(b"derived")
+        (directory/"metadata.json").write_text(json.dumps({
+            "sourceSha256":options()["sourceSha256"],
+            "derivedSha256":hashlib.sha256(b"derived").hexdigest(),
+            "sourceFaces":12,"resultFaces":20,"anchorCompensationM":[0,0,0],
+        }))
+        (directory/"preview.png").write_bytes(after)
+        if case!="missing":
+            (directory/"source-preview.png").write_bytes(before)
+        return subprocess.CompletedProcess(args,0)
+    monkeypatch.setattr(subprocess,"run",fake)
+    if case=="over-cap":
+        with pytest.raises(InvalidInput,match="PNG pair exceeds limit"):
+            surface_edit.compute_private("surface-cut-preview",options(),{"file":b"input"})
+    elif case!="valid":
+        with pytest.raises(surface_edit.SurfaceChildUnavailable):
+            surface_edit.compute_private("surface-cut-preview",options(),{"file":b"input"})
+    else:
+        result=surface_edit.compute_private("surface-cut-preview",options(),{"file":b"input"})
+        assert base64.b64decode(result["sourcePreviewPng"])==before
+        assert base64.b64decode(result["previewPng"])==after
+        assert "data" not in result

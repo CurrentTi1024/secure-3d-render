@@ -14,9 +14,9 @@ Options:
  "cutterMinM":[-0.3,0.3,-0.4],"cutterMaxM":[0.3,1.0,0.4],"view":"front"}
 ```
 
-AABB in **authored GLB model coordinates, metres, Y up**, not world canvas or reanchored render axes. Caller must invert actual instance pose/scale plus Render anchor before converting UI drag into authored cutter coordinates. Each coordinate ±20m; dimensions ≥0.1mm. Six orthographic views only. API must bind the view/camera and selected asset revision to the UI overlay; model-space preview uses original camera with derived anchor compensated. No arbitrary screen ray-to-AABB yet.
+AABB in **authored GLB model coordinates, metres, Y up**, not world canvas or reanchored render axes. Caller must invert actual instance pose/scale plus Render anchor before converting UI drag into authored cutter coordinates. Each coordinate ±20m; dimensions ≥0.1mm. Six orthographic views plus review-only ISO; see follow-up. API must bind the view/camera and selected asset revision to the UI overlay; model-space preview uses original camera with derived anchor compensated. No arbitrary screen ray-to-AABB yet.
 
-JSON `code/message/data`, HTTP 200 for business validation errors, 401 auth, 404 gate, 413 body, 408 body timeout, 503 admission/child resource error. Successful data has strictly limited fields: `algorithm, sourceSha256, derivedSha256, cutterMinM, cutterMaxM, sourceFaces, resultFaces, anchorCompensationM, view, previewPng` (base64 1000×700 PNG only). The digest and recipe constitute an internal **deterministic derivative reference**, not storage URI, capability or bearer token. The source is immutable.
+JSON `code/message/data`, HTTP 200 for business validation errors, 401 auth, 404 gate, 413 body, 408 body timeout, 503 admission/child resource error. Successful data has strictly limited fields: `algorithm, sourceSha256, derivedSha256, cutterMinM, cutterMaxM, sourceFaces, resultFaces, anchorCompensationM, view, previewPng, sourcePreviewPng` (mandatory paired base64 1000×700 PNG only). The digest and recipe constitute an internal **deterministic derivative reference**, not storage URI, capability or bearer token. The source is immutable.
 
 ### POST /api/v1/render/surface-cut-derive
 
@@ -43,7 +43,7 @@ sequenceDiagram
  A-->>F: update metadata / preview (never GLB)
 ```
 
-API owns authoritative workspace/team authorization on each preview/apply, can only use current owned editable GLB (not URDF, protected Robot Library or other team's content), never accepts arbitrary model bytes/URL/job token as authorization. On preview, persist server-owned opaque intent keyed by actor/workspace/asset/revision/source hash/recipe/derived digest (short TTL, e.g. five minutes, one active draft per asset) and expose PNG through authenticated endpoint. On apply revalidate membership/rights, source revision and hash, use server-stored recipe, compare returned hash/length and internal response type. Stage privately, use existing revision fence/MinIO overwrite transaction and cleanup on conflict/failure; never partially overwrite source. Old preview expires; cancellation only drops intent. No version history requirement. Double-click/idempotency, concurrent edits and lost source rev must be explicitly handled. Undo before save discards draft; after save no implicit permanent revision history. FE draws selection in orthographic local view with clear `移除表面`, cancel/apply; open boundary warning, no `實體挖空` action. Maintain selection/pose from anchor compensation transformed by instance scale/rotation. No geometry downloads.
+API owns authoritative workspace/team authorization on each preview/apply, can only use current owned editable GLB (not URDF, protected Robot Library or other team's content), never accepts arbitrary model bytes/URL/job token as authorization. On preview, persist server-owned opaque intent keyed by actor/workspace/asset/revision/source hash/recipe/derived digest (short TTL, e.g. five minutes, one active draft per asset) and expose paired PNGs through authenticated endpoint. On apply revalidate membership/rights, source revision and hash, use server-stored recipe, compare returned hash/length and internal response type. Stage privately, use existing revision fence/MinIO overwrite transaction and cleanup on conflict/failure; never partially overwrite source. Old preview expires; cancellation only drops intent. No version history requirement. Double-click/idempotency, concurrent edits and lost source rev must be explicitly handled. Undo before save discards draft; after save no implicit permanent revision history. FE draws selection in orthographic local view with clear `移除表面`, cancel/apply; open boundary warning, no `實體挖空` action. Maintain selection/pose from anchor compensation transformed by instance scale/rotation. No geometry downloads.
 
 ## Isolation and budgets
 
@@ -68,3 +68,24 @@ Capability checks source SHA, existing GLB size/face/texture caps, scene hierarc
 FE/API must retain full-precision numeric metres, format mm only for displayed values. Through-cut depth must extend **outside** both authored extrema: e.g. pad max(0.001m, axis span×0.01), clamp within ±20m and do not claim through if unable to extend an end. Exact boundary equality is touching, not removal of coincident face. A regression verifies equality refuses a two-plane through cut and ±1mm padding correctly removes 2m²; ensure selected dimensions ≥0.0001m and reject invalid/no-op/full-removal. Never round cutter/digest recipe between private preview and derive.
 
 Actual offline Linux Uvicorn, 1 CPU/2GiB with gate enabled and disabled: capability 0.268s, bad bearer 401, disabled 404, invalid source hash and invalid GLB 422; source 312 triangles, exact bounds min [-0.5550000071525574,0,-0.3700000047683716] max [0.5550000071525574,1.3799999952316284,0.3799999952316284]. Existing successful preview 0.972s / derive 0.320s, same SHA and PNG, cgroup peak 320,528,384 bytes (305.7MiB), no OOM; raw report updated. Full regression **194 passed in 7.19s** including capability exact shared/transformed authored bounds, unsupported tangent, zero-area and out-of-range faces, unused vertex bounds mismatch, metadata-only cleanup, padded through depth.
+
+## Review-only ISO and mandatory same-camera original/result PNG pair
+
+Preview accepts `iso` only as review camera, in addition to the six orthographic views. Cutter still authored AABB in metres and independent of view; no ISO selection mapping, no derive view field. Compute remains same 1.5GiB/CPU16s/25s wall limits.
+
+Both `sourcePreviewPng` and `previewPng` are **mandatory** base64 PNGs of the exact same original camera. Source image already rendered to obtain camera, reuses it without extra VTK render. Each decoded limit 3MiB; combined decoded bytes 3.5MiB; HTTP JSON max5MiB. Parent validates PNG signature, format, exact dimensions 1000×700 and Pillow.verify. Missing/invalid pair refuses result; oversized pair explicit 422. No source mesh/binary/or URL returned. API/FE must use same mandatory fields, toggle the actual source/result without fake fallback.
+
+Camera mapping (Y up, parallel projection):
+
+| Orthographic camera | Screen right | Screen up | Depth axis |
+|---|---|---|---|
+| front +Z | +X | +Y | Z |
+| back -Z | -X | +Y | Z |
+| right +X | -Z | +Y | X |
+| left -X | +Z | +Y | X |
+| top +Y | +X | -Z | Y |
+| bottom -Y | -X | -Z | Y |
+
+ISO diagonal (1,0.7,1.4) is review only. Actual Docker HTTP test uses closed uniform box, cut rectangle [-0.18,-0.2,0.45]→[0.18,0.2,0.55] removing positive-Z front surface only, not through-hole or cap. Front before/after PNG exactly same SHA, **0 changed pixels** (back wall occludes difference). ISO same source camera **14,172 changed pixels**, making the shallow window visible; front/ISO identical derived SHA. Independent direct source render PNG SHA matched the returned originals exactly. Actual local demo machine pair also passed, source 14,434 / result 14,315 byte PNGs; preview1.173s, derive0.420s, CPU1/2GiB peak362,618,880 bytes no OOM. Raw JSON has both per-view before/after hashes, images ignored in .local/glb-http-study/shallow-{front,iso}-{before,after}.png. Full local regression **200 passed in 7.87s**, including mandatory pair, wrong signature/dimensions/missing and combined cap rejection, ISO derive exclusion.
+
+**Production isolation boundary:** same-UID native subprocess + environment allowlist + resource limits do not establish a strong OS security boundary (same UID may inspect other process state, inherited namespace/filesystem/network capabilities). Keep feature gate off in production until dedicated isolated worker/container/user, no secrets mounted, read-only filesystem, least capabilities, network denial, seccomp/AppArmor or equivalent policy and target corpus/resource/E2E validation. No product main merge.
