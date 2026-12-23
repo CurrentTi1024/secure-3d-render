@@ -150,7 +150,7 @@ def main():
             try:
                 conn.request("POST", "/api/v1/render/" + action, body=body, headers=headers)
                 res = conn.getresponse()
-                data = res.read(12 * 1024**2 + 1024)
+                data = res.read((32 if binary else 12) * 1024**2 + 1024)
                 row = {
                     "case": label,
                     "action": action,
@@ -163,6 +163,9 @@ def main():
                     assert res.getheader(
                         "content-type"
                     ) == "model/gltf-binary" and data.startswith(b"glTF")
+                    assert 0 < len(data) <= 32 * 1024**2
+                    assert int(res.getheader("Content-Length")) == len(data)
+                    assert int.from_bytes(data[8:12], "little") == len(data)
                     row["binary_bytes"] = len(data)
                 else:
                     obj = json.loads(data)
