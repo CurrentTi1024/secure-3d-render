@@ -244,3 +244,25 @@ as a normal operating target.
   causes are resolved and 30m is repeated on the corrected image. No production
   capacity/SLA claim; the older short warm run 60/60 at 1 RPS does not override
   these longer-run failures.
+
+
+### Follow-up: fail-closed diagnostic cache audit
+
+The original warm run aborted before persisting classified cache results, so its
+`RuntimeError` cause cannot be established from that report. For subsequent
+runs the harness now records sanitized per-object classifications, expected,
+allowed, observed, verified and missing counts by synthetic team/triangle cap,
+reason counts, and enumeration status atomically **before** propagating a failed
+audit. It never reads unknown keys and never exports raw storage keys, signed
+URLs, exception text, credentials or model contents. Validated entries carry
+only the prior benchmark metadata and verification flags. Known entries are
+streamed within the existing 24 MiB cap with separate GLB magic, reported size,
+and HMAC checks. Unknown/duplicate keys, oversized or unreadable derivatives,
+magic/size/HMAC failures, missing expected keys, inventory mutation, and listing
+or snapshot failures all fail the audit; remaining known objects are still
+classified when safe. A second inventory compares identities, sizes and ETags
+in memory (only counts leave the audit), including same-size key replacement.
+These are benchmark instrumentation changes, not a production cache change or
+an explanation of the already-completed warm failure. Offline tests cover all
+classes, partial-list evidence retention, valid gate, and same-size inventory
+replacement. The existing cold and warm aggregate files remain unchanged.

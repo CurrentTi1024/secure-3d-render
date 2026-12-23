@@ -908,6 +908,7 @@ class Run:
         return result
 
     def audit_cache(self):
+        """Fail closed while preserving sanitized diagnostic evidence before teardown."""
         self.phase = "cache-audit"
         if not self.args.cache:
             return
@@ -925,51 +926,136 @@ class Run:
 
         allowed = mapped(self.allowed_keys)
         expected = mapped(self.touched)
-        objects = list(self.admin.list_objects(self.bucket, prefix=PREFIX, recursive=True))
+        seen = set()
         actual = set()
         verified = []
-        for obj in objects:
-            if obj.object_name not in allowed:
-                raise RuntimeError("cache key outside allowed scope/source/cap set")
-            response = self.bounded.get_object(self.bucket, obj.object_name)
-            try:
-                digest = hashlib.sha256()
-                first = bytearray()
-                size = 0
-                for chunk in response.stream(256 * 1024, decode_content=False):
-                    if len(first) < 4:
-                        first.extend(chunk[: 4 - len(first)])
-                    size += len(chunk)
-                    if size > 24 * 1024**2:
-                        raise RuntimeError("oversize derivative")
-                    digest.update(chunk)
-                actual_sig = hmac.new(
-                    self.signing,
-                    obj.object_name.encode("ascii") + b"\x00" + digest.digest(),
-                    hashlib.sha256,
-                ).hexdigest()
-                if (
-                    bytes(first) != b"glTF"
-                    or size != obj.size
-                    or not hmac.compare_digest(
-                        actual_sig, response.headers.get("x-amz-meta-proxy-mac", "")
+        classified = []
+        reasons = collections.Counter()
+        max_bytes = 24 * 1024**2
+        inventory = {}
+        enumeration_complete = False
+        try:
+            for obj in self.admin.list_objects(self.bucket, prefix=PREFIX, recursive=True):
+                key = obj.object_name
+                meta = allowed.get(key)
+                detail = {"ordinal": len(classified) + 1}
+                if meta is not None:
+                    detail.update({k: meta[k] for k in ("team", "case", "cap")})
+                inventory[key] = (obj.size, getattr(obj, "etag", None))
+                problems = []
+                actual_size = None
+                if key in seen:
+                    problems.append("duplicate_key")
+                elif meta is None:
+                    # Never read unexpected, unverified keys and never export their names.
+                    problems.append("unexpected_key")
+                elif obj.size > max_bytes:
+                    problems.append("oversized_derivative")
+                else:
+                    response = None
+                    try:
+                        response = self.bounded.get_object(self.bucket, key)
+                        digest = hashlib.sha256()
+                        first = bytearray()
+                        size = 0
+                        for chunk in response.stream(256 * 1024, decode_content=False):
+                            if len(first) < 4:
+                                first.extend(chunk[: 4 - len(first)])
+                            size += len(chunk)
+                            if size > max_bytes:
+                                problems.append("oversized_derivative")
+                                break
+                            digest.update(chunk)
+                        if not problems:
+                            actual_size = size
+                            actual_sig = hmac.new(
+                                self.signing,
+                                key.encode("ascii") + b"\x00" + digest.digest(),
+                                hashlib.sha256,
+                            ).hexdigest()
+                            if bytes(first) != b"glTF":
+                                problems.append("bad_glb_magic")
+                            if size != obj.size:
+                                problems.append("size_mismatch")
+                            if not hmac.compare_digest(
+                                actual_sig, response.headers.get("x-amz-meta-proxy-mac", "")
+                            ):
+                                problems.append("hmac_mismatch")
+                    except Exception:
+                        # Exception text can carry a key, URL, or credential; omit it.
+                        problems.append("read_error")
+                    finally:
+                        if response is not None:
+                            try:
+                                response.close()
+                            except Exception:
+                                problems.append("read_error")
+                            try:
+                                response.release_conn()
+                            except Exception:
+                                problems.append("read_error")
+                seen.add(key)
+                if problems:
+                    status = sorted(set(problems))
+                    reasons.update(status)
+                    detail["status"] = "rejected"
+                    detail["reasons"] = status
+                else:
+                    assert meta is not None and actual_size is not None
+                    actual.add(key)
+                    verified.append(
+                        {**meta, "bytes": actual_size, "hmac_verified": True, "sts_read": True}
                     )
-                ):
-                    raise RuntimeError("bad derivative GLB/HMAC")
-                actual.add(obj.object_name)
-                verified.append(
-                    {
-                        **allowed[obj.object_name],
-                        "bytes": size,
-                        "hmac_verified": True,
-                        "sts_read": True,
-                    }
-                )
-            finally:
-                response.close()
-                response.release_conn()
+                    detail["status"] = "verified"
+                classified.append(detail)
+            enumeration_complete = True
+        except Exception:
+            # Keep the classifications gathered before an iterator/list failure.
+            reasons["list_error"] += 1
+
         missing = set(expected) - actual
-        self.cache_snapshot("final")
+        if missing:
+            reasons["missing_expected_key"] += len(missing)
+        try:
+            final_objects = list(
+                self.admin.list_objects(self.bucket, prefix=PREFIX, recursive=True)
+            )
+            self.cache_snapshot_rows.append(
+                {
+                    "label": "final",
+                    "objects": len(final_objects),
+                    "bytes": sum(obj.size for obj in final_objects),
+                }
+            )
+            # Compare identities and metadata in memory, not just counts/bytes. Never export keys.
+            final_inventory = {
+                obj.object_name: (obj.size, getattr(obj, "etag", None)) for obj in final_objects
+            }
+            if enumeration_complete and (
+                len(final_objects) != len(classified) or final_inventory != inventory
+            ):
+                reasons["inventory_changed"] += 1
+        except Exception:
+            reasons["snapshot_error"] += 1
+
+        scope_counts = {}
+        for label, keys in (
+            ("allowed", set(allowed)),
+            ("expected", set(expected)),
+            ("observed", seen & set(allowed)),
+            ("verified", actual),
+            ("missing_expected", missing),
+        ):
+            for key in keys:
+                meta = allowed.get(key) or expected[key]
+                scope = (meta["team"], meta["cap"])
+                counts = scope_counts.setdefault(
+                    scope,
+                    dict.fromkeys(
+                        ("allowed", "expected", "observed", "verified", "missing_expected"), 0
+                    ),
+                )
+                counts[label] += 1
         self.report["cache"].update(
             {
                 "snapshots": self.cache_snapshot_rows,
@@ -977,12 +1063,29 @@ class Run:
                 "allowed_keys_from_requests": len(allowed),
                 "actual_verified_derivatives": len(verified),
                 "missing_expected_keys": len(missing),
-                "verified": sorted(verified, key=lambda x: (x["team"], x["case"])),
-                "meaning": "All persisted keys independently verified TLS/STS+HMAC; not request-level hit rate.",
+                "verified": sorted(
+                    verified, key=lambda x: (x["team"], x["case"], x["source_sha256"])
+                ),
+                "audit_status": "failed" if reasons else "verified",
+                "enumeration_complete": enumeration_complete,
+                "listed_objects": len(classified),
+                "unmatched_keys": len(seen - set(allowed)),
+                "rejected_object_count": sum(row["status"] == "rejected" for row in classified),
+                "reason_counts": dict(sorted(reasons.items())),
+                "object_classifications": classified,
+                "scope_cap_counts": [
+                    {"team": team, "cap": cap, **scope_counts[team, cap]}
+                    for team, cap in sorted(scope_counts)
+                ],
+                "meaning": (
+                    "Only verified entries passed TLS/STS+HMAC; rejected or missing entries fail audit. "
+                    "Not request-level hit rate. Unknown raw keys and error details are omitted."
+                ),
             }
         )
-        if expected and not verified:
-            raise RuntimeError("all expected shared cache writes missing")
+        self.update()  # Atomic partial evidence exists even if cleanup or transport later fails.
+        if reasons:
+            raise RuntimeError("shared cache audit failed; see sanitized reason counts")
 
     def finish(self):
         self.monitor_stop.set()

@@ -241,6 +241,31 @@ class RecoveryTest(unittest.TestCase):
         )
         blobs["report.json"] = json.dumps(report).encode()
         self.assertTrue(recovery.aggregate(blobs)["full_run_validated"])
+        report["cache"].update(
+            audit_status="failed",
+            enumeration_complete=True,
+            reason_counts={"unexpected_key": 1},
+            listed_objects=4,
+            unmatched_keys=1,
+            rejected_object_count=1,
+            scope_cap_counts=[
+                {
+                    "team": 1,
+                    "cap": 100,
+                    "allowed": 3,
+                    "expected": 3,
+                    "observed": 3,
+                    "verified": 3,
+                    "missing_expected": 0,
+                }
+            ],
+        )
+        blobs["report.json"] = json.dumps(report).encode()
+        result = recovery.aggregate(blobs)
+        self.assertFalse(result["full_run_validated"])
+        self.assertFalse(result["final_cache_audit_verified"])
+        self.assertEqual(result["audit_diagnostics"]["reason_counts"], {"unexpected_key": 1})
+        report["cache"]["audit_status"] = "verified"
         report["cache"]["verified"][0]["hmac_verified"] = False
         blobs["report.json"] = json.dumps(report).encode()
         self.assertFalse(recovery.aggregate(blobs)["full_run_validated"])

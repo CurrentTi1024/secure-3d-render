@@ -350,6 +350,7 @@ def aggregate(blobs):
         audit = result["final_cache_audit"]
         result["final_cache_audit_verified"] = bool(
             audit["all_verified_objects_hmac_and_sts"]
+            and cache.get("audit_status", "verified") == "verified"
             and audit["missing_expected_keys"] == 0
             and audit["actual_verified_derivatives"]
             == audit["expected_keys_from_success"]
@@ -414,6 +415,47 @@ def aggregate(blobs):
                 if result["full_run_validated"]
                 else "complete_timed_schedule_failed_gate"
             )
+    if "audit_status" in cache:
+        allowed_reasons = {
+            "unexpected_key",
+            "duplicate_key",
+            "oversized_derivative",
+            "bad_glb_magic",
+            "size_mismatch",
+            "hmac_mismatch",
+            "read_error",
+            "list_error",
+            "snapshot_error",
+            "inventory_changed",
+            "missing_expected_key",
+        }
+        counts = cache["reason_counts"]
+        if not set(counts) <= allowed_reasons or any(
+            type(n) is not int or n < 0 for n in counts.values()
+        ):
+            raise ValueError("Invalid diagnostic reason counts")
+        scope_fields = (
+            "team",
+            "cap",
+            "allowed",
+            "expected",
+            "observed",
+            "verified",
+            "missing_expected",
+        )
+        scopes = [{k: row[k] for k in scope_fields} for row in cache["scope_cap_counts"]]
+        if any(type(n) is not int or n < 0 for row in scopes for n in row.values()):
+            raise ValueError("Invalid diagnostic scope counts")
+        result["audit_diagnostics"] = {
+            "status": "verified" if cache["audit_status"] == "verified" else "failed",
+            "enumeration_complete": cache["enumeration_complete"] is True,
+            "reason_counts": counts,
+            "scope_cap_counts": scopes,
+            **{
+                k: int(cache[k])
+                for k in ("listed_objects", "unmatched_keys", "rejected_object_count")
+            },
+        }
     return result
 
 
