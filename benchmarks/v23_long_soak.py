@@ -203,7 +203,7 @@ def cache_key(signing, team, source_sha, cap):
     return PREFIX + hmac.new(signing, claim, hashlib.sha256).hexdigest() + ".glb"
 
 
-def make_payload(assets, case, team, angle, hip, action):
+def make_payload(assets, case, team, angle, hip, action, *, integrity=False):
     aliases = CASES[case]
     names = tuple(dict.fromkeys(aliases))
     boundary = "wk" + secrets.token_hex(12)
@@ -232,12 +232,255 @@ def make_payload(assets, case, team, angle, hip, action):
         ext, mime = (
             ("glb", "model/gltf-binary") if name == "machine" else ("zip", "application/zip")
         )
-        parts.append(
-            f'\r\n--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{name}.{ext}"\r\nContent-Type: {mime}\r\n\r\n'.encode()
-            + assets[name]
-        )
+        raw = assets[name]
+        headers = f'\r\n--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{name}.{ext}"\r\nContent-Type: {mime}\r\n'
+        if integrity:
+            headers += f"X-Render-Asset-Bytes: {len(raw)}\r\nX-Render-Asset-Sha256: {hashlib.sha256(raw).hexdigest()}\r\n"
+        parts.append((headers + "\r\n").encode() + raw)
     parts.append(f"\r\n--{boundary}--\r\n".encode())
     return b"".join(parts), boundary
+
+
+def diagnostic_sequence(spec):
+    phase = spec["phase"]
+    segment = 0 if phase == "warmup" else int(phase.removeprefix("segment-"))
+    index = spec["sequence"]
+    if not 0 <= segment < 10_000 or not 0 <= index < 100_000:
+        raise ValueError("diagnostic sequence out of bounds")
+    return segment * 100_000 + index
+
+
+def integrity_headers(body, sequence):
+    if type(sequence) is not int or not 0 <= sequence <= 999_999_999:
+        raise ValueError("diagnostic sequence out of bounds")
+    return {
+        "X-Render-Diagnostic-Sequence": str(sequence),
+        "X-Render-Diagnostic-Body-Sha256": hashlib.sha256(body).hexdigest(),
+    }
+
+
+def ingress_entries(text, pod):
+    body = re.compile(
+        r"render_ingress_body action=(frame|preview-six) diagnostic_sequence=([0-9]+) declared_bytes=([0-9]+) actual_bytes=([0-9]+) body_hash_match=(True|False)$"
+    )
+    part = re.compile(
+        r"render_ingress action=(frame|preview-six) part_index=([0-9]+) diagnostic_sequence=([0-9]+|None) expected_bytes=([0-9]+|None) parsed_bytes=([0-9]+) actual_bytes=([0-9]+) length_match=(True|False|None) spool_match=(True|False) hash_match=(True|False|None)$"
+    )
+    rows = []
+
+    def optional(value):
+        return (
+            None
+            if value == "None"
+            else value == "True"
+            if value in ("True", "False")
+            else int(value)
+        )
+
+    for line in text.splitlines():
+        match = body.search(line)
+        if match:
+            action, sequence, declared, actual, sha = match.groups()
+            rows.append(
+                {
+                    "pod": pod,
+                    "kind": "body",
+                    "action": action,
+                    "diagnostic_sequence": int(sequence),
+                    "declared_bytes": int(declared),
+                    "actual_bytes": int(actual),
+                    "body_hash_match": sha == "True",
+                }
+            )
+            continue
+        match = part.search(line)
+        if match:
+            action, index, sequence, expected, parsed, actual, length, spool, sha = (
+                match.groups()
+            )
+            rows.append(
+                {
+                    "pod": pod,
+                    "kind": "part",
+                    "action": action,
+                    "part_index": int(index),
+                    "diagnostic_sequence": optional(sequence),
+                    "expected_bytes": optional(expected),
+                    "parsed_bytes": int(parsed),
+                    "actual_bytes": int(actual),
+                    "length_match": optional(length),
+                    "spool_match": spool == "True",
+                    "hash_match": optional(sha),
+                }
+            )
+    return rows
+
+
+def proxy_entries(text, pod):
+    rows = []
+    for line in text.splitlines():
+        if not line.startswith("BENCH_PROXY "):
+            continue
+        try:
+            item = json.loads(line[len("BENCH_PROXY ") :])
+            kind = item["kind"]
+            count_key = "source_faces" if kind == "proxy" else "derivative_bytes"
+            if kind not in ("proxy", "put") or type(item["source_match"]) is not bool:
+                continue
+            fields = {k: item[k] for k in ("diagnostic_sequence", "team", "cap", count_key)}
+            if any(type(value) is not int or value < 0 for value in fields.values()):
+                continue
+            rows.append(
+                {"pod": pod, "kind": kind, "source_match": item["source_match"], **fields}
+            )
+        except (ValueError, KeyError, TypeError):
+            continue
+    return rows
+
+
+def correlate_proxy(requests, entries):
+    indexed = {
+        row["diagnostic_sequence"]: row
+        for row in requests
+        if row.get("http_attempted") and "diagnostic_sequence" in row
+    }
+    anomalies = []
+    counts = collections.Counter()
+    proxy_sequences = set()
+    for entry in entries:
+        row = indexed.get(entry["diagnostic_sequence"])
+        counts[entry["kind"]] += 1
+        if entry["kind"] == "proxy":
+            proxy_sequences.add(entry["diagnostic_sequence"])
+        reasons = []
+        if row is None or entry["pod"] != row["pod"] or entry["team"] != row["team"]:
+            reasons.append("unmatched_proxy_trace")
+        elif entry["cap"] != row["planned_cap"]:
+            reasons.append("cap_mismatch")
+        if not entry["source_match"]:
+            reasons.append("source_mismatch")
+        if row and row.get("error") == "AssetIntegrityMismatch":
+            reasons.append("compute_after_integrity_failure")
+        if (
+            row
+            and entry["kind"] == "proxy"
+            and entry["source_faces"] != row["planned_source_faces"]
+        ):
+            reasons.append("source_face_count_mismatch")
+        if reasons:
+            counts.update(reasons)
+            anomalies.append(
+                {
+                    **entry,
+                    "planned_cap": row["planned_cap"] if row else None,
+                    "reasons": reasons,
+                }
+            )
+    for seq, row in indexed.items():
+        if row.get("http") == 200 and row.get("code") == 0 and seq not in proxy_sequences:
+            counts["missing_proxy_trace"] += 1
+            anomalies.append(
+                {
+                    "diagnostic_sequence": seq,
+                    "pod": row["pod"],
+                    "planned_cap": row["planned_cap"],
+                    "reasons": ["missing_proxy_trace"],
+                }
+            )
+    return {"counts": dict(sorted(counts.items())), "anomalies": anomalies, "entries": entries}
+
+
+def correlate_ingress(requests, entries):
+    """Correlate only safe numeric/boolean data; missing/duplicate/invalid logs fail the gate."""
+    indexed = {}
+    errors = []
+    counts = collections.Counter()
+    for row in requests:
+        if not row.get("http_attempted"):
+            continue
+        sequence = row.get("diagnostic_sequence")
+        if type(sequence) is not int or sequence in indexed:
+            raise ValueError("missing or duplicate request diagnostic sequence")
+        indexed[sequence] = row
+    grouped = collections.defaultdict(list)
+    for entry in entries:
+        grouped[entry["diagnostic_sequence"]].append(entry)
+    for sequence in grouped.keys() - indexed.keys():
+        counts["unmatched_log_sequence"] += 1
+        errors.append(
+            {
+                "diagnostic_sequence": sequence,
+                "reasons": ["unmatched_log_sequence"],
+                "entries": grouped[sequence],
+            }
+        )
+    for seq, row in indexed.items():
+        observed = grouped.get(seq, [])
+        counts["attempted"] += 1
+        busy = row.get("http") == 503 and row.get("message") == "Render worker busy"
+        problems = []
+        if busy:
+            counts["admission_busy"] += 1
+            if observed:
+                problems.append("unexpected_busy_ingress")
+        else:
+            counts["admitted_or_other_failure"] += 1
+            bodies = [e for e in observed if e["kind"] == "body"]
+            parts = [e for e in observed if e["kind"] == "part"]
+            if any(e["pod"] != row["pod"] or e["action"] != row["action"] for e in observed):
+                problems.append("pod_or_action_mismatch")
+            if len(bodies) != 1:
+                problems.append("body_log_count")
+            elif (
+                not bodies[0]["body_hash_match"]
+                or not bodies[0]["declared_bytes"]
+                == bodies[0]["actual_bytes"]
+                == row["expected_body_bytes"]
+            ):
+                problems.append("body_integrity_mismatch")
+            else:
+                counts["body_verified"] += 1
+            expected_sizes = row["expected_part_sizes"]
+            if sorted(e["part_index"] for e in parts) != list(range(len(expected_sizes))):
+                problems.append("part_log_count_or_index")
+            for entry in parts:
+                index = entry["part_index"]
+                if (
+                    not 0 <= index < len(expected_sizes)
+                    or not entry["expected_bytes"]
+                    == entry["parsed_bytes"]
+                    == entry["actual_bytes"]
+                    == expected_sizes[index]
+                    or not all(
+                        entry[k] is True for k in ("length_match", "spool_match", "hash_match")
+                    )
+                ):
+                    problems.append("part_integrity_mismatch")
+                else:
+                    counts["part_verified"] += 1
+            if row.get("error") == "AssetIntegrityMismatch":
+                problems.append("reported_integrity_failure")
+            if not problems:
+                counts["request_ingress_verified"] += 1
+        if problems:
+            reasons = sorted(set(problems))
+            counts.update(reasons)
+            errors.append(
+                {
+                    "diagnostic_sequence": seq,
+                    "phase": row["phase"],
+                    "sequence": row["sequence"],
+                    "pod": row["pod"],
+                    "case": row["case"],
+                    "action": row["action"],
+                    "planned_cap": row["planned_cap"],
+                    "http": row.get("http"),
+                    "code": row.get("code"),
+                    "reasons": reasons,
+                    "entries": observed,
+                }
+            )
+    return {"verified": not errors, "counts": dict(sorted(counts.items())), "anomalies": errors}
 
 
 def percentiles(values):
@@ -777,6 +1020,15 @@ class Run:
                 else ["-e", "RENDER_PROXY_CACHE_ENABLED=0"]
             )
             args_after_image = []
+            if getattr(self.args, "ingress_integrity", False):
+                extra.extend(
+                    [
+                        "-e",
+                        "RENDER_INGRESS_DIAGNOSTICS=1",
+                        "-e",
+                        "RENDER_REQUIRE_ASSET_INTEGRITY=1",
+                    ]
+                )
             if source is not None:
                 extra.extend(
                     [
@@ -798,6 +1050,18 @@ class Run:
                     "--log-config",
                     "/benchmark-log-config.json",
                 ]
+            if getattr(self.args, "trace_proxy", False):
+                wrapper = Path(__file__).with_name("v23_ingress_trace_worker.py").resolve()
+                extra.extend(
+                    [
+                        "-v",
+                        str(wrapper) + ":/benchmark-trace.py:ro",
+                        "-e",
+                        "BENCHMARK_SYNTHETIC_MACHINE_SHA256="
+                        + self.report["samples"]["synthetic_machine_base"]["sha256"],
+                    ]
+                )
+                args_after_image = ["python", "/benchmark-trace.py"]
             name = f"{self.prefix}-render-{i + 1}"
             ident = self.new_container(
                 name,
@@ -868,14 +1132,30 @@ class Run:
             if self.expected_faces(spec["case"]) > 1_000_000:
                 with self.touched_lock:
                     self.allowed_keys.add((spec["team"], spec["case"], digest))
+            assets = {"machine": raw, **self.rigs}
+            integrity = getattr(self.args, "ingress_integrity", False)
             body, boundary = make_payload(
-                {"machine": raw, **self.rigs},
+                assets,
                 spec["case"],
                 spec["team"],
                 spec["angle_z_deg"],
                 spec["hip_rad"],
                 spec["action"],
+                integrity=integrity,
             )
+            extra_headers = None
+            if integrity:
+                seq = diagnostic_sequence(spec)
+                extra_headers = integrity_headers(body, seq)
+                row.update(
+                    diagnostic_sequence=seq,
+                    expected_body_bytes=len(body),
+                    expected_part_sizes=[
+                        len(assets[name]) for name in dict.fromkeys(CASES[spec["case"]])
+                    ],
+                    planned_cap=CASE_CAPS[spec["case"]],
+                    planned_source_faces=self.machine_faces,
+                )
             row["http_attempted"] = True
             row.update(
                 req(
@@ -884,8 +1164,20 @@ class Run:
                     body,
                     boundary,
                     spec["action"],
+                    extra_headers=extra_headers,
                 )
             )
+            if (
+                integrity
+                and row.get("http") == 503
+                and row.get("message") != "Render worker busy"
+            ):
+                row["error"] = (
+                    "AssetIntegrityMismatch"
+                    if row.get("message") == "Asset transfer integrity check failed"
+                    else "Unexpected503"
+                )
+                self.stop.set()
             if row.get("http") == 200 and row.get("code") == 0:
                 expected = self.expected_faces(spec["case"])
                 if (
@@ -1099,6 +1391,34 @@ class Run:
 
         allowed = mapped(self.allowed_keys)
         expected = mapped(self.touched)
+        traced = {}
+        if getattr(self.args, "trace_proxy", False):
+            for entry in self.report.get("proxy_trace", {}).get("entries", []):
+                # Reconstruct only known synthetic-source tuples in memory. Unknown source hashes are never exported.
+                if (
+                    entry["kind"] == "put"
+                    and entry["source_match"]
+                    and 1 <= entry["team"] <= TEAM_COUNT
+                    and 0 < entry["cap"] <= 1_000_000
+                ):
+                    key = cache_key(
+                        self.signing,
+                        entry["team"],
+                        self.report["samples"]["synthetic_machine_base"]["sha256"],
+                        entry["cap"],
+                    )
+                    traced.setdefault(key, []).append(
+                        {
+                            k: entry[k]
+                            for k in (
+                                "diagnostic_sequence",
+                                "pod",
+                                "team",
+                                "cap",
+                                "source_match",
+                            )
+                        }
+                    )
         seen = set()
         actual = set()
         verified = []
@@ -1122,6 +1442,8 @@ class Run:
                 elif meta is None:
                     # Never read unexpected, unverified keys and never export their names.
                     problems.append("unexpected_key")
+                    if key in traced:
+                        detail["matched_synthetic_proxy_puts"] = traced[key]
                 elif obj.size > max_bytes:
                     problems.append("oversized_derivative")
                 else:
@@ -1264,6 +1586,8 @@ class Run:
         if not getattr(self.args, "source_checkout", None):
             return
         evidence = []
+        ingress = []
+        proxies = []
         for pod in self.pods:
             try:
                 logs = subprocess.run(
@@ -1276,16 +1600,36 @@ class Run:
                 )
                 if logs.returncode:
                     raise RuntimeError("log retrieval failed")
+                text = logs.stdout + "\n" + logs.stderr
                 evidence.append(
-                    {
-                        "pod": pod["index"],
-                        "complete": True,
-                        "entries": validation_entries(logs.stdout + "\n" + logs.stderr),
-                    }
+                    {"pod": pod["index"], "complete": True, "entries": validation_entries(text)}
                 )
+                if getattr(self.args, "ingress_integrity", False):
+                    ingress.extend(ingress_entries(text, pod["index"]))
+                    if getattr(self.args, "trace_proxy", False):
+                        proxies.extend(proxy_entries(text, pod["index"]))
             except Exception:
                 evidence.append({"pod": pod["index"], "complete": False, "entries": []})
         self.report["validation_logs"] = evidence
+        if getattr(self.args, "ingress_integrity", False):
+            requests = [
+                json.loads(line)
+                for line in (self.out / "requests.jsonl")
+                .read_text(encoding="utf8")
+                .splitlines()
+            ]
+            audit = correlate_ingress(requests, ingress)
+            audit["logs_complete"] = len(evidence) == self.args.pods and all(
+                row["complete"] for row in evidence
+            )
+            audit["verified"] = audit["verified"] and audit["logs_complete"]
+            self.report["ingress_integrity"] = audit
+            if getattr(self.args, "trace_proxy", False):
+                self.report["proxy_trace"] = correlate_proxy(requests, proxies)
+                if self.report["proxy_trace"]["anomalies"]:
+                    self.stop.set()
+            if not audit["verified"]:
+                self.stop.set()
         self.update()
 
     def finish(self):
@@ -1333,7 +1677,9 @@ class Run:
                 self.report["segments"].append(self.run_segment(segment, offset, rng))
                 offset += segment["seconds"]
                 self.update()
-                if any(s["counts"].get("200:422") for s in self.report["segments"]):
+                if getattr(self.args, "ingress_integrity", False) or any(
+                    s["counts"].get("200:422") for s in self.report["segments"]
+                ):
                     self.collect_validation_logs()
             # Let last bounded asynchronous cache write finish; full audit is outside timed phases.
             time.sleep(0.75)
@@ -1341,11 +1687,29 @@ class Run:
         except BaseException as exc:
             self.report["failure"] = {"phase": self.phase, "error": type(exc).__name__}
             print("benchmark failure", self.report["failure"], flush=True)
+            # A failed integrity assertion during prewarm may abort before the usual audit.
+            # Preserve partial diagnostics and audit already-written keys without masking original failure.
+            if (
+                getattr(self.args, "ingress_integrity", False)
+                and self.admin
+                and self.bounded
+                and self.pods
+                and self.phase != "cache-audit"
+            ):
+                try:
+                    self.collect_validation_logs()
+                    self.audit_cache()
+                except Exception:
+                    self.report["diagnostic_followup_audit_failed"] = True
         finally:
             self.finish()
         cleanup_result = self.report["cleanup"]
         failed = (
             self.report["failure"]
+            or (
+                getattr(self.args, "ingress_integrity", False)
+                and not self.report.get("ingress_integrity", {}).get("verified")
+            )
             or self.report["stopped"]
             or self.telemetry_bad
             or cleanup_result["errors"]
@@ -1374,6 +1738,12 @@ def main():
     parser.add_argument("--image", default=IMAGE)
     parser.add_argument("--source-checkout", type=Path)
     parser.add_argument("--source-revision")
+    parser.add_argument("--ingress-integrity", action="store_true")
+    parser.add_argument(
+        "--trace-proxy",
+        action="store_true",
+        help="Synthetic diagnostic only, changes timing; not capacity acceptance",
+    )
     parser.add_argument("--duration", type=duration_seconds, default=1800)
     parser.add_argument(
         "--rates", type=float, nargs="+", choices=(0.5, 1.0, 2.0), default=[0.5, 1.0, 2.0]
@@ -1394,6 +1764,10 @@ def main():
     args.cache = args.cache == "on"
     if bool(args.source_checkout) != bool(args.source_revision):
         parser.error("source-checkout and source-revision must be supplied together")
+    if args.ingress_integrity and not args.source_checkout:
+        parser.error("ingress-integrity requires exact source overlay")
+    if args.trace_proxy and (not args.ingress_integrity or args.mode != "warm" or args.smoke):
+        parser.error("trace-proxy requires warm integrity mode, not smoke")
     args.pods, args.active_teams = 4, ACTIVE_TEAMS
     if args.smoke:
         args.pods, args.active_teams, args.duration, args.rates, args.mode = (

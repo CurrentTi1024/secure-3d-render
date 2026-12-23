@@ -33,12 +33,12 @@ def cgroup(ident):
                 memory_current=int(rows[-3]),memory_peak=int(rows[-2]),rss_hwm_kib=int(rows[-1].split()[1]))
 
 
-def req(port,token,payload,boundary,action):
+def req(port,token,payload,boundary,action,*,extra_headers=None):
     start=time.perf_counter()
     conn=http.client.HTTPConnection("127.0.0.1",port,timeout=90)
     try:
         conn.request("POST","/api/v1/render/"+action,body=payload,headers={
-            "Authorization":"Bearer "+token,"Content-Type":"multipart/form-data; boundary="+boundary})
+            "Authorization":"Bearer "+token,"Content-Type":"multipart/form-data; boundary="+boundary,**(extra_headers or {})})
         r=conn.getresponse(); obj=json.loads(r.read(12*1024**2+1024)); elapsed=1000*(time.perf_counter()-start)
         data=obj.get("data") or {}
         if r.status==200 and obj["code"]==0:

@@ -323,3 +323,45 @@ results remain unchanged in earlier sections.
   production readiness until corrected integrity path and deterministic
   fault injection have been verified. Maintain 0.5 RPS as observed
   all-success phase only; 1/2 RPS neither pass, and no 4h acceptance yet.
+
+
+### Opt-in ingress and proxy diagnosis (not capacity acceptance)
+
+For an approved bounded diagnostic using the separately committed Render
+integrity candidate, supply exact `--source-checkout` and full
+`--source-revision` plus `--ingress-integrity`; optionally add `--trace-proxy`
+for a **warm synthetic-only** run. Do not use the proxy wrapper in a normal
+performance comparison or production. These modes are not enabled by default.
+No real load was run to verify this harness change yet.
+
+- Sender asserts immutable file part byte length/SHA256 before multipart
+  encoding, and whole immutable encoded body SHA256, with distinct canonical
+  numeric diagnostic sequence per warmup/phase/arrival. Hashes are transmitted
+  only in the authorized request headers; logs and aggregate preserve expected
+  byte counts and match flags rather than raw digests. Expected parts are the
+  unique uploaded assets (shared arm instances do not double-count parts).
+- The Render candidate's required-integrity and diagnostic flags are enabled.
+  Correlation requires one complete body record and exactly the expected
+  indexed part records for each admitted request, matching request sequence,
+  Pod, action, byte sizes and hash/length/spool flags. Admission `Render worker
+  busy` 503 correctly has no ingress logs; integrity or unexpected 503 remains
+  a failed request, not normal overload. The first observed mismatch stops
+  further offered work, preserves diagnostic evidence and audits already-written
+  objects; diagnostic log mismatches at phase boundaries likewise fail closed.
+- Optional read-only synthetic probe observes `proxy_model` and `put` without
+  changing return values or production source. It emits numeric sequence/team,
+  actual selected cap, source-face count and known synthetic source-match bool;
+  never emits source hash, key or contents. A successful over-budget synthetic
+  request must have its proxy record. Any changed cap/source, missing trace,
+  or compute after an integrity rejection fails diagnostic correlation. For a
+  put with known source-match, the harness can independently reconstruct its
+  key in memory and identify an unexpected object as a specific observed
+  synthetic cap/sequence. Unknown keys remain rejected and unread; a source
+  mismatch cannot be attributed to an exact key solely from a boolean. The
+  wrapper, extra hashing and logging have overhead; even a clean diagnostic
+  cannot certify capacity or override prior 30m failed gates.
+- Pure tests deterministically mutate a same-length multipart asset byte after
+  signing, verify body and part digests differ, cover duplicate/missing and
+  mismatched ingress records and busy admission, and verify an unmatched cache
+  key can be linked to a synthetic observed cap without being read or exported.
+  Real Linux and controlled I/O fault injection remain separate gated steps.

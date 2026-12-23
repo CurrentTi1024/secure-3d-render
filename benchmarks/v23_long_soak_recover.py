@@ -56,6 +56,9 @@ def request_metrics(rows):
         "SocketTimeout",
         "ClientBackpressure",
         "SchedulerMissed",
+        "AssetIntegrityMismatch",
+        "Unexpected503",
+        "InvalidGeometryEvidence",
         "unknown",
     }
     # Unknown exception names may contain sensitive details; aggregate separately.
@@ -537,6 +540,44 @@ def aggregate(blobs):
         if result["full_run_validated"] and not source_verified:
             result["full_run_validated"] = False
             result["status"] = "complete_timed_schedule_failed_gate"
+    # The opt-in ingress probe stores only pre-sanitized numeric/boolean entries and enumerated reasons.
+    # Preserve counts and anomalies without raw request headers, SHA strings, or storage keys.
+    if "ingress_integrity" in report:
+        probe = report["ingress_integrity"]
+        result["ingress_integrity"] = {
+            "verified": probe["verified"] is True,
+            "logs_complete": probe["logs_complete"] is True,
+            "counts": {
+                k: int(v) for k, v in probe["counts"].items() if re.fullmatch(r"[a-z_]+", k)
+            },
+            "anomaly_count": len(probe["anomalies"]),
+            "anomalous_sequences": [
+                row["diagnostic_sequence"]
+                for row in probe["anomalies"]
+                if type(row["diagnostic_sequence"]) is int
+            ],
+        }
+        if probe["verified"] is not True:
+            result["full_run_validated"] = False
+            if overall_complete:
+                result["status"] = "complete_timed_schedule_failed_gate"
+    if "proxy_trace" in report:
+        probe = report["proxy_trace"]
+        result["proxy_trace"] = {
+            "counts": {
+                k: int(v) for k, v in probe["counts"].items() if re.fullmatch(r"[a-z_]+", k)
+            },
+            "anomaly_count": len(probe["anomalies"]),
+            "anomalous_sequences": [
+                row["diagnostic_sequence"]
+                for row in probe["anomalies"]
+                if type(row["diagnostic_sequence"]) is int
+            ],
+        }
+        # The wrapper is a diagnostic, not an uninstrumented capacity result.
+        result["full_run_validated"] = False
+        if overall_complete and result["status"] != "complete_timed_schedule_failed_gate":
+            result["status"] = "complete_diagnostic_schedule_not_capacity_acceptance"
     return result
 
 

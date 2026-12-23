@@ -8,6 +8,8 @@ import struct
 import tempfile
 import unittest
 import zipfile
+from email import policy
+from email.parser import BytesParser
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -346,6 +348,176 @@ class LongSoakTest(unittest.TestCase):
             self.assertEqual(evidence["actual_verified_derivatives"], 0)
             response.close.assert_called_once()
             response.release_conn.assert_called_once()
+
+    def test_integrity_headers_match_each_file_and_whole_immutable_body(self):
+        assets = {"machine": b"glTF-machine", "arm": b"PK-arm", "gripper": b"PK-grip"}
+        body, boundary = soak.make_payload(
+            assets, "dual_arm", 1, 1.0, 0.0, "frame", integrity=True
+        )
+        message = BytesParser(policy=policy.default).parsebytes(
+            f"Content-Type: multipart/form-data; boundary={boundary}\r\n\r\n".encode() + body
+        )
+        files = [part for part in message.iter_parts() if part.get_filename()]
+        self.assertEqual(len(files), 3)  # duplicate arm instance uses one uploaded asset
+        for part, name in zip(files, ("machine", "arm", "gripper"), strict=True):
+            raw = part.get_payload(decode=True)
+            self.assertEqual(raw, assets[name])
+            self.assertEqual(part["X-Render-Asset-Bytes"], str(len(raw)))
+            self.assertEqual(part["X-Render-Asset-Sha256"], hashlib.sha256(raw).hexdigest())
+        seq = soak.diagnostic_sequence({"phase": "segment-2", "sequence": 541})
+        headers = soak.integrity_headers(body, seq)
+        self.assertEqual(headers["X-Render-Diagnostic-Sequence"], "200541")
+        self.assertEqual(
+            headers["X-Render-Diagnostic-Body-Sha256"], hashlib.sha256(body).hexdigest()
+        )
+        # Deterministic corruption of one original byte after signing detects mismatches at both levels.
+        changed = body.replace(b"PK-arm", b"PK-Arm", 1)
+        self.assertEqual(len(changed), len(body))
+        self.assertNotEqual(
+            hashlib.sha256(changed).hexdigest(), headers["X-Render-Diagnostic-Body-Sha256"]
+        )
+        self.assertNotEqual(
+            hashlib.sha256(b"PK-Arm").hexdigest(), files[1]["X-Render-Asset-Sha256"]
+        )
+        self.assertNotEqual(
+            soak.diagnostic_sequence({"phase": "warmup", "sequence": 0}),
+            soak.diagnostic_sequence({"phase": "segment-1", "sequence": 0}),
+        )
+
+    def test_ingress_correlator_distinguishes_busy_reject_hash_mismatch_and_missing_log(self):
+        row = {
+            "phase": "segment-1",
+            "sequence": 0,
+            "pod": 1,
+            "case": "fab_dog",
+            "action": "frame",
+            "planned_cap": 212593,
+            "http_attempted": True,
+            "http": 200,
+            "code": 0,
+            "diagnostic_sequence": 100000,
+            "expected_body_bytes": 100,
+            "expected_part_sizes": [13, 12],
+        }
+        busy = {
+            **row,
+            "sequence": 1,
+            "diagnostic_sequence": 100001,
+            "http": 503,
+            "code": 503,
+            "message": "Render worker busy",
+        }
+        log = "\n".join(
+            [
+                "INFO: render_ingress_body action=frame diagnostic_sequence=100000 declared_bytes=100 actual_bytes=100 body_hash_match=True",
+                "INFO: render_ingress action=frame part_index=0 diagnostic_sequence=100000 expected_bytes=13 parsed_bytes=13 actual_bytes=13 length_match=True spool_match=True hash_match=True",
+                "INFO: render_ingress action=frame part_index=1 diagnostic_sequence=100000 expected_bytes=12 parsed_bytes=12 actual_bytes=12 length_match=True spool_match=True hash_match=True",
+                "INFO: private-secret arbitrary log",
+            ]
+        )
+        entries = soak.ingress_entries(log, 1)
+        result = soak.correlate_ingress([row, busy], entries)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["counts"]["request_ingress_verified"], 1)
+        self.assertEqual(result["counts"]["admission_busy"], 1)
+        mismatch = {**row, "http": 503, "code": 503, "error": "AssetIntegrityMismatch"}
+        bad = soak.ingress_entries(
+            log.replace("body_hash_match=True", "body_hash_match=False").replace(
+                "hash_match=True", "hash_match=False"
+            ),
+            1,
+        )
+        result = soak.correlate_ingress([mismatch, busy], bad)
+        self.assertFalse(result["verified"])
+        self.assertEqual(
+            result["anomalies"][0]["reasons"],
+            [
+                "body_integrity_mismatch",
+                "part_integrity_mismatch",
+                "reported_integrity_failure",
+            ],
+        )
+        self.assertFalse(soak.correlate_ingress([row], entries[:-1])["verified"])
+        self.assertFalse(soak.correlate_ingress([row], entries + [entries[0]])["verified"])
+        self.assertNotIn("private-secret", json.dumps(result))
+
+    def test_proxy_trace_correlation_cap_source_and_missing_compute(self):
+        row = {
+            "http_attempted": True,
+            "diagnostic_sequence": 100001,
+            "pod": 2,
+            "team": 1,
+            "planned_cap": 212593,
+            "planned_source_faces": 999698,
+            "http": 200,
+            "code": 0,
+        }
+        item = {
+            "kind": "proxy",
+            "team": 1,
+            "cap": 212593,
+            "source_match": True,
+            "source_faces": 999698,
+            "diagnostic_sequence": 100001,
+            "raw_key": "private-secret",
+        }
+        entries = soak.proxy_entries("BENCH_PROXY " + json.dumps(item), 2)
+        self.assertNotIn("raw_key", entries[0])
+        self.assertEqual(soak.correlate_proxy([row], entries)["anomalies"], [])
+        self.assertIn("missing_proxy_trace", soak.correlate_proxy([row], [])["counts"])
+        bad = soak.correlate_proxy(
+            [row], [{**entries[0], "cap": 212592, "source_match": False}]
+        )
+        self.assertEqual(bad["anomalies"][0]["reasons"], ["cap_mismatch", "source_mismatch"])
+        self.assertNotIn("private-secret", json.dumps(bad))
+
+    def test_audit_enriches_unexpected_key_with_exact_synthetic_put_but_never_reads_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run, keys = self.audit_fixture(directory)
+            only = min(run.touched)
+            run.allowed_keys = run.touched = {only}
+            run.args.trace_proxy = True
+            cap = soak.CASE_CAPS["fab_arm"] + 1
+            extra = soak.cache_key(run.signing, 1, only[2], cap)
+            run.report["samples"] = {"synthetic_machine_base": {"sha256": only[2]}}
+            run.report["proxy_trace"] = {
+                "entries": [
+                    {
+                        "kind": "put",
+                        "team": 1,
+                        "cap": cap,
+                        "source_match": True,
+                        "diagnostic_sequence": 100001,
+                        "pod": 1,
+                    }
+                ]
+            }
+            body = b"glTF" + b"synthetic"
+            run.admin = Mock()
+            run.admin.list_objects.return_value = [
+                SimpleNamespace(object_name=keys[0], size=len(body)),
+                SimpleNamespace(object_name=extra, size=len(body)),
+            ]
+            response = Mock()
+            response.stream.return_value = iter((body,))
+            response.headers = {
+                "x-amz-meta-proxy-mac": hmac.new(
+                    run.signing,
+                    keys[0].encode("ascii") + b"\x00" + hashlib.sha256(body).digest(),
+                    hashlib.sha256,
+                ).hexdigest()
+            }
+            run.bounded = Mock()
+            run.bounded.get_object.return_value = response
+            with self.assertRaises(RuntimeError):
+                run.audit_cache()
+            evidence = json.loads((Path(directory) / "report.json").read_text())["cache"]
+            self.assertEqual(evidence["reason_counts"], {"unexpected_key": 1})
+            matched = evidence["object_classifications"][1]["matched_synthetic_proxy_puts"][0]
+            self.assertEqual(matched["cap"], cap)
+            self.assertEqual(matched["diagnostic_sequence"], 100001)
+            run.bounded.get_object.assert_called_once_with(run.bucket, keys[0])
+            self.assertNotIn(extra, json.dumps(evidence))
 
     def test_source_overlay_requires_exact_clean_commit_and_archives_tracked_sources(self):
         revision = "a" * 40
