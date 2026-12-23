@@ -74,3 +74,56 @@ signatures. Keep model/cache quality guards unchanged.
 [published smoke](verification/transport-echo-20261223/published-smoke.json),
 [sibling direct smoke](verification/transport-echo-20261223/sibling-smoke.json),
 [actual stopped published run](verification/transport-echo-20261223/published.json).
+
+## Second independent isolation: Linux localhost inside one container
+
+An independent actual Render workload from Linux sibling sender to
+Docker-private network also reproduced a same-length body integrity
+mismatch (Phase1 seq165, Pod2 dual-arm frame, 31,444,685 bytes; strict
+cache audit12/12, no extra), so Windows published forwarding was
+not necessary. The next pure echo diagnostic removed even that
+bridge and Windows client.
+
+Probe commit `0c9f8f09be9bc5b0e0a28579747c84176b2f35a3` adds
+independent SHA256, BLAKE2b, CRC32 and direct byte comparison; all four
+are checked at each observed boundary, no raw hashes or bytes retained.
+Seven injected fragmentation/bad-block controls passed (0.22s).
+One Linux Docker container with network-none (no published ports or
+Docker sibling bridge), 2CPU/2GiB; separate server and client
+processes communicate over 127.0.0.1 TCP. Same 31,444,666-byte
+high-entropy deterministic seed 20261223, fresh connections, planned
+300 requests per protocol at aggregate2RPS, stop at first anomaly.
+
+**Actual 40 observed, 39 pass, 1 mismatch and stop (exit1).**
+Raw standard-library HTTP reader failure seq38 (0.223s), not h11/ASGI:
+
+| Boundary | Bytes | SHA256 | BLAKE2b | CRC32 | Direct bytes |
+|---|---:|---|---|---|---|
+| Sender immediately before stdlib send | 31,444,666 | match | match | match | match |
+| Raw HTTP receiver localhost | 31,444,666 | mismatch | mismatch | mismatch | mismatch |
+
+Sender-provided SHA header also matched receiver's independent
+synthetic expected SHA. First differing zero-based 4KiB block
+6913 (offset 28,315,648). 19 raw HTTP successful, 20 h11 successful;
+one raw HTTP failed. The pure sibling control phase was deliberately
+not run following stop-on-first-mismatch. Exact owned container
+and network label inventories empty after cleanup; no kernel,
+system or network changes, no model files, native render, cache,
+multipart or credentials involved.
+
+[Actual same-container result](verification/transport-echo-20261223/linux-same-container-loopback.json).
+
+**Interpretation:** Docker published port, Windows sender, sibling
+bridge, h11, ASGI, multipart and native geometry are not necessary
+for this mismatch. Verified bytes in the Linux sender differ from
+the bytes observed by the raw Python HTTP receiver on localhost
+TCP inside the same Docker/WSL Linux environment. Separate digest
+implementations plus direct byte comparison agree; this rules out
+a mere SHA reporting error in the probe. It does not establish
+which Linux/runtime/socket/buffer/virtualization/hardware component
+caused the alteration. Further approved non-invasive controls can
+compare raw `socket.recv_into`, Unix-domain socket/pipe, in-memory
+copy, or independent Linux environment. No unsupported hardware
+diagnosis, no suppression of genuine failed requests; retain
+strict integrity and bounded retry, and the production capacity
+gate remains open.
