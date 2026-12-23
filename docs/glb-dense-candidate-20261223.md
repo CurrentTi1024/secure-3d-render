@@ -108,3 +108,20 @@ Focused pinned Windows regression: 74 passed, 1 expected Linux-only
 skip in 2.32s (private GLB + ingress + cache suites), Ruff passed.
 Actual Linux and integrated browser gates for this exact merge
 remain pending; independent feature branch only, not main/PROD.
+
+## Private retry-marker alignment
+
+Independent merge joins GLB ingress candidate `6be6848658b34d926f6dbb42d433edc09beb7bd5`
+with verified ordinary marker candidate
+`61b3c8138c406ccc43d2a22f4d183ca74886f071`. All three private
+capability/preview/derive handlers share exact precompute
+integrity check; only genuine transport mismatch emits private
+`X-Render-Reject-Reason: asset-integrity` + HTTP/business503 +
+Retry-After 1. Missing/malformed assertion, valid operation, disabled
+route, child unavailable or independent source/derived digest failure
+do not emit the marker. No private automatic GLB retry or API apply
+retry is authorized; API behavior remains independently gated.
+Focused pinned Windows regression 75 passed, 1 Linux-only skip
+(2.51s), Ruff passed. Standard and dense limits/feature default
+unchanged. Candidate requires actual full Linux and private HTTP
+gate followed by API/FE joint browser validation before any promotion.

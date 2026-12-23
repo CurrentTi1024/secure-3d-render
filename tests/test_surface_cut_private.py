@@ -332,11 +332,14 @@ def test_private_surface_multipart_requires_and_verifies_integrity(monkeypatch,a
                 return await client.post(path,data={"options":json.dumps(opts)},files={"file":file})
             missing=await submit(source)
             assert missing.status_code==200 and missing.json()["code"]==422 and not accepted
+            assert "X-Render-Reject-Reason" not in missing.headers
             corrupt=await submit(b"Input",correct)
             assert corrupt.status_code==503 and corrupt.json()["code"]==503 and not accepted
             assert corrupt.headers["Retry-After"]=="1"
+            assert corrupt.headers["X-Render-Reject-Reason"]=="asset-integrity"
             invalid=await submit(source,{**correct,"X-Render-Asset-Bytes":"01"})
             assert invalid.json()["code"]==422 and not accepted
+            assert "X-Render-Reject-Reason" not in invalid.headers
             good=await submit(source,correct)
             assert good.status_code==200
             if action=="surface-cut-derive":
@@ -344,6 +347,22 @@ def test_private_surface_multipart_requires_and_verifies_integrity(monkeypatch,a
             else:
                 assert good.json()["code"]==0
             assert accepted==[(action,{"file":source})]
+            assert "X-Render-Reject-Reason" not in good.headers
+            # The private child was dispatched with actual verified bytes.
+            # Any subsequent child failure must not be labelled precompute.
+            def unavailable(*_):
+                raise surface_edit.SurfaceChildUnavailable("synthetic child")
+            monkeypatch.setattr(surface_edit,"compute_private",unavailable)
+            child=await submit(source,correct)
+            assert child.status_code==503
+            assert child.headers["Retry-After"]=="1"
+            assert "X-Render-Reject-Reason" not in child.headers
+            def invalid_digest(*_):
+                raise InvalidInput("Source digest mismatch")
+            monkeypatch.setattr(surface_edit,"compute_private",invalid_digest)
+            invalid_child=await submit(source,correct)
+            assert invalid_child.status_code==200 and invalid_child.json()["code"]==422
+            assert "X-Render-Reject-Reason" not in invalid_child.headers
     asyncio.run(scenario())
 
 
@@ -359,4 +378,5 @@ def test_required_integrity_does_not_enable_surface_routes(monkeypatch):
             for action in surface_edit.ACTIONS:
                 result=await client.post("/api/v1/render/"+action,json={})
                 assert result.status_code==404
+                assert "X-Render-Reject-Reason" not in result.headers
     asyncio.run(scenario())
