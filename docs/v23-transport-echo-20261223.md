@@ -127,3 +127,28 @@ copy, or independent Linux environment. No unsupported hardware
 diagnosis, no suppression of genuine failed requests; retain
 strict integrity and bounded retry, and the production capacity
 gate remains open.
+
+### Bounded non-network negative control
+
+Actual separate 1CPU/2GiB Linux container network-none, exact
+`66bd1348906aabd49621a5c3e3ce16a636f50415` probe. 100 rounds forced
+in-process copy of the same 31,444,666-byte immutable synthetic
+expected input (distinct copy, not an alias), checking source
+before and after, copy SHA256/BLAKE2b/CRC32/direct bytes.
+Then 100 rounds parent-to-independently spawned child through an
+anonymous OS pipe (os.write/os.read), child independently regenerates
+the same high-entropy data and compares all four, parent verifies
+source before and after and exact sent byte count. Capped at
+2 rounds/s; stop on first anomaly. No TCP, no model, no additional
+memory stress or system settings.
+
+**200/200 exact, 100/100 copy and 100/100 pipe; child exit0,
+container cleaned and exact label query empty.**
+[Numeric control evidence](verification/transport-echo-20261223/linux-nonnetwork-control.json).
+
+These negative controls alongside the reproduced same-container TCP
+raw HTTP mismatch narrow the observed phenomenon toward the TCP/socket
+transfer path in this specific environment; they do not prove general
+memory/hardware health, exact kernel/virtualization implementation cause,
+or production network reliability. No system adjustments recommended
+based on these bounded controls alone.
