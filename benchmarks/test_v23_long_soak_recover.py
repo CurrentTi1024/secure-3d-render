@@ -183,6 +183,68 @@ class RecoveryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicated"):
             recovery.aggregate(blobs)
 
+    def test_complete_warm_schedule_audit_failure_is_not_pass(self):
+        blobs = fixture()
+        report = json.loads(blobs["report.json"])
+        report["plan"].update(mode="warm", active_teams=1, cohort_seconds=None)
+        report["plan"]["segments"][1]["scheduled_requests"] = 2
+        warm_rows = [request("warmup", i, 200) for i in range(3)]
+        rows = recovery.jsonl(blobs["requests.jsonl"])
+        telemetry = recovery.jsonl(blobs["telemetry.jsonl"])
+        telemetry.append(sample("segment-2-after", 2.1, 2000500))
+        report["segments"].append(
+            {
+                "index": 2,
+                "stopped": False,
+                "wall_seconds_with_drain": 2.0,
+                "completed_success_rps": 0.5,
+                "per_pod": recovery.observed_pods(telemetry, "segment-2", True, 1),
+                "cache": {"objects": 4, "bytes": 200},
+                **recovery.request_metrics(rows[1:]),
+            }
+        )
+        report["warmup"] = {
+            "performed": True,
+            "elapsed_s": 4.0,
+            "request_count": 3,
+            "expected_derivatives": 3,
+            "observed_derivatives": 3,
+        }
+        report["failure"] = {"phase": "cache-audit", "error": "RuntimeError"}
+        report["cleanup"] = json.loads(blobs["cleanup.json"])
+        report.update(stopped=False, periodic_telemetry_fault=False)
+        blobs["requests.jsonl"] = encode_rows(warm_rows + rows)
+        blobs["telemetry.jsonl"] = encode_rows(telemetry)
+        report["artifact_sha256"] = {
+            name: recovery.sha_info(blobs[name])["sha256"]
+            for name in ("requests.jsonl", "telemetry.jsonl", "cleanup.json")
+        }
+        blobs["report.json"] = json.dumps(report).encode()
+        result = recovery.aggregate(blobs)
+        self.assertEqual(result["status"], "complete_timed_schedule_failed_gate")
+        self.assertTrue(result["warmup"]["verified"])
+        self.assertEqual(result["timed_request_rows"], 3)
+        self.assertTrue(result["final_report_hashes_verified"])
+        self.assertTrue(result["periodic_telemetry_verified"])
+        self.assertFalse(result["full_run_validated"])
+        self.assertFalse(result["final_cache_audit_verified"])
+        self.assertEqual(result["recorded_failure"]["phase"], "cache-audit")
+        self.assertNotIn("private-", json.dumps(result))
+
+        report["failure"] = None
+        report["cache"].update(
+            verified=[{"hmac_verified": True, "sts_read": True, "bytes": 50}] * 3,
+            expected_keys_from_success=3,
+            allowed_keys_from_requests=3,
+            actual_verified_derivatives=3,
+            missing_expected_keys=0,
+        )
+        blobs["report.json"] = json.dumps(report).encode()
+        self.assertTrue(recovery.aggregate(blobs)["full_run_validated"])
+        report["cache"]["verified"][0]["hmac_verified"] = False
+        blobs["report.json"] = json.dumps(report).encode()
+        self.assertFalse(recovery.aggregate(blobs)["full_run_validated"])
+
     def test_nearest_rank_percentiles_match_runner(self):
         values = list(range(1, 142))
         stats = recovery.percentiles(values)

@@ -1,4 +1,4 @@
-"""Recover sanitized aggregates from an interrupted v23_long_soak run.
+"""Recover sanitized aggregates from a v23_long_soak run.
 
 Offline, standard library only. Never reads the crash-recovery manifest,
 temporary credentials or model bytes, and never outputs raw Docker IDs, paths,
@@ -178,6 +178,8 @@ def aggregate(blobs):
     telemetry = jsonl(blobs["telemetry.jsonl"])
     plan = report["plan"]
     expected_phases = {f"segment-{s['index']}" for s in plan["segments"]}
+    if plan["mode"] == "warm":
+        expected_phases.add("warmup")
     if not {r["phase"] for r in requests} <= expected_phases:
         raise ValueError("Unexpected request phase")
     persisted = {s["index"]: s for s in report["segments"]}
@@ -259,7 +261,7 @@ def aggregate(blobs):
     cache = report["cache"]
     expected_denials = ("list", "read_original", "overwrite_original")
     cleanup = cleanup_summary(blobs.get(OPTIONAL_CLEANUP), report["run_id"])
-    return {
+    result = {
         "schema": "workshop-v23-long-soak-recovered-v1",
         "source_artifacts": {
             name: sha_info(blobs[name]) for name in (*INPUTS, OPTIONAL_CLEANUP) if name in blobs
@@ -310,6 +312,109 @@ def aggregate(blobs):
         },
         "segments": segments,
     }
+    if plan["mode"] == "warm":
+        warm_rows = [r for r in requests if r["phase"] == "warmup"]
+        warm = report.get("warmup") or {}
+        metrics = request_metrics(warm_rows)
+        if sorted(r["sequence"] for r in warm_rows) != list(range(len(warm_rows))):
+            raise ValueError("Warmup sequence mismatch")
+        if warm.get("performed") and warm["request_count"] != len(warm_rows):
+            raise ValueError("Warmup report/log discrepancy")
+        warm_valid = bool(
+            warm.get("performed") is True
+            and len(warm_rows) == plan["active_teams"] * 3
+            and metrics["successful"] == len(warm_rows)
+            and warm.get("expected_derivatives") == len(warm_rows)
+            and warm.get("observed_derivatives", 0) >= len(warm_rows)
+        )
+        result["warmup"] = {
+            "verified": warm_valid,
+            "elapsed_s": warm.get("elapsed_s"),
+            "expected_derivatives": warm.get("expected_derivatives"),
+            "observed_derivatives": warm.get("observed_derivatives"),
+            **metrics,
+        }
+        result["timed_request_rows"] = len(requests) - len(warm_rows)
+        verified = cache.get("verified", [])
+        result["final_cache_audit"] = {
+            "expected_keys_from_success": cache.get("expected_keys_from_success"),
+            "allowed_keys_from_requests": cache.get("allowed_keys_from_requests"),
+            "actual_verified_derivatives": cache.get("actual_verified_derivatives"),
+            "missing_expected_keys": cache.get("missing_expected_keys"),
+            "all_verified_objects_hmac_and_sts": bool(verified)
+            and all(
+                r.get("hmac_verified") is True and r.get("sts_read") is True for r in verified
+            ),
+            "verified_object_bytes": sum(r["bytes"] for r in verified) if verified else None,
+        }
+        audit = result["final_cache_audit"]
+        result["final_cache_audit_verified"] = bool(
+            audit["all_verified_objects_hmac_and_sts"]
+            and audit["missing_expected_keys"] == 0
+            and audit["actual_verified_derivatives"]
+            == audit["expected_keys_from_success"]
+            == len(verified)
+            and len(verified) >= (warm.get("observed_derivatives") or 0)
+            and audit["allowed_keys_from_requests"] is not None
+            and audit["allowed_keys_from_requests"] >= len(verified)
+        )
+        report_hashes = report.get("artifact_sha256", {})
+        final_hashes_match = all(
+            name in blobs and report_hashes.get(name) == sha_info(blobs[name])["sha256"]
+            for name in ("requests.jsonl", "telemetry.jsonl", OPTIONAL_CLEANUP)
+        )
+        telemetry_valid = bool(telemetry) and all(
+            "telemetry_error" not in r
+            and r.get("state", {}).get("Running") is True
+            and r["state"].get("OOMKilled") is False
+            and r["state"].get("RestartCount") == 0
+            and all(
+                k in r
+                for k in ("cpu", "memory_current_bytes", "memory_peak_bytes", "rss_hwm_kib")
+            )
+            and r.get("memory_events", {}).get("oom") == 0
+            and r.get("memory_events", {}).get("oom_kill") == 0
+            for r in telemetry
+        )
+        result["final_report_hashes_verified"] = final_hashes_match
+        result["periodic_telemetry_verified"] = telemetry_valid
+        failure = report.get("failure")
+        result["recorded_failure"] = (
+            {"phase": "cache-audit", "error": "RuntimeError"}
+            if failure == {"phase": "cache-audit", "error": "RuntimeError"}
+            else {"phase": "other", "error": "redacted_error"}
+            if failure
+            else None
+        )
+        result["full_run_validated"] = bool(
+            overall_complete
+            and warm_valid
+            and result["final_cache_audit_verified"]
+            and final_hashes_match
+            and telemetry_valid
+            and result["original_report_cleanup_recorded"]
+            and cleanup
+            and cleanup["recorded_cleanup_success"]
+            and cleanup["container_oom_killed_count"] == 0
+            and cleanup["container_restart_count_sum"] == 0
+            and report.get("failure") is None
+            and report.get("stopped") is False
+            and report.get("periodic_telemetry_fault") is False
+            and all(
+                not phase["timeouts"]
+                and not phase["client_drops"]
+                and all(key == "200:0" or key.startswith("503:") for key in phase["counts"])
+                and not any(pod["restart_or_oom"] for pod in phase["per_pod"])
+                for phase in segments
+            )
+        )
+        if overall_complete:
+            result["status"] = (
+                "complete_verified_local_experiment"
+                if result["full_run_validated"]
+                else "complete_timed_schedule_failed_gate"
+            )
+    return result
 
 
 def main():

@@ -1,6 +1,6 @@
 # V2.3 冷啟動與暖快取長時間混合容量驗證
 
-**Harness smoke and unit checks verified. Interrupted cold 30m evidence recovered (two complete segments and a partial third); 4h and target-environment SLA remain unverified.**
+**Harness smoke and unit checks verified. Interrupted cold 30m recovered; warm 30m timed schedule complete but failed the business/cache audit gate. 4h and target-environment SLA remain unverified.**
 
 這是獨立的本機 Docker Desktop 壓測，不讀取公司資料、不呼叫 AI/企業服務、不部署 K8s。基準源自 `v23_mixed_vendor_soak.py`（相同公開 Nero、夾爪、B1 與 999,698 面合成靜態機台 GLB）；`v23_mixed_shared_cache.py` 已實測暖階段 1 RPS 60/60、P95 1.697s。此工具將測試延伸為可中斷、可追溯的長時間負載及資源採樣。
 
@@ -172,3 +172,75 @@ python -m unittest discover -s benchmarks -p "test_v23_long_soak*.py"
 Recovery verification: 12/12 combined benchmark unit tests (7 harness, 5 recovery);
 the actual recovered aggregate regenerated from the private raw logs and
 cross-checked against both saved completed phase summaries.
+
+
+## Warm 30m local evidence (2026-12-23): complete schedule, failed gate
+
+All three 600s phases completed against the same local image, public vendor
+fixtures and synthetic high-density machine geometry as the cold experiment.
+Four Render containers (1 CPU/2 GiB each, one in-flight per pod), isolated TLS
+MinIO, fixed four active teams and 12 prewarmed derivatives; 12/12 warmup
+requests succeeded in 63.453s and are excluded from the timed denominator.
+The 30-minute schedule is complete; **the experiment failed its validation gate**
+(exit 1), not a production SLA or proof of safe 1 RPS. Raw artifacts remain
+private. [Sanitized aggregate](performance/v23-warm30-local.json) reconciles the
+written report against all 2,112 request rows (2,100 timed) and 496 telemetry
+rows, confirms the final report's request/telemetry/cleanup SHA256 values, and
+preserves exact image/sample fingerprints and per-pod resource deltas.
+
+| Load | Timed successes / arrivals | Controlled HTTP 503 | HTTP200/business422 | Success HTTP P50 / P95 / P99 | Success E2E P95 / P99 | Success RPS |
+|---|---:|---:|---:|---|---|---:|
+| 0.5 RPS | 300/300 (100%) | 0 | 0 | 1.313 / 1.809 / 2.350 s | 1.829 / 2.375 s | 0.500 |
+| 1 RPS | 597/600 (99.50%) | 0 | 3 | 1.356 / 1.902 / 2.225 s | 1.922 / 2.250 s | 0.994 |
+| 2 RPS | 1,085/1,200 (90.42%) | 114 | 1 | 1.525 / 2.249 / 2.672 s | 2.281 / 2.703 s | 1.804 |
+
+Each phase includes its final drain (600.016 / 600.844 / 601.453 s). Total
+1,982 successful timed requests, 114 controlled overload rejections and four
+unexpected business errors; no client drops or timeouts. The success-only
+latency excludes rejected/invalid responses. Periodic telemetry recorded no
+OOM, container restart or missing samples; peak measurements are cumulative
+per-pod high-water marks, not sums across replicas.
+
+| Load | CPU core-s, 4 pods summed | CPU throttled s, summed | Max pod cgroup peak / RSS HWM | Cache objects / bytes |
+|---|---:|---:|---|---|
+| 0.5 RPS | 399.779 | 17.908 | 1,041.22 / 1,237.45 MiB | 12 / 98,226,336 |
+| 1 RPS | 792.015 | 42.883 | 1,317.66 / 1,517.16 MiB | 12 / 98,226,336 |
+| 2 RPS | 1,634.515 | 112.276 | 1,458.27 / 1,657.79 MiB | 14 / 123,555,128 |
+
+Approximate CPU core-s per success: 1.333 / 1.327 / 1.506 (includes CPU
+used by failed requests as part of the phase total). Cgroup peak reached
+71.2% of a 2 GiB limit, without observed OOM; this supports retaining 2 GiB
+for this workload, not lowering it or extrapolating to larger textures/scenes.
+At 2 RPS, aggregate CPU load and throttling rise substantially; capacity
+admission avoids unbounded queues but 9.5% controlled HTTP503 is not acceptable
+as a normal operating target.
+
+### Gate failures and security evidence
+
+- HTTP200/business422, all on valid planned cases: segment 2 sequence 24
+  (fab_arm frame), 309 (dual_arm six-view), and 419 (fab_dog six-view); segment 3
+  sequence 117 (dual_arm frame). Three reported `Unsupported model or scene`;
+  sequence 419 reported `Topology-preserving display reduction could not reach
+  its safe budget`. These are not controlled overload responses. Preserve the
+  original request evidence and investigate, rather than hiding failures in
+  a success-only percentile.
+- TLS and scoped STS setup succeeded; original-object read/overwrite and bucket
+  list were denied. STS requested 5,400s and had 5,399s remaining at setup.
+  The final cache audit aborted with recorded `RuntimeError` in `cache-audit`
+  and did not emit a completed audited-key inventory. Phase-3 inventory had 14
+  objects vs 12 prewarmed; this is diagnostic evidence, **not proof of the cause
+  or a complete HMAC/scope verification**. Cache hit ratio is not measured.
+- Final report records `stopped=false`, `periodic_telemetry_fault=false`; runner
+  exited 1. Automatic cleanup removed exactly five containers, one network and
+  one volume, left no resources under the run label, errors zero, owned private
+  temporary resources removed; all five containers exit0, no OOM/restarts.
+  Exact independent label queries confirmed this cleanup. Host free RAM remained
+  above ~13 GiB in sampled checks; a short desktop transport reconnect did not
+  terminate the benchmark (same process and advancing logs were verified).
+- This is a local four-container test, not actual K8s QoS/Ingress/MinIO/IAM
+  acceptance. Recommend 0.5 RPS only as an observed all-success timed phase,
+  while investigating the four business errors and failed final cache audit.
+  Do not approve 1 or 2 RPS or start a 4h release-validation run until the
+  causes are resolved and 30m is repeated on the corrected image. No production
+  capacity/SLA claim; the older short warm run 60/60 at 1 RPS does not override
+  these longer-run failures.
