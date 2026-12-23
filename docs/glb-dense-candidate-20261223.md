@@ -2,7 +2,7 @@
 
 Base: Render study 441677b. Default feature remains disabled; standard enabled
 profile remains 10,000 source triangles and 100,000 output triangles. Explicit
-server-only \`GLB_SURFACE_EDIT_PROFILE=dense-100k\` (with \`GLB_SURFACE_EDIT=1\`) is
+server-only `GLB_SURFACE_EDIT_PROFILE=dense-100k` (with `GLB_SURFACE_EDIT=1`) is
 a candidate for static surface removal, with 100,000 source, 150,000 output and
 4,000 crossing triangles. Unknown profile disables routes; requests cannot
 select or raise the limits. The existing API/FE integration is 10k only and
