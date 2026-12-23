@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import threading
+from contextvars import ContextVar
 from time import perf_counter
 from traceback import extract_tb
 
@@ -74,24 +75,31 @@ class BoundedEgress:
             self.capacity.release()
 
 
+_action_tag = ContextVar("render_action", default="unknown")
+
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 
 @app.middleware("http")
 async def no_store(request: Request, call_next):
     started = perf_counter()
-    response = await call_next(request)
     path = request.url.path
     prefix = "/api/v1/render/"
     action = path[len(prefix):] if path.startswith(prefix) else "health"
     action = action if action in ACTIONS or path == "/health" else "unknown"
-    logging.getLogger("workshop_render.http").info(
-        "action=%s status=%s duration_ms=%.1f",
-        action, response.status_code, (perf_counter() - started) * 1000,
-    )
-    response.headers["Cache-Control"] = "private, no-store"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    return response
+    token = _action_tag.set(action)
+    try:
+        response = await call_next(request)
+        logging.getLogger("workshop_render.http").info(
+            "action=%s status=%s duration_ms=%.1f",
+            action, response.status_code, (perf_counter() - started) * 1000,
+        )
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+    finally:
+        _action_tag.reset(token)
+
 
 
 app.add_middleware(BoundedEgress)
@@ -270,11 +278,16 @@ async def parse_payload(request, action):
 
 
 def business(code=0, message="OK", data=None, *, status_code=200, headers=None):
-    return JSONResponse(
+    response = JSONResponse(
         {"code": code, "message": message, "data": data},
         status_code=status_code,
         headers=headers,
     )
+    logging.getLogger("workshop_render.http").info(
+        "render_response action=%s transport=%s business_code=%s bytes=%s",
+        _action_tag.get(), status_code, code, len(response.body),
+    )
+    return response
 
 
 @app.exception_handler(StarletteHTTPException)
