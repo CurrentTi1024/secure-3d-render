@@ -138,6 +138,22 @@ def test_texture_retained_exact_and_scoped_cache_across_pose(monkeypatch):
         scene_budget.display_scene(bad["nodes"], payloads, {"native"}, bad, target=9500)
 
 
+def test_enabled_native_stays_exact_if_static_can_absorb_budget(monkeypatch):
+    monkeypatch.setenv("URDF_DISPLAY_LOD", "1")
+    raw = rig()
+    static = binary(surface(80))
+    nodes = [node("a", "rig"), node("b", "static")]
+    def forbidden(*args):
+        raise AssertionError("Native should remain exact if static reduction suffices")
+    monkeypatch.setattr(native_lod, "reduced_faces", forbidden)
+    parts, _, report = scene_budget.display_scene(
+        nodes, {"rig": raw, "static": static}, {"rig"}, {}, target=20_000,
+    )
+    assert report["approximate"] and report["renderedTriangles"] <= 20_000
+    native = parts[0][1]
+    assert sum(len(native.geometry[native.graph[g][1]].faces) for g in native.graph.nodes_geometry) == 12824
+
+
 def test_alpha_protected_and_floor_counted_per_occurrence(monkeypatch):
     monkeypatch.setenv("URDF_DISPLAY_LOD", "1")
     raw = rig(color=[200, 100, 25, 90])

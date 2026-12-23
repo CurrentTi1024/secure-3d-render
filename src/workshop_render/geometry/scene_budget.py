@@ -113,6 +113,10 @@ def geometric_salience(stats, node):
     return float(max(1e-12, np.dot(span, span)))
 
 
+def _source_floor(count, protected):
+    return count if protected or count <= 4096 else min(count, max(4096, math.ceil(count * 0.1)))
+
+
 def allocate(counts, repeats, areas, protected, target, *, native_floors=None):
     """One per-source cap; every visible occurrence consumes that cap.
 
@@ -121,12 +125,7 @@ def allocate(counts, repeats, areas, protected, target, *, native_floors=None):
     sqrt(face count) * sqrt(geometric salience), clamped around the median.
     """
     keys = list(counts)
-    floors = {
-        k: counts[k]
-        if k in protected or counts[k] <= 4096
-        else min(counts[k], max(4096, math.ceil(counts[k] * 0.1)))
-        for k in keys
-    }
+    floors = {k: _source_floor(counts[k], k in protected) for k in keys}
     if native_floors:
         for k, n in native_floors.items():
             require(k in floors and 0 < n <= counts[k])
@@ -330,11 +329,16 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
         k: min(n, 750_000) if k not in rigs and n > EXACT_FACE_LIMIT else n
         for k, n in counts.items()
     }
+    budget = min(target, original)
+    exact_native_floor = sum(
+        _source_floor(ceilings[k], k in rigs) * repeats[k] for k in counts
+    )
+    # Preserve legacy exact native visuals whenever static reduction alone
+    # can meet the display budget. Native LOD is only a last-resort option.
     native_floors = {
         k: sum(p.floor for p in stats[k].native_parts) for k in rigs
-    } if allow_native else {}
-    caps = allocate(ceilings, repeats, areas, set(rigs), min(target, original),
-                    native_floors=native_floors)
+    } if allow_native and exact_native_floor > budget else {}
+    caps = allocate(ceilings, repeats, areas, set(rigs), budget, native_floors=native_floors)
     # Coarse 32k bins stabilize cache keys for unequal multi-source budgets.
     # Never round exact/native sources, a sole reduced source, or below floor.
     reduced = [k for k in caps if caps[k] < counts[k]]

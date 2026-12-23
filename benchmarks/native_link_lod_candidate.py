@@ -23,7 +23,7 @@ from PIL import Image
 MODELS = ("models/techman/techman-tm16x.zip", "models/techman/techman-tm20x.zip")
 
 
-def run(public, output):
+def run(public, output, larger=False):
     manifest = {r["file"]: r["sha256"] for r in json.loads((public / "manifest.json").read_text())}
     raw = {f"r{i}": (public / name).read_bytes() for i, name in enumerate(MODELS)}
     sha = {key: hashlib.sha256(data).hexdigest() for key, data in raw.items()}
@@ -62,16 +62,16 @@ def run(public, output):
                 for i, (asset, x, z) in enumerate([
                     ("r0", -2300, 0), ("r0", 0, 0), ("r0", 2300, 0),
                     ("r1", -1200, -2300), ("r1", 1200, -2300),
-                ])
+                ] + ([("r0", 3500, -2300)] if larger else []))
             ]
             opts = {"nodes": nodes, "rigs": list(raw), "view": "iso"}
             files = {key: (key + ".zip", data) for key, data in raw.items()}
 
-            def frame(options, step, expected):
+            def frame(options, step, expected, uploads=files):
                 start = time.perf_counter()
                 cpu = time.process_time()
                 resp = client.post("/api/v1/render/frame",
-                                   data={"options": json.dumps(options)}, files=files)
+                                   data={"options": json.dumps(options)}, files=uploads)
                 body = resp.json()
                 row = {"step": step, "status": resp.status_code, "code": body["code"],
                        "elapsed_s": time.perf_counter() - start,
@@ -101,7 +101,7 @@ def run(public, output):
             frame(proxy, "gate_off", 422)
             os.environ["URDF_DISPLAY_LOD"] = "1"
             reduced = frame(proxy, "cold_proxy", 0)
-            assert reduced["originalTriangles"] == 3 * 212150 + 2 * 191098
+            assert reduced["originalTriangles"] == (4 if larger else 3) * 212150 + 2 * 191098
             assert reduced["renderedTriangles"] <= 1_000_000 and reduced["approximate"]
             a = np.asarray(Image.open(output / "exact.png").convert("RGBA"))
             b = np.asarray(Image.open(output / "cold_proxy.png").convert("RGBA"))
@@ -125,6 +125,13 @@ def run(public, output):
             assert moved["renderedTriangles"] == reduced["renderedTriangles"]
             assert report["steps"][-1]["png_sha256"] != report["steps"][-2]["png_sha256"]
             assert native_lod._cache_bytes <= native_lod.CACHE_BYTES
+            # Fourteen repeats of TM16X retain a protected minimum >1M while
+            # original count (2,970,100) stays inside the 3M display input cap.
+            many = [{"id": f"floor{i}", "asset": "r0", "position": [i*1500,0,0],
+                     "rotation": [0,0,0]} for i in range(14)]
+            frame({**proxy, "nodes": many, "rigs": ["r0"]}, "protected_floor", 422,
+                  {"r0": files["r0"]})
+            assert "Protected model minimum" in report["steps"][-1]["message"]
             # Exact paths still reject explicit proxy use for picks.
             frame({**proxy, "points": [[.5,.5]]}, "proxy_pick_rejected", 422)
             assert all(hashlib.sha256((public / name).read_bytes()).hexdigest() == sha[f"r{i}"]
@@ -147,9 +154,10 @@ def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("public", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--larger", action="store_true")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    run(args.public, args.output)
+    run(args.public, args.output, args.larger)
 
 
 if __name__ == "__main__":
