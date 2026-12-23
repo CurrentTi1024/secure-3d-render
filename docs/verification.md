@@ -329,3 +329,7 @@ Existing official public vendor archive exact native articulation/6 PNGs tested 
 
 All rendered exact (`approximate:false`). Five front images changed after first joint move; gripper front unchanged but prismatic 0→0.08 m changed three link transforms 0.04/0.04/0.08 m and left/right/top/bottom PNGs. Actual combined B1+G1 (1,217,466 visible triangles) returned explicit protected floor capacity error, without silently simplifying. Vendor sample not a complete catalog certification.
 - Clean final Dockerfile base dependency installation succeeded after adding apt retries; final source-only rebuild image sha256:5fe11af510cd1d13888dce7fe58f49738716a2af278a4ceb92d2f5ae1c019de5 (336208892 bytes). Nonroot UID:GID 10001:10001 and default capacity 1 verified with 1CPU/1GiB read-only container. No registry push.
+
+### Independent GLB editing evidence (2026-12-23)
+
+32 local tests passed; 4/4 local demo GLBs reloaded and rendered in 1 CPU / 1 GiB actual Docker. Exact material and source hashes checked, synthetic UV/texture preservation verified. See docs/glb-edit-study-20261223.md; not production acceptance.
