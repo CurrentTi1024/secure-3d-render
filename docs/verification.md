@@ -343,3 +343,8 @@ Private surface-cut seam: full local Render suite 187 passed, actual Docker Uvic
 Source capability exact authored bounds and strict static eligibility tested via actual Linux HTTP, same preflight on preview/derive; full local suite 194 passed. See private contract follow-up.
 
 Review-only ISO and mandatory original/result PNG pair: 200 tests passed; real same-camera shallow box HTTP preview front 0 changed pixels vs ISO 14,172, identical derivative SHA; PNG pair cap and malformed rejection verified. Same-UID subprocess is not a production security boundary. See private contract follow-up.
+
+
+### 2026-12-23 independent dense GLB candidate
+
+Actual local single-container 1CPU/2GiB dense 100k private HTTP candidate passed both 99,856-face textured synthetic fixtures, paired ISO preview 1.698/1.900s, derive 0.737/0.691s, peak 517,419,008 bytes with zero OOM. Standard/unknown profile rejection, auth/digest and strict paired PNG verified. See [candidate evidence](glb-dense-candidate-20261223.md). No multi-pod or company production claim.

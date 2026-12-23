@@ -163,6 +163,7 @@ def test_iso_accepted_only_as_review_view_not_cutter_or_derive_option():
 def test_required_png_pair_validated_and_capped(monkeypatch,case):
     import base64
     import io
+
     from PIL import Image
     monkeypatch.setattr(surface_edit,"enabled",lambda:True)
     def png(size,color):

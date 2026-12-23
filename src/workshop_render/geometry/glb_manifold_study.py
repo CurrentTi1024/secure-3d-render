@@ -16,12 +16,24 @@ import trimesh as tm
 from ..errors import decode_input
 from .glb import inspect_glb, require
 from .glb_edit_study import (
-    EPS, MAX_RESULT_FACES, MIN_DIM_METRES, MAX_STUDY_FACES, MAX_ABS_METRES, EditResult, _anchor, _bounded_vec,
-    _closed_oriented, _decode, _encode, _json, _triangle_areas, _volume, _material,
+    EPS,
+    MAX_ABS_METRES,
+    MAX_RESULT_FACES,
+    MAX_STUDY_FACES,
+    MIN_DIM_METRES,
+    EditResult,
+    _anchor,
+    _bounded_vec,
+    _closed_oriented,
+    _decode,
+    _encode,
+    _json,
+    _material,
+    _triangle_areas,
+    _volume,
 )
+from .glb_surface_edit_study import _accessor, _bin, _primitive_arrays, _world_matrices, _Writer
 
-
-from .glb_surface_edit_study import _Writer, _accessor, _bin, _primitive_arrays, _world_matrices
 
 def _topology(v, f):
     """Exact-position index weld; reject pinched vertices and non-oriented edges."""

@@ -10,10 +10,10 @@ from workshop_render.errors import InvalidInput
 from workshop_render.geometry.glb import read
 from workshop_render.geometry.glb_edit_study import _json
 from workshop_render.geometry.glb_surface_edit_study import (
-    _Writer,
     _bin,
     _image_bytes,
     _primitive_arrays,
+    _Writer,
     edit_surface_glb,
 )
 
@@ -312,3 +312,15 @@ def test_dense_profile_face_and_boundary_caps_preserve_default():
                          cutter_max_m=[.527,.417,1.1],
                          experimental_face_limit=100_000,
                          result_face_limit=150_000, boundary_face_limit=1)
+
+
+def test_dense_crossing_budget_refuses_4001_before_expensive_loop(monkeypatch):
+    import workshop_render.geometry.glb_surface_edit_study as study
+
+    points = np.array([[-1,0,0],[1,0,0],[0,1,0]],dtype=float)
+    faces = np.tile([0,1,2],(4_001,1))
+    monkeypatch.setattr(study,"_cut_triangle",lambda *args: pytest.fail("budget bypass"))
+    with pytest.raises(InvalidInput,match="boundary clipping budget exceeded"):
+        study._clip_primitive({"POSITION":points},faces,points,
+                              np.array([-.5,-.5,-.5]),np.array([.5,.5,.5]),
+                              [0],150_000,4_000)

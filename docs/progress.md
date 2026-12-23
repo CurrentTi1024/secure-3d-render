@@ -154,3 +154,8 @@ Independent GLB study follow-up: vectorized static surface clipping, conservativ
 Optional isolated Manifold3D 3.5.4 closed-solid subtraction PoC verified for small closed sphere/cylinder/concave and selected simulated machine component. No general geometric self-intersection guarantee or PROD dependency/API/UI. See docs/glb-manifold-study-20261223.md.
 
 Independent disabled-by-default private GLB surface-cut preview/derive seam implemented and real HTTP verified. Product API/FE integration and resource/corpus/security gates remain. See docs/surface-cut-private-contract-20261223.md.
+
+
+### 2026-12-23 independent dense GLB candidate
+
+Independent Render candidate opt-in 100k source / 150k result / 4k crossing tested real private HTTP on two 99,856-face synthetic meshes in single local 1CPU/2GiB OSMesa Docker; standard 10k default unchanged, no main merge or API/FE enable. See [candidate evidence](glb-dense-candidate-20261223.md).

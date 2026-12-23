@@ -13,11 +13,21 @@ def main():
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     import base64
     import json
+
     import numpy as np
+
     from .errors import InvalidInput
     from .geometry.glb import MAX_BYTES, posed, read, require
     from .geometry.glb_surface_edit_study import edit_surface_glb, inspect_surface_source
-    from .surface_edit import ACTIONS, MAX_TEXTURE_PIXELS, MAX_PNG, MAX_PNG_PAIR, ALGORITHM, profile_limits, validate
+    from .surface_edit import (
+        ACTIONS,
+        ALGORITHM,
+        MAX_PNG,
+        MAX_PNG_PAIR,
+        MAX_TEXTURE_PIXELS,
+        profile_limits,
+        validate,
+    )
 
     action,d=sys.argv[1:]
     if action not in ACTIONS:

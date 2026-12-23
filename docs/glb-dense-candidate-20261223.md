@@ -24,3 +24,42 @@ source reported 55 targeted tests passing; that is not evidence of this
 reconstruction. Reconstructed locally in a dedicated Windows worktree; exact
 commit and tests will be recorded separately when they complete. No claim
 of 100k capacity or production readiness at this stage.
+
+## Actual local acceptance (2026-12-23)
+
+The recovered independent source f15bc0b and benchmark e6da1ec were tested
+after the Windows desktop returned. Pinned Python 3.12 / Trimesh 5.2.6 /
+VTK 9.7.3 targeted tests: 54 passed, 1 Linux-only symlink/hardlink/FIFO
+test skipped on Windows (initial exact run; further final run below).
+
+Actual Uvicorn Linux HTTP, single local Docker 1 CPU + 2 GiB, no external
+network, software VTK OSMesa llvmpipe. Both 99,856-face indexed textured
+synthetic models passed capability, paired same-camera ISO preview and
+deterministic private derive. Source SHA, exact derivative SHA, authored
+texture bytes and material bindings verified; both valid PNGs passed the
+strict parent reader. Standard 10k profile rejected both inputs,
+unknown profile disabled endpoint, bad bearer and expected digest rejected.
+No derived bytes released to browsers; this was a private service-only test.
+
+| Synthetic model | Source faces | Result faces | Capability | Paired preview | Derive | Changed pixels |
+|---|---:|---:|---:|---:|---:|---:|
+| Parallel textured surfaces | 99,856 | 83,088 | 0.489s | 1.698s | 0.737s | 29,251 |
+| Textured concentric cylinders | 99,856 | 95,186 | 0.490s | 1.900s | 0.691s | 13,580 |
+
+Single-cgroup peak 517,419,008 bytes (~493.45 MiB), limit 2 GiB; no OOM
+or OOM-kill. CPU usage delta 11,305,218 microseconds over test (includes
+warm-up, synthetic fixtures and independent six-view block preview);
+throttle delta 246,577 microseconds / ten periods. Container exited 0 and was
+autoremoved; run-label listing was empty. This is not concurrent capacity,
+75-team capacity, company deployment, arbitrary mesh, or a million-face
+product guarantee. PNGs and server logs are ignored local artifacts;
+numeric evidence is [recorded separately](glb-dense-profile-http-results-20261223.json).
+
+Reproduce: existing validated local CPU Render image in a single 1CPU/2GiB
+container, no network, bind exact repository read-only at /candidate,
+output at /evidence, PYTHONPATH=/candidate/src:/candidate, one software
+renderer thread, run benchmarks/glb_dense_profile_http.py --output /evidence.
+The benchmark uses isolated loopback only. Do not enable the profile in the
+integrated API, FE, or main; those contracts remain 10k pending review.
+
+Final targeted Windows rerun after adding the 4,001 crossing-triangle fail-before-clip regression: 55 passed, 1 Linux-specific skip, 1.73s. Ruff src/tests/new benchmark passed. The Linux actual HTTP runs used e6da1ec with identical functional code; final changes to that code are import ordering only. The symlink/hardlink/FIFO adversarial unit still requires exact final Linux execution; valid pinned-directory reads exercised by actual Linux HTTP.

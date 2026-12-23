@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 from starlette.responses import JSONResponse, Response
 
-from . import renderer
+from . import renderer, surface_edit
 from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
@@ -23,7 +23,6 @@ from .runtime import lifespan
 from .scene import compute
 from .scheduling import PinnedWorker
 from .strict_json import strict_loads
-from . import surface_edit
 
 TOKEN = os.environ["WORKER_TOKEN"]
 if (

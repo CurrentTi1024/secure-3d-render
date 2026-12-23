@@ -1,0 +1,64 @@
+{
+  "environment": "local Windows Docker Linux CPU OSMesa llvmpipe, one 1CPU/2GiB container",
+  "synthetic_only": true,
+  "profile": "dense-100k",
+  "unknown_profile_rejected": true,
+  "start_cgroup": {
+    "memory.current": "34795520",
+    "memory.peak": "34795520",
+    "memory.max": "2147483648",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+    "cpu.stat": "usage_usec 294680\nuser_usec 229677\nsystem_usec 65003\nnice_usec 0\nnr_periods 5\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0"
+  },
+  "end_cgroup": {
+    "memory.current": "226086912",
+    "memory.peak": "517419008",
+    "memory.max": "2147483648",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+    "cpu.stat": "usage_usec 11599898\nuser_usec 9660609\nsystem_usec 1939289\nnice_usec 0\nnr_periods 149\nnr_throttled 10\nthrottled_usec 246577\nnr_bursts 0\nburst_usec 0"
+  },
+  "rows": [
+    {
+      "shape": "planes",
+      "source_faces": 99856,
+      "result_faces": 83088,
+      "source_bytes": 2818124,
+      "derived_bytes": 2400844,
+      "source_sha256": "5e60abca77f29a0de16abd33207f81c9b783b7db0660ef898ba1ed6ebd4e469d",
+      "derived_sha256": "9c74db7f22a7908816c66687d1906ae31abb64888e18dda10ffce27a0c527e05",
+      "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+      "source_unchanged": true,
+      "materials_equal": true,
+      "changed_pixels": 29251,
+      "capability_wall_s": 0.48943378200010557,
+      "preview_wall_s": 1.697755222000069,
+      "derive_wall_s": 0.7368149260000791,
+      "before_png_bytes": 67914,
+      "after_png_bytes": 61101,
+      "default_rejected": true,
+      "bad_token_rejected": true,
+      "bad_digest_rejected": true
+    },
+    {
+      "shape": "cylinders",
+      "source_faces": 99856,
+      "result_faces": 95186,
+      "source_bytes": 2818188,
+      "derived_bytes": 2719012,
+      "source_sha256": "eff771325d3977591738df039965858a074d9e5595eb56593cb832da4a5ac409",
+      "derived_sha256": "982af1b0cbf9477ae66ad456c35fadb57ace7051e8ad4878fd59ba7def1171e0",
+      "texture_sha256": "1435281ed45268612c2235adff51be4f53dd8790cf32a113705defb75d6b26b3",
+      "source_unchanged": true,
+      "materials_equal": true,
+      "changed_pixels": 13580,
+      "capability_wall_s": 0.49019117199986795,
+      "preview_wall_s": 1.9004505670000071,
+      "derive_wall_s": 0.6905588610002269,
+      "before_png_bytes": 75795,
+      "after_png_bytes": 75144,
+      "default_rejected": true,
+      "bad_token_rejected": true,
+      "bad_digest_rejected": true
+    }
+  ]
+}

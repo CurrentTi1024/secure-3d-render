@@ -108,7 +108,7 @@ class SolidStudy(unittest.TestCase):
 
 
     def test_constant_vertex_color_exact_encoding_and_cap_color(self):
-        from workshop_render.geometry.glb_manifold_study import _encode_solid,_decode_solid
+        from workshop_render.geometry.glb_manifold_study import _decode_solid, _encode_solid
         mesh=tm.creation.cylinder(radius=1,height=2,sections=64)
         color=(np.array([17,99,231,255],dtype=np.uint8),5121,"VEC4",True)
         data=_encode_solid(mesh.vertices,mesh.faces,MAT,color)
