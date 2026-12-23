@@ -1,6 +1,5 @@
 """Private multipart completeness and optional caller-asserted byte integrity."""
 
-import asyncio
 import hashlib
 import logging
 import os
@@ -106,9 +105,9 @@ async def read_asset(file, *, max_bytes, action, part_index, request_headers):
     length_match = None if expected_size is None else actual_size == expected_size
     hash_match = None
     if expected_sha is not None and type(data) is bytes and 0 < actual_size <= max_bytes:
-        # Hash in a worker thread; don't block health/readiness while verifying
-        # a large upload. The caller admission/body limits bound work and bytes.
-        actual_sha = (await asyncio.to_thread(hashlib.sha256, data)).hexdigest()
+        # A bounded raw part costs only one synchronous digest. This prevents
+        # cancellation releasing its permit while an offload still owns bytes.
+        actual_sha = hashlib.sha256(data).hexdigest()
         hash_match = secrets.compare_digest(actual_sha, expected_sha)
     valid = (
         type(data) is bytes

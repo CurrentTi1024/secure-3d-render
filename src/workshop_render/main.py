@@ -4,14 +4,18 @@ import asyncio
 import json
 import logging
 import os
+import re
 import secrets
+import threading
 from time import perf_counter
 from traceback import extract_tb
 
 from fastapi import FastAPI, HTTPException, Request
 from python_multipart.exceptions import MultipartParseError
+from python_multipart.multipart import parse_options_header
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.formparsers import MultiPartException, MultiPartParser
 from starlette.requests import ClientDisconnect
 from starlette.responses import JSONResponse, Response
 
@@ -20,7 +24,7 @@ from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
 from .ingress_integrity import AssetIntegrityError, body_diagnostic, read_asset
-from .protocol import PREVIEW_ACTIONS, identifier, validate_options
+from .protocol import PREVIEW_ACTIONS, alias, validate_options
 from .runtime import lifespan
 from .scene import compute
 from .scheduling import PinnedWorker
@@ -33,6 +37,41 @@ if (
     or any(not 33 <= ord(char) <= 126 for char in TOKEN)
 ):
     raise RuntimeError("Set WORKER_TOKEN (24–512 visible ASCII characters)")
+
+
+class BoundedEgress:
+    """Retain a bounded request/response permit until the ASGI send finishes."""
+
+    def __init__(self, app):
+        self.app = app
+        capacity = int(os.getenv("WORKER_MAX_EGRESS", "2"))
+        self.timeout = float(os.getenv("WORKER_EGRESS_TIMEOUT", "30"))
+        if not 1 <= capacity <= 16 or not 0 < self.timeout <= 90:
+            raise RuntimeError("Invalid render egress limits")
+        self.capacity = threading.BoundedSemaphore(capacity)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith("/api/v1/render/"):
+            return await self.app(scope, receive, send)
+        if not self.capacity.acquire(blocking=False):
+            response = business(503, "Render worker busy", status_code=503,
+                                headers={"Retry-After": "1", "Cache-Control": "private, no-store",
+                                         "X-Content-Type-Options": "nosniff"})
+            return await response(scope, receive, send)
+        try:
+            deadline = None
+
+            async def bounded_send(message):
+                nonlocal deadline
+                loop = asyncio.get_running_loop()
+                if deadline is None:
+                    deadline = loop.time() + self.timeout
+                async with asyncio.timeout_at(deadline):
+                    await send(message)
+
+            await self.app(scope, receive, bounded_send)
+        finally:
+            self.capacity.release()
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -55,10 +94,13 @@ async def no_store(request: Request, call_next):
     return response
 
 
+app.add_middleware(BoundedEgress)
+
+
 @app.get("/health")
 async def health():
     backend = getattr(app.state, "backend", None)
-    if backend is None:
+    if backend is None or not getattr(app.state, "worker", _test_worker).ready:
         return business(503, "Render worker not ready", status_code=503)
     return business(data={"ready": True, "backend": backend})
 
@@ -75,6 +117,76 @@ OPTIONS_BYTES = 256 * 1024
 
 ACTIONS = frozenset({"inspect", "resize", "frame", "export", "demo", "urdf", "rig"}) | PREVIEW_ACTIONS
 _test_worker = PinnedWorker()
+
+
+class StrictMultipart(MultiPartParser):
+    def on_part_end(self):
+        part = self._current_part
+        if part.file is None:
+            self.items.append((part.field_name, part.data.decode("utf-8", "strict")))
+        else:
+            super().on_part_end()
+
+    def on_headers_finished(self):
+        headers = {}
+        for name, value in self._current_part.item_headers:
+            if name in {b"content-disposition", b"content-type", b"content-transfer-encoding"}:
+                if name in headers:
+                    raise MultiPartException("Duplicate multipart header")
+                headers[name] = value
+        if b"content-transfer-encoding" in headers:
+            raise MultiPartException("Unsupported multipart transfer encoding")
+        disposition = headers.get(b"content-disposition", b"")
+        parameters = re.findall(rb';\s*([A-Za-z0-9_-]+)\s*=\s*(?:"(?:[^"\\]|\\.)*"|[^;]*)',
+                                disposition)
+        names = [name.lower() for name in parameters]
+        if names.count(b"name") != 1 or len(names) != len(set(names)):
+            raise MultiPartException("Invalid multipart disposition")
+        if b"content-type" in headers:
+            _, params = parse_options_header(headers[b"content-type"])
+            if params.get(b"charset", b"utf-8").lower() != b"utf-8":
+                raise MultiPartException("Unsupported multipart charset")
+        super().on_headers_finished()
+
+    def on_end(self):
+        self.ended = True
+        super().on_end()
+
+    async def parse(self):
+        self.ended = False
+        media, params = parse_options_header(self.headers["content-type"])
+        boundary = params.get(b"boundary", b"")
+        if (media.lower() != b"multipart/form-data" or not 1 <= len(boundary) <= 70
+                or any(c < 33 or c > 126 for c in boundary)
+                or params.get(b"charset", b"utf-8").lower() != b"utf-8"):
+            raise MultiPartException("Invalid multipart boundary or charset")
+        marker = b"\r\n--" + boundary + b"--"
+        source = self.stream
+        async def verify_end():
+            tail = b""
+            closed = False
+            async for chunk in source:
+                if closed:
+                    tail += chunk
+                else:
+                    candidate = tail + chunk
+                    i = candidate.find(marker)
+                    if i >= 0:
+                        closed = True
+                        tail = candidate[i + len(marker):]
+                    else:
+                        tail = candidate[-(len(marker) - 1):]
+                if closed and (len(tail) > 2 or not b"\r\n".startswith(tail)):
+                    raise MultiPartException("Unexpected multipart trailing bytes")
+                yield chunk
+            if not closed or tail not in (b"", b"\r\n"):
+                raise MultiPartException("Incomplete multipart body")
+        self.stream = verify_end()
+        form = await super().parse()
+        if not self.ended:
+            await form.close()
+            raise MultiPartException("Incomplete multipart body")
+        return form
 
 
 class BodyLimitExceeded(Exception):
@@ -114,7 +226,10 @@ async def parse_payload(request, action):
         return opts, {}
     require(request.headers.get("content-type", "").split(";")[0].strip().lower()
             == "multipart/form-data", "Expected multipart/form-data")
-    async with request.form(max_files=24, max_fields=1, max_part_size=OPTIONS_BYTES) as form:
+    parser = StrictMultipart(request.headers, request.stream(), max_files=24,
+                             max_fields=1, max_part_size=OPTIONS_BYTES)
+    form = await parser.parse()
+    try:
         if action in {"urdf", "rig"}:
             require(len(form.multi_items()) == 1 and isinstance(form.get("file"), UploadFile))
             file = form["file"]
@@ -134,7 +249,7 @@ async def parse_payload(request, action):
             if name == "options":
                 continue
             require(
-                identifier(name) and name not in files and isinstance(file, UploadFile)
+                alias(name) and name not in files and isinstance(file, UploadFile)
                 and file.size and 0 < file.size <= MAX_BYTES
             )
             require(aggregate + file.size <= MAX_SCENE_BYTES, "Scene payload exceeds 64 MiB")
@@ -150,6 +265,8 @@ async def parse_payload(request, action):
             require(set(files) == {node["asset"] for node in opts["nodes"]},
                     "Uploaded assets differ from scene asset references")
         return opts, files
+    finally:
+        await form.close()
 
 
 def business(code=0, message="OK", data=None, *, status_code=200, headers=None):
@@ -183,6 +300,9 @@ async def run(action: str, request: Request):
         action == "demo" and os.getenv("LOCAL_DEMO") != "1"
     ):
         raise HTTPException(404)
+    if (request.scope.get("query_string") or len(request.headers.getlist("content-type")) != 1
+            or len(request.headers.getlist("content-encoding")) > 1):
+        return business(400, "Invalid render request metadata", status_code=400)
     lengths = request.headers.getlist("content-length")
     length = lengths[0] if len(lengths) == 1 else ""
     limit = MAX_JSON_BYTES if action == "demo" else MAX_REQUEST_BYTES
@@ -208,7 +328,11 @@ async def run(action: str, request: Request):
             bounded = bounded_request(request, int(length), action)
             async with asyncio.timeout(30):
                 opts, payloads = await parse_payload(bounded, action)
-            result = await slot.run(compute, action, opts, payloads)
+            try:
+                async with asyncio.timeout(worker.compute_timeout):
+                    result = await slot.run(compute, action, opts, payloads)
+            except TimeoutError:
+                return business(503, "Render compute timed out", status_code=503)
             if action in BINARY_ACTIONS:
                 if (
                     isinstance(result, Response)
@@ -236,9 +360,8 @@ async def run(action: str, request: Request):
             return business(400, "Render request disconnected", status_code=400)
         except StarletteHTTPException as exc:
             # Starlette raises HTTP 400 for malformed multipart requests.
-            code = 422 if exc.status_code == 400 else exc.status_code
-            message = exc.detail if isinstance(exc.detail, str) else "Invalid render request"
-            return business(code, message, headers=exc.headers)
+            return business(exc.status_code, "Invalid render request",
+                            status_code=exc.status_code, headers=exc.headers)
         except urdf.ImportIssue as exc:
             return business(422, "URDF · " + str(exc))
         except NoSurface:
@@ -262,6 +385,7 @@ async def run(action: str, request: Request):
             if detail in {
                 "Scene triangle budget exceeded",
                 "Scene texture pixel budget exceeded",
+                "Scene vertex or visual budget exceeded",
                 "Derived GLB exceeds 32 MiB limit",
                 "Triangle budget exceeded",
                 "Original scene exceeds display capacity; isolate a subset",
@@ -275,10 +399,11 @@ async def run(action: str, request: Request):
             }:
                 return business(422, detail)
             return business(422, "Unsupported model or scene")
-        except (json.JSONDecodeError, MultipartParseError, UnicodeDecodeError, RecursionError):
-            return business(422, "Unsupported model or scene")
+        except (json.JSONDecodeError, MultipartParseError, MultiPartException,
+                UnicodeDecodeError, RecursionError):
+            return business(400, "Malformed render request", status_code=400)
         except Exception:
-            logging.getLogger("uvicorn.error").exception("Render worker request failed: %s", action)
+            logging.getLogger("uvicorn.error").error("Render worker request failed: %s", action)
             return business(
                 503, "Render worker unavailable", status_code=503, headers={"Retry-After": "1"},
             )

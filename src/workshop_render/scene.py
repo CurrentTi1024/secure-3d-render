@@ -30,6 +30,8 @@ def compute(action, opts, payloads):
     validate_options(opts, action, renderer.ANGLES)
     rigs = set(opts.get("rigs", []))
     require(not rigs.difference(payloads), "Missing rig upload")
+    if action in {"inspect", "resize"}:
+        require(len(payloads) == 1 and not rigs, "Expected a static asset")
     proxy_request = opts.get("interactionProxy") is True
     if proxy_request and action != "inspect":
         require(
@@ -85,6 +87,13 @@ def compute(action, opts, payloads):
     result = renderer.render(scene, opts)
     if report is not None:
         result.update({k: v for k, v in report.items() if k != "dimensionsMm"})
+    elif not opts.get("points"):
+        # Exact zero-point frames expose counts from rendered original instances,
+        # never inferred from a proxy or post-decimation source.
+        original = sum(len(model.geometry[model.graph[g][1]].faces)
+                       for _, model in parts for g in model.graph.nodes_geometry)
+        result.update(approximate=False, originalTriangles=original,
+                      renderedTriangles=original)
     for node, _ in parts:
         if node.get("parentId") and node["id"] == result.get("selected"):
             for axis in ("right", "up"):

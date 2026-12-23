@@ -50,7 +50,8 @@ def test_preview_set_is_image_only(monkeypatch, action, expected_views):
             other = {**NODE, "id": "scene_0", "position": [650, 400, 460]}
             response = await client.post(
                 f"/api/v1/render/{action}", files=files(), headers=headers,
-                data=encoded([NODE, other], selected="scene", interactionProxy=True),
+                data=encoded([NODE, other], interactionProxy=True,
+                             **({"selected": "scene"} if action == "preview-six" else {})),
             )
             assert response.status_code == 200, response.text
             assert "no-store" in response.headers["cache-control"]

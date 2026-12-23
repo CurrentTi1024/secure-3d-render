@@ -50,12 +50,31 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
 
     check(meta)
     require(sum(a["count"] for a in meta["accessors"]) <= 7_000_000)
+    widths = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
+    components = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+    views = meta["bufferViews"]
+    for view in views:
+        require(view["buffer"] == 0 and type(view.get("byteOffset", 0)) is int
+                and 0 <= view.get("byteOffset", 0) < length)
+        require(type(view["byteLength"]) is int and
+                0 < view["byteLength"] <= length - view.get("byteOffset", 0))
+        if "byteStride" in view:
+            require(type(view["byteStride"]) is int and 4 <= view["byteStride"] <= 252
+                    and view["byteStride"] % 4 == 0)
     for a in meta["accessors"]:
-        require(0 < a["count"] and "bufferView" in a)
-        require(a["count"] <= max_faces * 3, "Triangle budget exceeded")
-    for view in meta["bufferViews"]:
-        require(view["buffer"] == 0 and 0 <= view.get("byteOffset", 0) < length)
-        require(0 < view["byteLength"] <= length - view.get("byteOffset", 0))
+        require(type(a["count"]) is int and 0 < a["count"] <= max_faces * 3,
+                "Triangle budget exceeded")
+        require(type(a["bufferView"]) is int and 0 <= a["bufferView"] < len(views))
+        require(a["componentType"] in widths and a["type"] in components)
+        width = widths[a["componentType"]]
+        element = width * components[a["type"]]
+        view = views[a["bufferView"]]
+        offset = a.get("byteOffset", 0)
+        stride = view.get("byteStride", element)
+        require(type(offset) is int and offset >= 0 and offset % width == 0
+                and (offset + view.get("byteOffset", 0)) % width == 0
+                and stride >= element and stride % width == 0
+                and offset + (a["count"] - 1) * stride + element <= view["byteLength"])
     pixels = 0
     for texture in meta.get("images", []):
         view = meta["bufferViews"][texture["bufferView"]]
@@ -88,12 +107,32 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
         if "mesh" in node:
             for prim in meta["meshes"][node["mesh"]]["primitives"]:
                 require(prim.get("mode", 4) == 4)
-                faces += (
-                    meta["accessors"][prim.get("indices", prim["attributes"]["POSITION"])][
-                        "count"
-                    ]
-                    // 3
-                )
+                accessors = meta["accessors"]
+                attrs = prim["attributes"]
+                position_id = attrs["POSITION"]
+                require(type(position_id) is int and 0 <= position_id < len(accessors))
+                position = accessors[position_id]
+                require(position["type"] == "VEC3" and position["componentType"] == 5126)
+                for aid in attrs.values():
+                    require(type(aid) is int and 0 <= aid < len(accessors)
+                            and accessors[aid]["count"] == position["count"])
+                if "indices" in prim:
+                    aid = prim["indices"]
+                    require(type(aid) is int and 0 <= aid < len(accessors))
+                    indices = accessors[aid]
+                    require(indices["type"] == "SCALAR" and
+                            indices["componentType"] in (5121, 5123, 5125))
+                    view = views[indices["bufferView"]]
+                    width = widths[indices["componentType"]]
+                    base = size + 28 + view.get("byteOffset", 0) + indices.get("byteOffset", 0)
+                    raw = np.ndarray((indices["count"],), dtype=f"<u{width}", buffer=data,
+                                     offset=base, strides=(view.get("byteStride", width),))
+                    require(int(raw.max()) < position["count"])
+                    count = indices["count"]
+                else:
+                    count = position["count"]
+                require(count % 3 == 0)
+                faces += count // 3
     require(0 < faces <= max_faces, "Triangle budget exceeded")
     return (faces, pixels) if return_stats else pixels
 

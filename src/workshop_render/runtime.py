@@ -63,5 +63,13 @@ async def lifespan(app):
         app.state.backend = await worker.run_lifecycle(warm_worker, requested)
         yield
     finally:
-        await asyncio.to_thread(worker.close, renderer.close_window)
-        del app.state.worker
+        app.state.backend = None
+        try:
+            await asyncio.to_thread(worker.close, renderer.close_window)
+        except TimeoutError:
+            logging.getLogger("uvicorn.error").critical(
+                "Native renderer failed to drain; process supervisor must terminate the worker"
+            )
+            raise
+        finally:
+            del app.state.worker

@@ -3,6 +3,7 @@ import asyncio
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from time import monotonic
 
 
 def capacity_env():
@@ -19,6 +20,8 @@ class WorkSlot:
         self.acquired = self.submitted = False
 
     def __enter__(self):
+        if not self.pool.ready:
+            return self
         if self.preview and not self.pool.previews.acquire(blocking=False):
             return self
         if not self.pool.capacity.acquire(blocking=False):
@@ -38,7 +41,7 @@ class WorkSlot:
             self.pool.previews.release()
 
     async def run(self, operation, *args):
-        future = self.pool.executor.submit(operation, *args)
+        future = self.pool.executor.submit(self.pool.execute, operation, *args)
         self.submitted = True
         # A disconnected HTTP caller must not release capacity while native compute runs.
         future.add_done_callback(lambda _: self.release())
@@ -50,6 +53,30 @@ class PinnedWorker:
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="workshop-render")
         self.capacity = threading.BoundedSemaphore(capacity or capacity_env())
         self.previews = threading.BoundedSemaphore(1)
+        self.compute_timeout = float(os.getenv("WORKER_COMPUTE_TIMEOUT", "90"))
+        self.stall_timeout = float(os.getenv("WORKER_STALL_TIMEOUT", "120"))
+        self.close_timeout = float(os.getenv("WORKER_CLOSE_TIMEOUT", "10"))
+        if not 0 < self.compute_timeout <= self.stall_timeout <= 600 or not 0 < self.close_timeout <= 60:
+            raise RuntimeError("Invalid render worker timing configuration")
+        self.lock = threading.Lock()
+        self.started = None
+        self.draining = False
+
+    @property
+    def ready(self):
+        with self.lock:
+            return not self.draining and (
+                self.started is None or monotonic() - self.started < self.stall_timeout
+            )
+
+    def execute(self, fn, *args):
+        with self.lock:
+            self.started = monotonic()
+        try:
+            return fn(*args)
+        finally:
+            with self.lock:
+                self.started = None
 
     def slot(self, *, preview=False):
         return WorkSlot(self, preview)
@@ -58,7 +85,9 @@ class PinnedWorker:
         return await asyncio.wrap_future(self.executor.submit(fn, *args))
 
     def close(self, finalize):
+        with self.lock:
+            self.draining = True
         try:
-            self.executor.submit(finalize).result()
+            self.executor.submit(finalize).result(timeout=self.close_timeout)
         finally:
-            self.executor.shutdown(wait=True)
+            self.executor.shutdown(wait=False, cancel_futures=True)

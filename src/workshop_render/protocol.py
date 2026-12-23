@@ -1,5 +1,7 @@
 """Validation for the private rendering protocol, independent of VTK."""
+import re
 from math import isfinite
+from uuid import UUID
 
 from .geometry.glb import require
 
@@ -21,8 +23,22 @@ def vector(value, size, lower, upper):
 def identifier(value):
     return (
         isinstance(value, str) and 0 < len(value) <= 64
-        and not any(ord(char) < 32 or ord(char) == 127 for char in value)
+        and not any(ord(char) < 32 or ord(char) == 127 or 0xD800 <= ord(char) <= 0xDFFF for char in value)
     )
+
+
+def alias(value):
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value) is not None
+
+
+def valid_scope(value):
+    if not isinstance(value, str):
+        return False
+    try:
+        parsed = UUID(value)
+        return parsed.int != 0 and str(parsed) == value
+    except (ValueError, AttributeError):
+        return False
 
 
 def validate_options(opts, action, views):
@@ -35,15 +51,21 @@ def validate_options(opts, action, views):
         require(set(opts) <= {"interactionProxy"}, "Invalid inspect options")
         require(type(opts.get("interactionProxy", False)) is bool, "Invalid proxy option")
         return
-    require(set(opts) <= {
-        "rigs", "nodes", "view", "azimuth", "elevation", "points", "selected",
-        "span", "center", "interactionProxy",
-        *({"cacheScope"} if action in PREVIEW_ACTIONS or action == "frame" else set()),
-    }, "Unknown render option")
+    allowed = {"rigs", "nodes"}
+    if action in PREVIEW_ACTIONS or action == "frame":
+        allowed |= {"interactionProxy", "cacheScope"}
+    if action in {"preview-six", "frame"}:
+        allowed |= {"view", "azimuth", "elevation", "points", "selected", "span", "center"}
+    require(not (action == "export" and opts.get("interactionProxy")), "Display proxy cannot be used for pick, measurement or export")
+    require(action in PREVIEW_ACTIONS | {"frame", "export"} and set(opts) <= allowed,
+            "Unknown render option")
+    if "cacheScope" in opts:
+        require(opts.get("interactionProxy") is True and valid_scope(opts["cacheScope"]),
+                "Invalid private cache scope")
     require(type(opts.get("interactionProxy", False)) is bool, "Invalid proxy option")
     rigs = opts.get("rigs", [])
     require(
-        isinstance(rigs, list) and len(rigs) <= 24 and all(identifier(x) for x in rigs)
+        isinstance(rigs, list) and len(rigs) <= 24 and all(alias(x) for x in rigs)
         and len(set(rigs)) == len(rigs),
         "Invalid rig references",
     )
@@ -55,9 +77,9 @@ def validate_options(opts, action, views):
             "id", "asset", "position", "rotation", "scale", "parentId", "linkId", "joints",
         }, "Invalid node")
         key = node.get("id")
-        require(identifier(key) and key not in ids, "Invalid or duplicate instance ID")
+        require(alias(key) and key not in ids, "Invalid or duplicate instance ID")
         ids.add(key)
-        require(identifier(node.get("asset")), "Invalid asset reference")
+        require(alias(node.get("asset")), "Invalid asset reference")
         require(vector(node.get("position"), 3, -100_000, 100_000), "Invalid position")
         require(vector(node.get("rotation"), 3, -360_000, 360_000), "Invalid rotation")
         if "scale" in node:
@@ -65,7 +87,7 @@ def validate_options(opts, action, views):
         parent, link = node.get("parentId"), node.get("linkId")
         require(
             (parent in (None, "") and link in (None, ""))
-            or (identifier(parent) and identifier(link)),
+            or (alias(parent) and identifier(link)),
             "Invalid parent or link",
         )
         if "joints" in node:
@@ -94,9 +116,15 @@ def validate_options(opts, action, views):
         and all(vector(x, 2, 0, 1) for x in points),
         "Invalid pick coordinates",
     )
+    if action == "preview-six":
+        require(not points, "Preview does not accept pick points")
+    if points:
+        require(not opts.get("interactionProxy"), "Display proxy cannot be used for pick, measurement or export")
+        require(action == "frame" and number(opts.get("span"), .01, 1e7) and "center" in opts,
+                "Pick requires exact camera")
     if "selected" in opts:
         selected = opts["selected"]
-        require(selected == "" or identifier(selected) and selected in ids, "Invalid selection")
+        require(selected == "" or alias(selected) and selected in ids, "Invalid selection")
     span = opts.get("span", 0)
     require(
         (type(span) in (int, float) and span == 0) or number(span, .01, 10_000_000),

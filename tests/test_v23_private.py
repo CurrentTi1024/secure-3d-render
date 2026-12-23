@@ -73,7 +73,9 @@ def test_reject_ambiguous_or_unrecognized_json(monkeypatch, metadata):
             "/api/v1/render/inspect", data={"options": metadata},
             files={"part": ("part.glb", fixture("block"))},
         )
-        assert response.json()["code"] == 422
+        expected = 400 if "NaN" in metadata or metadata.count("interactionProxy") > 1 else 422
+        assert response.status_code == (400 if expected == 400 else 200)
+        assert response.json()["code"] == expected
         assert response.json()["data"] is None
 
     execute(monkeypatch, scenario)

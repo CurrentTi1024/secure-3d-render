@@ -9,7 +9,8 @@ import subprocess
 import sys
 from collections import OrderedDict
 from pathlib import PurePosixPath
-from threading import Lock
+from queue import Empty, Queue
+from threading import Lock, Thread
 from typing import NamedTuple
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
@@ -51,29 +52,61 @@ def _normalized_7z(data):
         for name in ("PATH", "PYTHONPATH", "SYSTEMROOT", "WINDIR", "LANG", "LC_ALL")
         if name in os.environ
     }
+    limit = sevenzip.MAX_EXPANDED + 1024**2
     try:
-        result = subprocess.run(
+        proc = subprocess.Popen(
             [sys.executable, "-B", "-m", "workshop_render.geometry.sevenzip_decode"],
-            input=data,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            timeout=6,
-            env=env,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-            check=False,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env=env, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
-    except subprocess.TimeoutExpired:
-        raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.LIMIT]) from None
     except OSError:
         raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.UNAVAILABLE]) from None
-    if result.returncode != 0:
-        raise ImportIssue(_SEVENZIP_ERRORS.get(result.returncode, _SEVENZIP_ERRORS[sevenzip.LIMIT]))
-    if not result.stdout.startswith(b"PK") or len(result.stdout) > sevenzip.MAX_EXPANDED + 1024**2:
-        raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.INVALID_CONTENTS])
-    # One bounded entry makes native frame updates reuse decoded bytes.
+    output = Queue(maxsize=1)
+
+    def write():
+        try:
+            with proc.stdin:
+                proc.stdin.write(data)
+        except (BrokenPipeError, OSError):
+            pass
+
+    def read():
+        chunks = bytearray()
+        try:
+            with proc.stdout:
+                while chunk := proc.stdout.read(65536):
+                    if len(chunks) + len(chunk) > limit:
+                        output.put(None)
+                        return
+                    chunks.extend(chunk)
+            output.put(bytes(chunks))
+        except OSError:
+            output.put(None)
+
+    writer = Thread(target=write, daemon=True)
+    reader = Thread(target=read, daemon=True)
+    writer.start()
+    reader.start()
+    try:
+        normalized = output.get(timeout=6)
+        if normalized is None:
+            raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.LIMIT])
+        code = proc.wait(timeout=1)
+        if code != 0:
+            raise ImportIssue(_SEVENZIP_ERRORS.get(code, _SEVENZIP_ERRORS[sevenzip.LIMIT]))
+        if not normalized.startswith(b"PK"):
+            raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.INVALID_CONTENTS])
+    except (Empty, subprocess.TimeoutExpired):
+        raise ImportIssue(_SEVENZIP_ERRORS[sevenzip.LIMIT]) from None
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        writer.join(timeout=1)
+        reader.join(timeout=1)
     with _archive_lock:
-        _archive_cache = (key, result.stdout)
-    return result.stdout
+        _archive_cache = (key, normalized)
+    return normalized
 
 
 def bundle(data):
@@ -85,23 +118,31 @@ def bundle(data):
         return data, "", {}
     files = {}
     total = 0
+    seen = set()
     with ZipFile(io.BytesIO(data)) as archive:
         require(len(archive.infolist()) <= 256)
         for info in archive.infolist():
             name = info.filename
-            require(info.orig_filename == name and len(name) <= 255)
-            require(not any(c in name for c in ("\\", ":", "%", "?", "#")))
-            require(not name.startswith("/") and ".." not in name.split("/"))
-            require(not stat.S_ISLNK(info.external_attr >> 16))
+            require(info.orig_filename == name)
+            canonical = name[:-1] if info.is_dir() else name
+            require(sevenzip._valid_name(canonical) and canonical not in seen)
+            seen.add(canonical)
+            kind = stat.S_IFMT(info.external_attr >> 16)
+            require(kind in (0, stat.S_IFDIR if info.is_dir() else stat.S_IFREG))
             require(info.compress_type in (ZIP_STORED, ZIP_DEFLATED) and not info.flag_bits & 1)
             if info.is_dir():
                 continue
-            require(name == posixpath.normpath(name) and name not in files)
+            require(not name.lower().endswith((".zip", ".7z", ".rar", ".tar", ".gz",
+                                               ".bz2", ".xz", ".tgz")))
             total += info.file_size
             require(total <= 64 * 1024**2 and info.file_size <= MAX_BYTES)
             if name.lower().endswith(".urdf"):
                 require(info.file_size <= XML_LIMIT)
-            files[name] = archive.read(info)
+            with archive.open(info) as member:
+                payload = member.read(info.file_size + 1)
+            require(len(payload) == info.file_size)
+            require(not payload.startswith((b"PK\x03\x04", sevenzip.MAGIC)))
+            files[name] = payload
     urdfs = [name for name in files if name.lower().endswith(".urdf")]
     if len(urdfs) != 1:
         raise ImportIssue("Include exactly one expanded .urdf in the archive. Expand Xacro first.")
@@ -109,6 +150,7 @@ def bundle(data):
 
 
 def resolve(uri, origin, files):
+    require(isinstance(uri, str) and uri.isprintable() and not any(c in uri for c in ('%', '?', '#')))
     if uri.startswith("package://"):
         rel = uri[len("package://") :]
         require("/" in rel and ".." not in rel.split("/") and not rel.startswith("/"))
@@ -234,11 +276,15 @@ def controls(root, values):
     return motions, sliders
 
 
+def native_name(value):
+    return isinstance(value, str) and 0 < len(value) <= 64 and value.isprintable()
+
+
 def poses(root, values=None, scale=None):
     links = root.findall("link")
     require(0 < len(links) <= 256)
     names = {link.get("name") for link in links}
-    require(len(names) == len(links) and all(names))
+    require(len(names) == len(links) and all(native_name(n) for n in names))
     require(len(root.findall("joint")) == len(links) - 1)
     motions, sliders = controls(root, values or {})
     children = {name: [] for name in names}
@@ -246,7 +292,7 @@ def poses(root, values=None, scale=None):
     joints = set()
     for joint in root.findall("joint"):
         name = joint.get("name")
-        require(name and name not in joints)
+        require(native_name(name) and name not in joints)
         joints.add(name)
         parent = joint.find("parent")
         child = joint.find("child")

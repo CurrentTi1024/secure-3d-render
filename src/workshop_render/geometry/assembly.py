@@ -7,6 +7,8 @@ from . import urdf
 from .glb import require
 
 SCENE_FACE_LIMIT = 1_500_000
+SCENE_VERTEX_LIMIT = 4_500_000
+SCENE_VISUAL_LIMIT = 2048
 
 
 def assemble(nodes, assets, *, face_limit=None):
@@ -16,7 +18,7 @@ def assemble(nodes, assets, *, face_limit=None):
     resolved = {}
     local_models = {}
     parts = []
-    faces = embedded_pixels = 0
+    faces = embedded_pixels = vertices = visuals = 0
     while remaining:
         ready = [
             n for n in remaining.values() if not n.get("parentId") or n["parentId"] in resolved
@@ -48,6 +50,11 @@ def assemble(nodes, assets, *, face_limit=None):
             # Reusing a model never exempts its instances from the visible face budget.
             faces += num_faces
             require(faces <= face_limit, "Scene triangle budget exceeded")
+            vertices += sum(len(model.geometry[model.graph[g][1]].vertices)
+                            for g in model.graph.nodes_geometry)
+            visuals += len(model.graph.nodes_geometry)
+            require(vertices <= SCENE_VERTEX_LIMIT and visuals <= SCENE_VISUAL_LIMIT,
+                    "Scene vertex or visual budget exceeded")
             embedded_pixels += model.metadata.get(
                 "urdf_glb_texture_pixels" if links else "glb_texture_pixels", 0
             )

@@ -72,6 +72,7 @@ def test_frame_contract(endpoint):
         "selected",
         "background",
         "layer",
+        "approximate", "originalTriangles", "renderedTriangles",
     }
     for key in ["image", "layer", "background"]:
         assert base64.b64decode(data[key], validate=True).startswith(b"\x89PNG\r\n\x1a\n")
@@ -109,7 +110,7 @@ def test_v1_transport_binary_and_business_boundary(endpoint, monkeypatch):
             assert binary.status_code == 200
             assert binary.headers["Content-Type"] == "model/gltf-binary"
             assert binary.content == endpoint[2]
-            for invalid, code, status in [(b'{', 422, 200), (b'x' * 8193, 413, 413)]:
+            for invalid, code, status in [(b'{', 400, 400), (b'x' * 8193, 413, 413)]:
                 response = await client.post(url, content=invalid, headers={"Content-Type": "application/json"})
                 assert response.status_code == status
                 assert response.headers["Cache-Control"] == "private, no-store"

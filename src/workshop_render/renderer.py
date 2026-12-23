@@ -11,6 +11,7 @@ from PIL import Image
 from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy
 
 from .errors import NoSurface
+from .geometry.glb import require
 
 W, H = 1000, 700
 ANGLES = {
@@ -173,6 +174,9 @@ def set_camera(ren, scene, view, opts, *, true_isometric=False):
     center = (
         np.array(opts["center"]) / 1000 if opts.get("span") else bounds.mean(axis=0)
     )
+    # All returned cameras must also be valid replay requests.
+    require(np.isfinite(center).all() and np.abs(center).max() <= 10_000
+            and .00001 <= span <= 10_000, "Camera exceeds replayable bounds")
     cam = ren.GetActiveCamera()
     cam.ParallelProjectionOn()
     cam.SetParallelScale(span / 2)
@@ -210,6 +214,11 @@ def render_preview_set(scene, *, include_iso=False):
         return views
 
 
+def pixel_coordinates(x, y, width, height):
+    """Top-left normalized raster coordinates to VTK's bottom-left pixels."""
+    return min(width - 1, int(x * width)), height - 1 - min(height - 1, int(y * height))
+
+
 def render(scene, opts):
     size = (W, H)
     with scene_renderer(scene, size) as (target, ren, owners, links):
@@ -221,7 +230,8 @@ def render(scene, opts):
         for x, y in points:
             picker = vtk.vtkCellPicker()
             picker.SetTolerance(1e-6)
-            if not (picker.Pick(x * W, H - y * H, 0, ren) and picker.GetActor() in owners):
+            px, py = pixel_coordinates(x, y, W, H)
+            if not (picker.Pick(px, py, 0, ren) and picker.GetActor() in owners):
                 raise NoSurface
             selected = owners[picker.GetActor()]
             hits.append(np.array(picker.GetPickPosition()))
