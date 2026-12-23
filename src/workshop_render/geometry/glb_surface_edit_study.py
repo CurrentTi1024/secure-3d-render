@@ -392,6 +392,52 @@ def _mesh_stats(doc, raw):
     return counts, areas, np.vstack(vertices)
 
 
+
+def inspect_surface_source(data, *, max_faces=MAX_STUDY_FACES, max_texture_pixels=4_000_000):
+    """Static eligibility and tight authored bounds, independent of a chosen cut.
+
+    Compute bounds from referenced vertices after each authored node transform,
+    before the Render reanchor. Repeat the same primitive validation used by
+    clipping, and reject mismatches with the renderer's source interpretation.
+    A valid source is not a guarantee that every cutter can be applied.
+    """
+    require(type(data) is bytes, "Immutable GLB bytes are required")
+    with decode_input():
+        inspect_glb(data, max_faces=max_faces, max_texture_pixels=max_texture_pixels)
+        doc, raw = _json(data), _bin(data)
+        require(not doc.get("extensionsUsed"), "Unsupported GLB extensions")
+        world = _world_matrices(doc)
+        counts = 0
+        points = []
+        for i, mat in world.items():
+            node = doc["nodes"][i]
+            if "mesh" not in node:
+                continue
+            for prim in doc["meshes"][node["mesh"]]["primitives"]:
+                attrs, faces = _primitive_arrays(doc, raw, prim)
+                wp = tm.transform_points(attrs["POSITION"], mat)
+                require(np.isfinite(wp).all() and np.abs(wp).max() <= MAX_ABS_METRES,
+                        "Geometry outside bounded study world range")
+                require((_triangle_areas(wp, faces) > EPS ** 2).all(),
+                        "Degenerate authored face unsupported")
+                counts += len(faces)
+                require(counts <= max_faces, "Triangle budget exceeded")
+                points.append(wp[np.unique(faces)])
+        require(points and counts > 0, "Missing editable geometry")
+        vertices = np.vstack(points)
+        lower, upper = vertices.min(axis=0), vertices.max(axis=0)
+        require((upper-lower >= MIN_DIM_METRES).all(), "Degenerate editable bounds")
+        decoded = tm.load_scene(io.BytesIO(data), file_type="glb", process=False, allow_remote=False)
+        require(
+            sum(len(decoded.geometry[decoded.graph[n][1]].faces)
+                for n in decoded.graph.nodes_geometry) == counts
+            and np.isfinite(decoded.bounds).all()
+            and np.allclose(decoded.bounds, np.vstack([lower,upper]), rtol=0, atol=1e-7),
+            "Authored editable bounds disagree with Render loader",
+        )
+        return {"sourceFaces":counts,"boundsMinM":lower.tolist(),"boundsMaxM":upper.tolist()}
+
+
 def _edit(data, lo, hi, max_result_faces):
     original = _json(data)
     world = _world_matrices(original)

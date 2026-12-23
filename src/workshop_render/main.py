@@ -66,7 +66,7 @@ MAX_SCENE_BYTES = 64 * 1024**2
 JSON_RESPONSE_LIMITS = {
     "frame": 12 * 1024**2, "preview-six": 8 * 1024**2,
     "inspect": 43 * 1024**2, "rig": 8 * 1024**2,
-    "surface-cut-preview": 5 * 1024**2,
+    "surface-cut-preview": 5 * 1024**2, "surface-cut-capability": 4096,
 }
 BINARY_ACTIONS = frozenset({"resize", "export", "urdf", "demo", "surface-cut-derive"})
 MAX_REQUEST_BYTES = 68 * 1024**2

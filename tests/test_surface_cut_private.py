@@ -125,3 +125,25 @@ def test_http_gate_auth_before_payload_and_invalid_fields(monkeypatch):
             assert result.json()["code"]==422
             assert (await c.post("/api/v1/render/solid-box",json={},headers=auth)).status_code==404
     asyncio.run(scenario())
+
+
+def test_capability_contract_has_no_cutter_or_view():
+    o={k:options()[k] for k in ("algorithm","sourceSha256")}
+    surface_edit.validate(o,"surface-cut-capability")
+    with pytest.raises(InvalidInput):
+        surface_edit.validate({**o,"view":"front"},"surface-cut-capability")
+
+
+def test_capability_child_returns_metadata_without_derived_file(monkeypatch):
+    monkeypatch.setattr(surface_edit,"enabled",lambda:True)
+    o={k:options()[k] for k in ("algorithm","sourceSha256")}
+    dirs=[]
+    expected={**o,"sourceFaces":12,"boundsMinM":[-1.,-1.,0.],"boundsMaxM":[1.,1.,2.]}
+    def fake(args,**kw):
+        directory=Path(args[-1]);dirs.append(directory)
+        (directory/"metadata.json").write_text(json.dumps(expected))
+        assert not (directory/"derived.glb").exists()
+        return subprocess.CompletedProcess(args,0)
+    monkeypatch.setattr(subprocess,"run",fake)
+    assert surface_edit.compute_private("surface-cut-capability",o,{"file":b"input"})==expected
+    assert not dirs[0].exists()

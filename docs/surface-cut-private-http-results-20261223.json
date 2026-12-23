@@ -20,15 +20,31 @@
     1.0764,
     0.455
   ],
-  "preview_elapsed_s": 0.9705742499791086,
-  "derive_elapsed_s": 0.31899161089677364,
+  "capability": {
+    "sourceFaces": 312,
+    "boundsMinM": [
+      -0.5550000071525574,
+      0.0,
+      -0.3700000047683716
+    ],
+    "boundsMaxM": [
+      0.5550000071525574,
+      1.3799999952316284,
+      0.3799999952316284
+    ],
+    "sourceSha256": "48dd3a19d16f650eb88a9e4e01452e3f7d5746e823f8a83f3c4975147cfac6a9",
+    "algorithm": "surface-window-v1"
+  },
+  "capability_elapsed_s": 0.2681020280579105,
+  "preview_elapsed_s": 0.9717521779239178,
+  "derive_elapsed_s": 0.31987238000147045,
   "preview_bytes": 14315,
   "derived_bytes": 29444,
   "original_source_unchanged": true,
   "bad_token": 401,
   "solid_route": 404,
   "bad_options_and_digest": 422,
-  "memory.peak": "297828352",
+  "memory.peak": "320528384",
   "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
   "memory.max": "2147483648"
 }

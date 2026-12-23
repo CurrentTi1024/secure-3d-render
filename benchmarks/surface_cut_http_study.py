@@ -70,9 +70,12 @@ def main():
         opts={"algorithm":"surface-window-v1","sourceSha256":sha,
               "cutterMinM":[-.3108,.3036,-.445],"cutterMaxM":[.3108,1.0764,.455],
               "view":"front"}
+        cap_opts={k:opts[k] for k in ("algorithm","sourceSha256")}
         assert post("surface-cut-preview",opts,data,token="wrong")[0]==401
+        assert post("surface-cut-capability",cap_opts,data,token="wrong")[0]==401
         if args.disabled:
             assert post("surface-cut-preview",opts,data)[0]==404
+            assert post("surface-cut-capability",cap_opts,data)[0]==404
             print("Disabled gate 404; bad token 401",flush=True)
             return
         assert post("surface-cut-preview",opts,data,extra=True)[0] in (200,422)
@@ -81,6 +84,21 @@ def main():
         assert json.loads(post("surface-cut-preview",{**opts,"cutterMinM":[0,0,0],"cutterMaxM":[0,0,0]},data)[2])["code"]==422
         assert json.loads(post("surface-cut-preview",{**opts,"cutterMinM":[10,10,10],"cutterMaxM":[11,11,11]},data)[2])["code"]==422
         assert post("solid-box",opts,data)[0]==404
+        assert json.loads(post("surface-cut-capability",{**cap_opts,"sourceSha256":"0"*64},data)[2])["code"]==422
+        invalid=b"invalid GLB"
+        assert json.loads(post("surface-cut-capability",{**cap_opts,"sourceSha256":hashlib.sha256(invalid).hexdigest()},invalid)[2])["code"]==422
+        started=time.perf_counter()
+        cap_status,_,cap_body=post("surface-cut-capability",cap_opts,data)
+        capability_elapsed=time.perf_counter()-started
+        capability=json.loads(cap_body)
+        assert cap_status==200 and capability["code"]==0,(cap_status,capability)
+        capability=capability["data"]
+        assert set(capability)=={"algorithm","sourceSha256","sourceFaces","boundsMinM","boundsMaxM"}
+        assert capability["sourceSha256"]==sha
+        import trimesh as tm
+        import numpy as np
+        source=tm.load_scene(io.BytesIO(data),file_type="glb",process=False,allow_remote=False)
+        np.testing.assert_allclose([capability["boundsMinM"],capability["boundsMaxM"]],source.bounds,rtol=0,atol=1e-7)
         start=time.perf_counter()
         status,headers,body=post("surface-cut-preview",opts,data)
         preview_elapsed=time.perf_counter()-start
@@ -106,7 +124,7 @@ def main():
         assert h["cache-control"]=="private, no-store"
         assert hashlib.sha256(args.fixture.read_bytes()).hexdigest()==sha
         row={k:v for k,v in preview.items() if k!="previewPng"}
-        row.update(preview_elapsed_s=preview_elapsed,derive_elapsed_s=derive_elapsed,
+        row.update(capability=capability,capability_elapsed_s=capability_elapsed,preview_elapsed_s=preview_elapsed,derive_elapsed_s=derive_elapsed,
                    preview_bytes=len(png),derived_bytes=len(blob),
                    original_source_unchanged=True,bad_token=401,solid_route=404,
                    bad_options_and_digest=422)

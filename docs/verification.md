@@ -339,3 +339,5 @@ Dense GLB follow-up: 36 tests passed, 6 staged synthetic CPU Docker runs and 1M 
 Optional solid study: 49 Windows total tests and 13 Linux isolated tests pass; 3 actual before/after VTK PNGs, source SHA and uniform color/material verified. Raw JSON and documentation in docs/glb-manifold-study-20261223.md and adjacent results.
 
 Private surface-cut seam: full local Render suite 187 passed, actual Docker Uvicorn gate/auth/digest/PNG/derive test passed. Source unchanged; no PROD feature enablement. See docs/surface-cut-private-contract-20261223.md and raw JSON.
+
+Source capability exact authored bounds and strict static eligibility tested via actual Linux HTTP, same preflight on preview/derive; full local suite 194 passed. See private contract follow-up.

@@ -15,7 +15,7 @@ from .errors import InvalidInput
 from .geometry.glb import MAX_BYTES, require
 from .protocol import vector
 
-ACTIONS = frozenset({"surface-cut-preview", "surface-cut-derive"})
+ACTIONS = frozenset({"surface-cut-capability", "surface-cut-preview", "surface-cut-derive"})
 ALGORITHM = "surface-window-v1"
 VIEWS = frozenset({"front","back","left","right","top","bottom"})
 SHA = re.compile(r"[0-9a-f]{64}\Z")
@@ -33,6 +33,12 @@ def enabled():
 
 def validate(opts, action):
     require(type(opts) is dict, "Invalid surface cut options")
+    if action=="surface-cut-capability":
+        require(set(opts)=={"algorithm","sourceSha256"} and opts.get("algorithm")==ALGORITHM,
+                "Invalid surface cut options")
+        require(type(opts["sourceSha256"]) is str and SHA.fullmatch(opts["sourceSha256"]),
+                "Invalid surface cut digest")
+        return
     common = {"algorithm","sourceSha256","cutterMinM","cutterMaxM"}
     fields = common | ({"view"} if action=="surface-cut-preview" else {"expectedDerivedSha256"})
     require(set(opts)==fields and opts.get("algorithm")==ALGORITHM,"Invalid surface cut options")
@@ -92,12 +98,21 @@ def compute_private(action, opts, payloads):
             raise InvalidInput("Unsupported surface edit or cut removes no positive area")
         if child.returncode!=0:
             raise SurfaceChildUnavailable("Surface cut worker unavailable")
-        result=_read_bounded(work/"derived.glb",MAX_BYTES)
-        digest=hashlib.sha256(result).hexdigest()
+
         try:
             meta=json.loads(_read_bounded(work/"metadata.json",MAX_METADATA))
         except (ValueError,TypeError) as exc:
             raise SurfaceChildUnavailable("Invalid surface child metadata") from exc
+        if action=="surface-cut-capability":
+            if (type(meta) is not dict or set(meta)!={"sourceSha256","algorithm","sourceFaces","boundsMinM","boundsMaxM"}
+                    or meta["sourceSha256"]!=opts["sourceSha256"] or meta["algorithm"]!=ALGORITHM
+                    or type(meta["sourceFaces"]) is not int or not 0<meta["sourceFaces"]<=MAX_FACES
+                    or not vector(meta["boundsMinM"],3,-20,20) or not vector(meta["boundsMaxM"],3,-20,20)
+                    or not all(b-a>=0.0001 for a,b in zip(meta["boundsMinM"],meta["boundsMaxM"]))):
+                raise SurfaceChildUnavailable("Invalid surface capability metadata")
+            return meta
+        result=_read_bounded(work/"derived.glb",MAX_BYTES)
+        digest=hashlib.sha256(result).hexdigest()
         if (type(meta) is not dict or set(meta)!={"sourceSha256","derivedSha256","sourceFaces",
                 "resultFaces","anchorCompensationM"} or meta["sourceSha256"]!=opts["sourceSha256"]
                 or meta["derivedSha256"]!=digest or type(meta["sourceFaces"]) is not int

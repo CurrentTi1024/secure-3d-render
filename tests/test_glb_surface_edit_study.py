@@ -205,3 +205,47 @@ def test_real_large_boundary_budget_with_overlapping_triangles(monkeypatch):
     with pytest.raises(InvalidInput,match="boundary clipping budget exceeded"):
         study._clip_primitive({"POSITION":p},faces,p,
                              np.array([-.5,-.5,-.5]),np.array([.5,.5,.5]),[0],100_000)
+
+
+def test_capability_reports_exact_authored_bounds_for_shared_transformed_instances():
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+    data,_=fixture(shared=True,color_integer=True)
+    stats=inspect_surface_source(data)
+    assert stats=={"sourceFaces":8,"boundsMinM":[-1.,-1.,0.],"boundsMaxM":[4.,1.,3.]}
+
+
+def test_capability_rejects_unsupported_tangent_instead_of_bounds_only():
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+    data,_=fixture(bad_attr=True)
+    with pytest.raises(InvalidInput,match="Unsupported attribute.*TANGENT"):
+        inspect_surface_source(data)
+
+
+def test_capability_rejects_zero_area_faces_and_out_of_range():
+    from workshop_render.geometry.glb_edit_study import _encode
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+    points=np.array([[0.,0.,0.],[1.,1.,1.],[2.,2.,2.],[1.,0.,1.]])
+    with pytest.raises(InvalidInput,match="Degenerate authored face"):
+        inspect_surface_source(_encode(points,np.array([[0,1,2],[0,1,3]]),None))
+    with pytest.raises(InvalidInput,match="outside bounded"):
+        inspect_surface_source(_encode(points+25,np.array([[0,1,3],[1,2,3]]),None))
+
+
+def test_capability_rejects_unused_vertex_if_bounds_disagree_with_renderer():
+    from workshop_render.geometry.glb_edit_study import _encode
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+    p=np.array([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.],[0.,0.,1.],[11.,11.,11.]])
+    f=np.array([[0,1,2],[0,1,3]])
+    with pytest.raises(InvalidInput,match="bounds disagree"):
+        inspect_surface_source(_encode(p,f,None))
+
+
+def test_capability_through_depth_requires_outside_padding_not_rounded_touch():
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+    data,_=fixture()
+    bounds=inspect_surface_source(data)
+    zmin,zmax=bounds["boundsMinM"][2],bounds["boundsMaxM"][2]
+    with pytest.raises(InvalidInput,match="positive surface area"):
+        cut(data,[-.5,-.5,zmin],[.5,.5,zmax])
+    out=cut(data,[-.5,-.5,zmin-.001],[.5,.5,zmax+.001])
+    assert out.result_area_m2==pytest.approx(6.)
