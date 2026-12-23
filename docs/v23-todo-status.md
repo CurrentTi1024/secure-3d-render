@@ -48,3 +48,14 @@ Frontend main ada76cf 的 GitHub Actions run 51208981842 全部成功（格式�
 
 三倉 main 實際完成快轉發布：API deedaa3、Render e36ba6b、Frontend ada76cf；後續 CI 工作流修正 API a912bef、Render 5a0ebbb 已正常快轉 main。Frontend GitHub Actions run [51208981842](https://github.com/CurrentTi1024/secure-3d-render-frontend/actions/runs/51208981842) 全部成功。API/Render 新 workflow 已被 GitHub Actions 頁面識別，但截至本次查詢尚未有首次 run；不可宣稱 CI 已通過。GLB 研究分支 cf1257e 已獨立推送，不合併主線。正式企業環境、真上游及安全部署仍需同原放行門檻。
 CI 追蹤：Render 首次遠端 run 51210909617 的 121/125 通過，4 個 7z 失敗。根因為 pytest 設定只將 src 注入母程序的 `sys.path`，隔離 7z subprocess 不繼承它。本機 Linux 容器以同一檔案復現，設定 `PYTHONPATH=/app/src` 後成功（生產 Docker 原本即設定）。CI 對應加入 workspace/src，未放寬任何 7z 資源限制或改動生產解析程式。等待修正後遠端重跑；API CI 已啟動完整隔離 gate。
+
+### Verified main release gates (2026-12-23, 08:47 UTC+8)
+
+All three GitHub Actions workflows passed at the following tested main commits:
+- API `a52dc6168957ab0f9468eceae947c720f0340ca6`: [run 51210924015](https://github.com/CurrentTi1024/secure-3d-render-api/actions/runs/51210924015), including contract and full isolated PostgreSQL/MinIO/Render release gates.
+- Render `a544080c6b0534e7e87506b9b4d79b5a418f975e`: [run 51211331906](https://github.com/CurrentTi1024/secure-3d-render/actions/runs/51211331906), including CPU VTK, 7z subprocess environment, and non-root Docker image smoke.
+- Frontend `ada76cf9ecaeb616c31ae68b5b256ed3e4778b98`: [run 51208981842](https://github.com/CurrentTi1024/secure-3d-render-frontend/actions/runs/51208981842), including build, Chromium and demo playback.
+
+Item 23: source release and automated CI gates passed; target company infrastructure and real external integrations are still required before PROD. Local synthetic fixtures are not official upstream services.
+
+Item 24: independent GLB study [f3d2254](https://github.com/CurrentTi1024/secure-3d-render/tree/f3d22542d8404fab7bac7b4a71007b957f75bc4c) adds a closed-solid Boolean feasibility test, not just an open-surface window. [Study report](https://github.com/CurrentTi1024/secure-3d-render/blob/feat/workshop-glb-edit-study-20261223/docs/glb-manifold-study-20261223.md): 49 Windows tests and 13 Linux container tests passed; sphere, cylinder and one closed simulated cabinet component actually rendered before/after; volume, source SHA and material checks passed. General self-intersecting, textured or arbitrary generated solid meshes are not certified. Product API/UI, atomic storage integration and million-face solid benchmarks remain incomplete. Keep this feature on the independent branch.
