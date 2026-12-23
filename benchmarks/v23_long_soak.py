@@ -1013,6 +1013,18 @@ class Run:
                 },
             }
             atomic_json(log_config, config)
+        wrapper = None
+        if getattr(self.args, "trace_proxy", False):
+            wrapper = self.secret_dir / "benchmark-trace.py"
+            wrapper.write_bytes(
+                Path(__file__).with_name("v23_ingress_trace_worker.py").read_bytes()
+            )
+            self.report["source_overlay"].update(
+                {
+                    "trace_wrapper_sha256": hashlib.sha256(wrapper.read_bytes()).hexdigest(),
+                    "trace_read_only_verified_pods": [],
+                }
+            )
         for i in range(self.args.pods):
             extra = (
                 ["--env-file", str(self.envfile), "-v", str(self.ca) + ":/cache-ca.pem:ro"]
@@ -1050,8 +1062,7 @@ class Run:
                     "--log-config",
                     "/benchmark-log-config.json",
                 ]
-            if getattr(self.args, "trace_proxy", False):
-                wrapper = Path(__file__).with_name("v23_ingress_trace_worker.py").resolve()
+            if wrapper is not None:
                 extra.extend(
                     [
                         "-v",
@@ -1102,6 +1113,27 @@ class Run:
                 if fingerprint != {key: expected[key] for key in ("files", "sha256")}:
                     raise RuntimeError("mounted source fingerprint mismatch")
                 expected["read_only_verified_pods"].append(i + 1)
+                if wrapper is not None:
+                    if (
+                        sum(
+                            m["Destination"] == "/benchmark-trace.py"
+                            and m["RW"] is False
+                            and m["Type"] == "bind"
+                            for m in mount
+                        )
+                        != 1
+                    ):
+                        raise RuntimeError("diagnostic wrapper mount is not read-only")
+                    digest = docker(
+                        "exec",
+                        ident,
+                        "python",
+                        "-c",
+                        "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('/benchmark-trace.py').read_bytes()).hexdigest())",
+                    )
+                    if digest != expected["trace_wrapper_sha256"]:
+                        raise RuntimeError("mounted diagnostic wrapper fingerprint mismatch")
+                    expected["trace_read_only_verified_pods"].append(i + 1)
                 self.update()
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:

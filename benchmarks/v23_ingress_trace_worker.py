@@ -20,7 +20,7 @@ original_put = shared_proxy_cache.SharedProxyCache.put
 
 
 def team_number(scope):
-    if not isinstance(scope, bytes):
+    if not isinstance(scope, bytes) or len(scope) != 16:
         return None
     offset = UUID(bytes=scope).int - BASE_SCOPE
     return offset + 1 if 0 <= offset < 75 else None
@@ -28,22 +28,26 @@ def team_number(scope):
 
 def emit(kind, scope, source, cap, **extra):
     # No raw source hash, cache key, credentials, model content, or workspace ID.
-    print(
-        "BENCH_PROXY "
-        + json.dumps(
-            {
-                "kind": kind,
-                "diagnostic_sequence": sequence,
-                "team": team_number(scope),
-                "cap": cap,
-                "source_match": isinstance(source, bytes)
-                and secrets.compare_digest(source, EXPECTED),
-                **extra,
-            },
-            separators=(",", ":"),
-        ),
-        flush=True,
-    )
+    try:
+        print(
+            "BENCH_PROXY "
+            + json.dumps(
+                {
+                    "kind": kind,
+                    "diagnostic_sequence": sequence,
+                    "team": team_number(scope),
+                    "cap": cap,
+                    "source_match": isinstance(source, bytes)
+                    and secrets.compare_digest(source, EXPECTED),
+                    **extra,
+                },
+                separators=(",", ":"),
+            ),
+            flush=True,
+        )
+    except Exception:
+        # Instrumentation must not alter the production result; missing trace fails the harness gate.
+        pass
 
 
 async def traced_parse(request, action):
