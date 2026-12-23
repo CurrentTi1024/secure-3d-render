@@ -238,4 +238,3 @@ class VisualReducer:
             if self.scope is not None:
                 _remember(key, faces.astype("<u4").tobytes())
         return candidate
-

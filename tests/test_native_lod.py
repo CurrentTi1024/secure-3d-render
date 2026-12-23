@@ -250,4 +250,3 @@ def test_private_http_preview_and_pick_contract(monkeypatch):
             assert Image.open(io.BytesIO(base64.b64decode(encoded))).size == (512,360)
 
     execute(monkeypatch, scenario)
-

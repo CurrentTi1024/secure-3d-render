@@ -1,0 +1,44 @@
+{
+  "fixtures": {
+    "models/techman/techman-tm16x.zip": "63841b04abb6e7e2c21d544c29ad26b84869dc834e98e1b34f4e8c795ca2ccc4",
+    "models/techman/techman-tm20x.zip": "a0908e1839a8dc9d6ceff60919718e0f9f2edd94e3c0572e0e03dcbb64b35a0c"
+  },
+  "steps": [
+    {
+      "step": "exact",
+      "status": 200,
+      "code": 0,
+      "elapsed_s": 2.1423143289998734,
+      "process_cpu_s": 2.162374944,
+      "span": 6388.077007624151,
+      "center": [
+        0.0,
+        755.2150002298588,
+        -1061.5994897778628
+      ],
+      "png_sha256": "1e38b0dc86ee9e37d18fb52931b010f1e14436ca2035954a08d2599dc3f99b05",
+      "cache_bytes": 0
+    },
+    {
+      "step": "gate_off",
+      "status": 200,
+      "code": 422,
+      "elapsed_s": 0.2617778610001551,
+      "process_cpu_s": 0.24633681699999999,
+      "message": "Protected model minimum exceeds display capacity; isolate a subset"
+    },
+    {
+      "step": "cold_proxy",
+      "status": 200,
+      "code": 422,
+      "elapsed_s": 0.47934533099987675,
+      "process_cpu_s": 0.48072473099999957,
+      "message": "Unsupported model or scene"
+    }
+  ],
+  "backend": "llvmpipe",
+  "worker_stopped": true,
+  "memory_peak_mib": 381.9140625,
+  "rss_peak_mib": 576.734375,
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

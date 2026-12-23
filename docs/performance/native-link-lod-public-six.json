@@ -1,0 +1,100 @@
+{
+  "fixtures": {
+    "models/techman/techman-tm16x.zip": "63841b04abb6e7e2c21d544c29ad26b84869dc834e98e1b34f4e8c795ca2ccc4",
+    "models/techman/techman-tm20x.zip": "a0908e1839a8dc9d6ceff60919718e0f9f2edd94e3c0572e0e03dcbb64b35a0c"
+  },
+  "steps": [
+    {
+      "step": "exact",
+      "status": 200,
+      "code": 0,
+      "elapsed_s": 2.5406193890003124,
+      "process_cpu_s": 2.530900634,
+      "span": 7554.705653711223,
+      "center": [
+        600.0000000000001,
+        755.2150002298588,
+        -1061.5994897778628
+      ],
+      "png_sha256": "7e049f756ce53bee80cf6dfed995e7851e7be19b01234d12e2f2667d3d4c9c9e",
+      "cache_bytes": 0
+    },
+    {
+      "step": "gate_off",
+      "status": 200,
+      "code": 422,
+      "elapsed_s": 0.30634793699982765,
+      "process_cpu_s": 0.30772769899999997,
+      "message": "Protected model minimum exceeds display capacity; isolate a subset"
+    },
+    {
+      "step": "cold_proxy",
+      "status": 200,
+      "code": 0,
+      "elapsed_s": 2.0408051320000595,
+      "process_cpu_s": 1.9167343829999997,
+      "approximate": true,
+      "originalTriangles": 1230796,
+      "renderedTriangles": 999964,
+      "span": 7554.705653711223,
+      "center": [
+        600.0000000000001,
+        755.2150002298588,
+        -1061.5994897778628
+      ],
+      "png_sha256": "0aa9e2acdbc444a25efa02a2c1975af52c808ffce9a9fa1f13d3bedaeeb6fd43",
+      "cache_bytes": 2393976
+    },
+    {
+      "step": "moved_proxy",
+      "status": 200,
+      "code": 0,
+      "elapsed_s": 1.1231293719997666,
+      "process_cpu_s": 1.1396150279999997,
+      "approximate": true,
+      "originalTriangles": 1230796,
+      "renderedTriangles": 999964,
+      "span": 7554.705653711223,
+      "center": [
+        600.0000000000001,
+        755.2150002298588,
+        -1061.5994897778628
+      ],
+      "png_sha256": "efe30fd22c1d7fa48e15f21331ea58487602f9f27bc6045184f4af4eb9781487",
+      "cache_bytes": 2393976
+    },
+    {
+      "step": "protected_floor",
+      "status": 200,
+      "code": 422,
+      "elapsed_s": 0.045258300000114104,
+      "process_cpu_s": 0.028796918999999477,
+      "message": "Protected model minimum exceeds display capacity; isolate a subset"
+    },
+    {
+      "step": "proxy_pick_rejected",
+      "status": 200,
+      "code": 422,
+      "elapsed_s": 0.03719009199994616,
+      "process_cpu_s": 0.039971188999999185,
+      "message": "Display proxy cannot be used for pick, measurement or export"
+    }
+  ],
+  "backend": "llvmpipe",
+  "same_camera": {
+    "foreground_iou": 0.9996791786974655,
+    "changed_pixels": 2566,
+    "foreground_rgb_mae": 0.41092568820425046
+  },
+  "joint": {
+    "name": "joint_1",
+    "before": 0.0,
+    "after": 0.35
+  },
+  "source_unchanged": true,
+  "successful": true,
+  "worker_stopped": true,
+  "memory_peak_mib": 447.48046875,
+  "rss_peak_mib": 641.6640625,
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

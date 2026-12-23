@@ -120,7 +120,8 @@ def _source_floor(count, protected):
 def allocate(counts, repeats, areas, protected, target, *, native_floors=None):
     """One per-source cap; every visible occurrence consumes that cap.
 
-    Keep native and small sources exact. Protect at least 10% of each larger
+    Keep native and small sources exact unless explicit native floors are supplied.
+    Protect at least 10% of each larger
     static model, then water-fill the remaining visible budget according to
     sqrt(face count) * sqrt(geometric salience), clamped around the median.
     """
@@ -294,8 +295,8 @@ def proxy_model(raw, key, stats, cap, scope=None):
 def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=None):
     """Preflight and build only the display geometry required for explicit LOD.
 
-    Decode each original source independently; native URDF controls/link visual
-    meshes remain exact. Static candidates are decimated one source at a time
+    Decode each original source independently; native URDF controls always
+    exact, with optional scoped last-resort visual LOD. Static candidates are decimated one source at a time
     before building the visible scene. Exact original bounds are computed from
     the original mesh-local corners and the actual resolved world transforms.
     """
