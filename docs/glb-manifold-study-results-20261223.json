@@ -1,0 +1,120 @@
+[
+  {
+    "case": "sphere",
+    "source_faces": 1280,
+    "derived_faces": 1360,
+    "source_volume_m3": 4.1527407490072425,
+    "result_volume_m3": 3.2674129643742416,
+    "removed_volume_m3": 0.885327784633001,
+    "source_sha256": "533e4cd145804421c2d5bd4bb9d10feaa636494935e9a3cd37bf94befbbb1e88",
+    "derived_sha256": "7b1857a7e6b4169b57684207879e641a6c115aac30c8af76214750c7021cd250",
+    "source_unchanged": true,
+    "materials_equal": true,
+    "source_bytes": 23788,
+    "derived_bytes": 25232,
+    "geometry_elapsed_s": 0.06783060100860894,
+    "anchor_compensation_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cutter_bounds_m": [
+      [
+        -0.33999999999999997,
+        -0.33999999999999997,
+        -1.2
+      ],
+      [
+        0.3400000000000001,
+        0.3400000000000001,
+        1.2
+      ]
+    ],
+    "before_png_sha256": "c80f027099f3cfcf16ade214cf356d88fa219aac635423167ac2b0877b5f91f3",
+    "after_png_sha256": "501333ae9b7e3053dccb8a579943cdb6031b50afc4670b0b9059fa897fed932e",
+    "changed_pixels": 26504
+  },
+  {
+    "case": "cylinder",
+    "source_faces": 512,
+    "derived_faces": 528,
+    "source_volume_m3": 6.28066227605207,
+    "result_volume_m3": 5.3558622565971135,
+    "removed_volume_m3": 0.9248000194549562,
+    "source_sha256": "e1de20fda30a28908a6608ee0ffe2415d9c61c4b3f7160febeee0b3aa9de3ff1",
+    "derived_sha256": "7f81c5eee312795feb7efbcdd0488a561af0749d5d92c6afd040f2aaec971092",
+    "source_unchanged": true,
+    "materials_equal": true,
+    "source_bytes": 9960,
+    "derived_bytes": 10224,
+    "geometry_elapsed_s": 0.020192869007587433,
+    "anchor_compensation_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cutter_bounds_m": [
+      [
+        -0.33999999999999997,
+        -0.33999999999999997,
+        -1.2
+      ],
+      [
+        0.3400000000000001,
+        0.3400000000000001,
+        1.2
+      ]
+    ],
+    "before_png_sha256": "5e04f5e7b61fcd7f5f5135b07fae26710538d6e4342aff6b9e6aef36d3a91ecb",
+    "after_png_sha256": "322c4776a8e64513d39687cb61674fe3c91048f68b4bf1b519c09d811e9f2812",
+    "changed_pixels": 14884
+  },
+  {
+    "case": "machine-component",
+    "source_faces": 12,
+    "derived_faces": 32,
+    "source_volume_m3": 0.34776002547025703,
+    "result_volume_m3": 0.3075589657286474,
+    "removed_volume_m3": 0.040201059741609646,
+    "source_sha256": "e152aae68a733cf4dac03e66ce13abc3d367f5bc27ff5e04d5a6a0af6cdd1019",
+    "derived_sha256": "bb1a533d4c29cb6aaa060a32d7babcef64b33167765aa09a8c8d6e9592b41782",
+    "source_unchanged": true,
+    "materials_equal": true,
+    "source_bytes": 1112,
+    "derived_bytes": 1484,
+    "geometry_elapsed_s": 0.003624781034886837,
+    "anchor_compensation_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cutter_bounds_m": [
+      [
+        -0.1836000072956085,
+        0.23180000588297844,
+        -0.4199999928474426
+      ],
+      [
+        0.18360000729560855,
+        0.38820001378655433,
+        0.4199999928474426
+      ]
+    ],
+    "machine_source_sha256": "48dd3a19d16f650eb88a9e4e01452e3f7d5746e823f8a83f3c4975147cfac6a9",
+    "machine_component_node": 1,
+    "machine_component_primitive": 0,
+    "machine_component_volume_m3": 0.34776002547025703,
+    "machine_source_unchanged": true,
+    "constant_color_raw": [
+      213,
+      226,
+      238,
+      255
+    ],
+    "color_component_type": 5121,
+    "color_normalized": true,
+    "before_png_sha256": "d1ad47042e36e1b8977b4619f3a3ec737a42b26742e54ec746304e335d643c84",
+    "after_png_sha256": "7d08149e9c50173c61792bd820586436c466bb8b4146b0b9c455160f9fcfbe50",
+    "changed_pixels": 12096
+  }
+]

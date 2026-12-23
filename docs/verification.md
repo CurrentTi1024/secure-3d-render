@@ -335,3 +335,5 @@ All rendered exact (`approximate:false`). Five front images changed after first 
 32 local tests passed; 4/4 local demo GLBs reloaded and rendered in 1 CPU / 1 GiB actual Docker. Exact material and source hashes checked, synthetic UV/texture preservation verified. See docs/glb-edit-study-20261223.md; not production acceptance.
 
 Dense GLB follow-up: 36 tests passed, 6 staged synthetic CPU Docker runs and 1M planar/curved paired PNGs succeeded; four existing local demo PNG pairs unchanged by optimization. Full measurements and caveats in docs/glb-edit-study-20261223.md and adjacent JSON.
+
+Optional solid study: 49 Windows total tests and 13 Linux isolated tests pass; 3 actual before/after VTK PNGs, source SHA and uniform color/material verified. Raw JSON and documentation in docs/glb-manifold-study-20261223.md and adjacent results.
