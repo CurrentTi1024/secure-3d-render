@@ -1,0 +1,37 @@
+render_ingress_body action=inspect diagnostic_sequence=0 declared_bytes=1541 actual_bytes=1541 body_hash_match=True
+render_ingress action=inspect part_index=0 diagnostic_sequence=0 expected_bytes=1168 parsed_bytes=1168 actual_bytes=1168 length_match=True spool_match=True hash_match=True
+render_ingress_body action=resize diagnostic_sequence=1 declared_bytes=1570 actual_bytes=1570 body_hash_match=True
+render_ingress action=resize part_index=0 diagnostic_sequence=1 expected_bytes=1168 parsed_bytes=1168 actual_bytes=1168 length_match=True spool_match=True hash_match=True
+render_ingress_body action=rig diagnostic_sequence=2 declared_bytes=11225567 actual_bytes=11225567 body_hash_match=True
+render_ingress action=rig part_index=0 diagnostic_sequence=2 expected_bytes=11225274 parsed_bytes=11225274 actual_bytes=11225274 length_match=True spool_match=True hash_match=True
+render_ingress_body action=urdf diagnostic_sequence=3 declared_bytes=11225567 actual_bytes=11225567 body_hash_match=True
+render_ingress action=urdf part_index=0 diagnostic_sequence=3 expected_bytes=11225274 parsed_bytes=11225274 actual_bytes=11225274 length_match=True spool_match=True hash_match=True
+render_ingress_body action=rig diagnostic_sequence=4 declared_bytes=610 actual_bytes=610 body_hash_match=True
+render_ingress action=rig part_index=0 diagnostic_sequence=4 expected_bytes=323 parsed_bytes=323 actual_bytes=323 length_match=True spool_match=True hash_match=True
+render_ingress_body action=urdf diagnostic_sequence=5 declared_bytes=610 actual_bytes=610 body_hash_match=True
+render_ingress action=urdf part_index=0 diagnostic_sequence=5 expected_bytes=323 parsed_bytes=323 actual_bytes=323 length_match=True spool_match=True hash_match=True
+render_ingress_body action=frame diagnostic_sequence=6 declared_bytes=2317 actual_bytes=2317 body_hash_match=True
+render_ingress action=frame part_index=0 diagnostic_sequence=6 expected_bytes=1168 parsed_bytes=1168 actual_bytes=1168 length_match=True spool_match=True hash_match=True
+render_ingress action=frame part_index=1 diagnostic_sequence=6 expected_bytes=323 parsed_bytes=323 actual_bytes=323 length_match=True spool_match=True hash_match=True
+render_ingress_body action=preview-six diagnostic_sequence=7 declared_bytes=2302 actual_bytes=2302 body_hash_match=True
+render_ingress action=preview-six part_index=0 diagnostic_sequence=7 expected_bytes=1168 parsed_bytes=1168 actual_bytes=1168 length_match=True spool_match=True hash_match=True
+render_ingress action=preview-six part_index=1 diagnostic_sequence=7 expected_bytes=323 parsed_bytes=323 actual_bytes=323 length_match=True spool_match=True hash_match=True
+render_ingress_body action=export diagnostic_sequence=8 declared_bytes=2302 actual_bytes=2302 body_hash_match=True
+render_ingress action=export part_index=0 diagnostic_sequence=8 expected_bytes=1168 parsed_bytes=1168 actual_bytes=1168 length_match=True spool_match=True hash_match=True
+render_ingress action=export part_index=1 diagnostic_sequence=8 expected_bytes=323 parsed_bytes=323 actual_bytes=323 length_match=True spool_match=True hash_match=True
+render_ingress_body action=frame diagnostic_sequence=9 declared_bytes=29238374 actual_bytes=29238374 body_hash_match=True
+render_ingress action=frame part_index=0 diagnostic_sequence=9 expected_bytes=18012172 parsed_bytes=18012172 actual_bytes=18012172 length_match=True spool_match=True hash_match=True
+render_ingress action=frame part_index=1 diagnostic_sequence=9 expected_bytes=11225274 parsed_bytes=11225274 actual_bytes=11225274 length_match=True spool_match=True hash_match=True
+render_ingress_body action=frame diagnostic_sequence=10 declared_bytes=29238374 actual_bytes=29238374 body_hash_match=True
+render_ingress action=frame part_index=0 diagnostic_sequence=10 expected_bytes=18012172 parsed_bytes=18012172 actual_bytes=18012172 length_match=True spool_match=True hash_match=True
+render_ingress action=frame part_index=1 diagnostic_sequence=10 expected_bytes=11225274 parsed_bytes=11225274 actual_bytes=11225274 length_match=True spool_match=True hash_match=False
+render_ingress_body action=frame diagnostic_sequence=11 declared_bytes=29238374 actual_bytes=29238374 body_hash_match=True
+render_ingress action=frame part_index=0 diagnostic_sequence=11 expected_bytes=18012172 parsed_bytes=18012172 actual_bytes=18012172 length_match=True spool_match=True hash_match=False
+render_ingress_body action=frame diagnostic_sequence=12 declared_bytes=29238253 actual_bytes=29238253 body_hash_match=True
+render_ingress action=frame part_index=0 diagnostic_sequence=12 expected_bytes=18012172 parsed_bytes=18012172 actual_bytes=18012172 length_match=True spool_match=True hash_match=True
+render_ingress_body action=frame diagnostic_sequence=13 declared_bytes=29238374 actual_bytes=29238374 body_hash_match=False
+render_ingress_body action=rig diagnostic_sequence=14 declared_bytes=11225567 actual_bytes=11225567 body_hash_match=True
+render_ingress action=rig part_index=0 diagnostic_sequence=14 expected_bytes=11225274 parsed_bytes=11225274 actual_bytes=11225274 length_match=True spool_match=True hash_match=True
+render_ingress_body action=frame diagnostic_sequence=15 declared_bytes=29238374 actual_bytes=29238374 body_hash_match=True
+render_ingress action=frame part_index=0 diagnostic_sequence=15 expected_bytes=18012172 parsed_bytes=18012172 actual_bytes=18012172 length_match=True spool_match=True hash_match=True
+render_ingress action=frame part_index=1 diagnostic_sequence=15 expected_bytes=11225274 parsed_bytes=11225274 actual_bytes=11225274 length_match=True spool_match=True hash_match=True

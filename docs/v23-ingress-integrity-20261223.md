@@ -128,3 +128,45 @@ partitions with actual body mismatch, malformed diagnostic headers,
 and disabled-mode header ignored/no log. Ruff passes. None of the
 new tests require native render or Docker. Full Linux and real
 long-load benchmark remain separate gates.
+
+## Actual Linux and real HTTP validation
+
+Exact tested production source `ea9ca2c46d046bf6c747ddc552a049f1fdea0d2b`.
+The final change sends diagnostics through Uvicorn's configured
+service logger; the first actual run otherwise only emitted warning
+records rather than the positive INFO records. No new logs when
+diagnostics are disabled, no source hashes/IDs/filenames in trace.
+Pinned original Linux Render runtime, source mounted read-only,
+network-none, 1 CPU / 2 GiB, CPU VTK/OSMesa llvmpipe verified.
+Windows full regression before logger-only change 151/151 in 7.33s,
+final Linux full regression **151/151 in 8.27s**, Ruff passes.
+
+Actual required-integrity Uvicorn localhost HTTP: **16/16 expected
+outcomes**. All seven multipart routes (inspect, resize, rig, urdf,
+frame, preview-six, export), raw GLB, actual public dog ZIP and
+genuine generated 7z dependencies. Binary GLB complete bounded
+Content-Length and header lengths verified without persisting model
+outputs. Large mixed preview original 1,787,105 to 999,999 visible
+triangles, cold 5.503s and subsequent valid warm 1.290s.
+
+| Fault | Whole body | Part | HTTP/business | Cache |
+|---|---|---|---|---|
+| Corrupted dog ZIP, original asserted SHA | true | false | 503/503 | unchanged |
+| Corrupted GLB, original asserted SHA | true | false | 503/503 | unchanged |
+| Missing required second manifest | true | missing | 200/422 | unchanged |
+| Wrong wire body assertion | false | not parsed into compute | 503/503 | unchanged |
+| Invalid ZIP, correct assertion for invalid bytes | true | true | 200/422 | unchanged |
+
+Final local derivative remains exactly one, including exact serialized
+bytes and preflight cache keys unchanged across faults. Whole-body
+records 15 true / 1 false. Part records 19 true / 2 false, all
+numeric only. Peak cgroup 682,209,280 bytes (650.6 MiB), no memory
+limit/OOM events. All owned disposable containers removed; independent
+exact-label checks empty. Copied pure Python test dependency mount
+also removed. No shared production cache or company data.
+
+[Actual numeric results](verification/ingress-integrity-20261223/http-report.json),
+[sanitized correlation trace](verification/ingress-integrity-20261223/numeric-ingress-trace.txt).
+This validates the independent guard and real diagnostic distinction,
+not the spontaneous original byte-corruption cause. API sender
+integration and actual instrumented warm incident gate remain required.
