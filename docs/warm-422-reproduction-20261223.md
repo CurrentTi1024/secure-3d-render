@@ -135,3 +135,29 @@ business 422s and 14-versus-12 object audit discrepancy remain
 unexplained; this short passing diagnostic does not replace an
 instrumented long concurrent soak. Retain the original failed release
 gate until further actual evidence warrants closure.
+
+## Final full Linux regression
+
+Exact source/evidence commit `fc93dd6793cb4a69920a14380e1eb56ef4f8def9`,
+same production source as `b0270f365934b86d696dc9514619fd5a142d50ec`.
+Original local pinned Linux image, candidate repository mounted read-only,
+offline network-none, 1 CPU and 2 GiB memory. The production runtime
+contained no pytest; pure Python pytest/httpx dependencies from the
+pinned existing local cache were copied into an isolated read-only
+mount (no platform-native binaries or replacement production packages).
+First setup found the pytest `py.py` compatibility shim missing; adding
+that test-only shim resolved the tooling issue. The actual complete
+`pytest -q -p no:cacheprovider tests` run: **128 passed in 8.25s,
+exit 0**, native geometry/render, private transport, 7z, shared-cache,
+and boundary tests included. Ruff passed. Labelled test container and
+copied isolated dependencies verified removed. No further production
+code changes after this regression.
+
+Recommended follow-up before declaring the original shared-cache
+incident resolved: use the strict audit runner and worker diagnostics
+on a fresh bounded 30-minute warm mixed-vendor run with the same four
+1 CPU/2 GiB workers, 12 scoped derivative keys and rate profile;
+capture safe per-request cap/count and failure stage plus every key
+classification before cleanup. Preserve the historical failed run
+regardless of outcome. Do not start the 4h run or claim final target
+deployment capacity until this gate is accepted.
