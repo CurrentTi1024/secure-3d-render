@@ -1,0 +1,42 @@
+# Robotic Workshop V2.3｜待辦追蹤與正式放行門檻
+
+更新：2026-12-23。以下是目前三倉候選版本的**實際完成與待驗狀態**。不是「已在公司 PROD 上線」聲明。舊版 release-todo/progress 的歷史項目以本頁與 [API 32 項放行清單](https://github.com/CurrentTi1024/secure-3d-render-api/blob/feat/workshop-production-v23/docs/v2.3/release-checklist-v2.3.md)為準。Render 候選 commit 初始 00b5b25，資源 MD 更新 89b9372（後續補測見本頁）；API 620da86；Frontend 683f07d。分支均為 `feat/workshop-production-v23`，已推送；main 未合併。
+
+狀態圖例：✅ 本機已實作並有驗收證據；🟡 本機已驗證但正式環境／容量／外部介面未驗；🔴 尚未完成，列明原因。完成本機項目不等於正式放行。
+
+| # | 任務 | 目前狀態 | 驗收證據 / 下一步 |
+|---:|---|---|---|
+| 01 | 需求、7 AP 架構、ERD、Mermaid、API 契約 | ✅ 候選完成 | 最新 9 domain tables、7 AP PNG/SVG/Mermaid、OpenAPI、route matrix；既有版本保留 |
+| 02 | PG、SQLAlchemy asyncpg、Alembic migration 與連線 | ✅ 本機完成 | PG 16 實際 migration、並發鎖、TLS verify-full、pool 恢復、非破壞性 legacy guard；真目標舊資料另列 #19 |
+| 03 | Team workspace、角色、管理權限、common config | ✅ 本機完成 | 團隊隔離、admin 不可自賦權、字典 CRUD、Monotonic roster；正式身份另列 #17 |
+| 04 | POST 路由、code/message/data、Axios 統一處理 | ✅ 本機完成 | 25 業務 POST、14 條 Image2CAD split 契約、146 assertions、HTTP/biz/binary；正式 Gateway 另列 #17 |
+| 05 | PG job queue、雙 AI Worker、限流、lease/fence | ✅ 本機完成 | 75 組、8 identities 實際 PG；global/source/per-worker admission、原 ID 重試、ACK loss、durable replay 語義；10 萬筆統計 55.88→0.074ms 合成 PG |
+| 06 | 真實 AI upstream 執行、七檔輸出／release timing | 🟡 本機替身通過 | 實際 HTTP synthetic producer + real worker/PG/MinIO、模型和六張 PNG；Image2CAD 真 upstream、Text2CAD adapter 契約仍待供應方 |
+| 07 | MinIO 原始文件、覆蓋、soft delete、原子保存／重開 | ✅ 本機完成 | 真 MinIO，SHA、CAS、fence、同 assetId 換檔、GC、assembly pins／重複組裝，刪除來源後仍可重開；企業 IAM/TLS 另列 #20 |
+| 08 | Robot Library 管理、分類/廠商、來源、搜尋、匯入 | ✅ 本機核心完成 | 遠端查詢／新增 common config、管理 API、分類與廠商聯動、6 視圖、admin route；正式身份與上架另列 #16/17 |
+| 09 | 真實廠商模型相容性、URDF/GLB/ZIP/7z | 🟡 部分相容、待正式樣本 | 舊版 220 包基本 HTTP 匯入/PNG；V2.3 有真 ZIP/7z、8 種惡意/異常包、native 渲染/關節、B1/G1/Nero/DOBOT 等；myCobot DAE 不兼容有明確拒絕，不冒稱全部支援 |
+| 10 | 前端路由、Step 01–04、模態/六視圖、任務中心與模型庫 | ✅ 本機候選完成 | 18 語、162 locale/route 佈局檢查、新版 18 步實頁示例、16 actual/11 prototype 視覺比較、38/38 units & build；實際官網視覺/報名需 #17 |
+| 11 | 3D 編輯、關節 FK、尺寸、量測、位移、Undo/Redo | ✅ 本機核心完成 | 真 API/Render/PG 流程、原生關節與 pin、覆蓋重開、40 history entries；Chromium 31 frame 慢回應 coalescing／指標/鍵盤；沒有宣稱所有產品視覺細節 1:1 |
+| 12 | Render 動態降面、原始幾何／精度隔離、快取 | ✅ 本機候選完成 | 靜態 1.5M/source display-only、3M original scene/1M display；保護 native URDF、exact 1M/source/1.5M scene。品質 gate、scope LRU、原始 pose 不變，125/125 tests |
+| 13 | URDF 每 link 動態 proxy、原生重型混合場景 | 🔴 尚未啟用（研究已完成） | B1/G1 joint/link 變換不變的離線 feasibility 1,217,466→999,966；live endpoint仍拒絕 native protected floor>1M。需獨立實作質量/材質/pose/cache/壓測，不能降低 exact 精度 |
+| 14 | 跨 Pod 共享 proxy cache、預先降面 | 🟡 共享 cache 本機驗證；預處理未實作 | scoped HMAC/STS/TLS local cache 7.802→1.613s（合成，同 scope），預設關閉；首次打開冷成本仍高。正式 MinIO 策略、warm/eviction/多隊 soak；生成後預先常用 cap 目前只是建議 |
+| 15 | CPU/GPU、面數、四 Pod 混合容量與 RPS 公式 | 🟡 本機實測，容量尚未放行 | 1 CPU worker one inflight；1.5GiB 四隊 0.5RPS 30/30，1RPS 32/60（28 503），優化後 peak 1015.7 MiB。2GiB 同條件 0.5RPS 30/30、1RPS 32/60，P95 7.083s、peak 1456.5MiB；正式壓測另列 #21 |
+| 16 | 公開廠商資產整理、打包、Git/Docker | 🟡 16 公開包已推 Git，鏡像未推 Hub | `CurrentTi1024/robot-library` main 4f6e250（明確批准的 16 包、各包低於 32MiB；非私有包）；本機 data-only image 可抽取。Docker Hub registry namespace/login 待提供；其他廠商須授權後上架 |
+| 17 | 官網 React 整合、SSO/roster、管理員、Step4 正式報名 | 🔴 正式外部聯調未完成 | 需要實際官網根/子路徑、SSO/roster 契約、Gateway ACL、正式 sandbox 報名與回跳。不得送正式報名冒充測試 |
+| 18 | Image2CAD / Text2CAD 真服務聯調 | 🔴 正式外部聯調未完成 | 需要兩個真實 POST producer 測試地址與規格，durable exact replay、receipt retention、6 視角真結果、確認 GPU 完成語義後 release |
+| 19 | PG legacy 資料切換、對帳、rollback | 🔴 真資料待驗 | 9 表與 migration guard 已完成；若舊資料非空需實際 mapping/SHA/引用/任務和停舊寫入對帳、回退演練。不可自動猜資料 |
+| 20 | 企業 MinIO/PG/IAM/TLS/registry 部署 | 🔴 正式環境待驗 | 需正式非生產環境的 CA/IAM/角色/憑證供應方式、PG pool/MinIO ACL；本機非 root、TLS、STS 已驗。API/Render 本機候選 image 已 build source overlays，未正式 registry push |
+| 21 | 目標 K8s 資源、30 min 尖峰、4 h 長穩、故障恢復 | 🔴 需目標環境 | 建議初始 4 Render × 1 CPU request/limit、1.5GiB request/2GiB limit（正式需測）；0.1CPU request 對冷混合負載不足；實際監控與容量決策，未完成不可宣稱 PROD 穩定 |
+| 22 | 維護文件、技術 PPT、圖版與驗收證據 | ✅ 候選資料已更新 | 7 AP/ERD/MD/原始 JSON/技術 PPT 版本9（14頁）；更新 CPU/MEM/RPS/動態 LOD，原 11 頁保持，2GiB 本機實測已完成，PPT 更新待存 |
+| 23 | 三倉 code review/合併 main | 🟡 候選推送完成，main blocked | API54 + Render125 + FE38 = 217 unit/integration（另 build/Chrome）與 32 gate 核對。未宣稱 30 次正式部署或零 bug。外部 #17–21 完成並容量達標才合併 |
+| 24 | GLB 刪面／實體挖孔 | 🔴 尚未產品化（隔離研究進行中） | 按先前指示另開獨立研究分支；先驗多種 GLB 幾何、材料/UV、封閉/開口網格、坐標框與保存，再做 Apple 式 UI 操作。只有 GLB；URDF 及實機運動不在本期範圍。與 V2.3 release 不混合 |
+| 25 | 碰撞與干涉檢查 | ⏸️ 後續優化 | 使用 URDF collision 或專用 mesh 的精度/效能 trade-off，依用戶指示暫不納入當前復賽交付 |
+
+## 未完成工作優先順序
+
+1. 本機已完成同工況 2GiB 對照、保留 raw evidence；繼續評估共享 proxy cache 的多隊命中／預處理、原生 per-link LOD（不改正式 exact geometry）；更新 PPT/MD 和候選提交。
+2. 使用者/公司須提供：官網 SSO/roster 與兩個真實 AI endpoint 契約；可訪問的非生產 PG/MinIO/K8s、registry/CA/IAM 與舊資料盤點流程；正式報名 sandbox。密鑰由公司安全渠道配置，不在聊天中傳送。
+3. 目標實測：目標節點冷熱請求、0.5/1/2 RPS、4 RPS 限流、故障恢復與監控、至少 30 分鐘尖峰及 4 小時長穩。驗收到 official gates 才合併 main。
+4. 獨立功能：GLB 裁切/挖孔要另立分支與品質門檻，和主線 release 解耦；不得因新功能未完成破壞既有幾何或 SSO/AI 主線驗收。碰撞後續。
+
+**本頁不把合成供應端、短時間壓測、公開模型授權、原型或本機鏡像當成正式可上線證據。**
