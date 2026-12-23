@@ -249,3 +249,66 @@ def test_capability_through_depth_requires_outside_padding_not_rounded_touch():
         cut(data,[-.5,-.5,zmin],[.5,.5,zmax])
     out=cut(data,[-.5,-.5,zmin-.001],[.5,.5,zmax+.001])
     assert out.result_area_m2==pytest.approx(6.)
+
+
+def _repack_modified_glb(data, mutate):
+    import json
+    import struct
+
+    doc, raw = _json(data), bytes(_bin(data))
+    mutate(doc)
+    meta = json.dumps(doc).encode()
+    meta += b" " * ((-len(meta)) % 4)
+    return (struct.pack("<4sIII4s", b"glTF", 2, 28 + len(meta) + len(raw),
+                        len(meta), b"JSON") + meta
+            + struct.pack("<I4s", len(raw), b"BIN\0") + raw)
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda d: d["nodes"][0].update(mesh=-1),
+    lambda d: d["nodes"][0].update(mesh=False),
+    lambda d: d["meshes"][0]["primitives"][0]["attributes"].update(POSITION=-1),
+    lambda d: d["meshes"][0]["primitives"][0]["attributes"].update(POSITION=False),
+    lambda d: d["meshes"][0]["primitives"][0].update(indices=-1),
+    lambda d: d["accessors"][0].update(bufferView=-1),
+    lambda d: d["accessors"][0].update(count=True),
+    lambda d: d["bufferViews"][0].update(buffer=False),
+    lambda d: d["images"][0].update(bufferView=-1),
+    lambda d: d["textures"][0].update(source=-1),
+    lambda d: d["textures"][0].update(sampler=-1),
+    lambda d: d.update(scene=False),
+    lambda d: d["buffers"][0].update(byteLength=1),
+])
+def test_surface_rejects_ambiguous_semantic_refs_and_buffer_ranges(mutate):
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+
+    data, _ = fixture()
+    malformed = _repack_modified_glb(data, mutate)
+    with pytest.raises(InvalidInput):
+        inspect_surface_source(malformed)
+    with pytest.raises(InvalidInput):
+        cut(malformed)
+
+
+def test_dense_profile_face_and_boundary_caps_preserve_default():
+    from benchmarks.glb_dense_window_study import dense_model
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+
+    data, faces, image = dense_model(16_000)
+    assert faces > 10_000
+    with pytest.raises(InvalidInput, match="Triangle budget exceeded"):
+        inspect_surface_source(data)
+    stats = inspect_surface_source(data, max_faces=100_000)
+    assert stats["sourceFaces"] == faces
+    result = edit_surface_glb(data, cutter_min_m=[-.453,-.321,-.1],
+                              cutter_max_m=[.527,.417,1.1],
+                              experimental_face_limit=100_000,
+                              result_face_limit=150_000, boundary_face_limit=4_000)
+    assert result.original_faces == faces
+    assert result.boundary_candidates < 4_000 and result.result_faces < 150_000
+    assert result.image_sha256 == (image,)
+    with pytest.raises(InvalidInput, match="boundary clipping budget exceeded"):
+        edit_surface_glb(data, cutter_min_m=[-.453,-.321,-.1],
+                         cutter_max_m=[.527,.417,1.1],
+                         experimental_face_limit=100_000,
+                         result_face_limit=150_000, boundary_face_limit=1)

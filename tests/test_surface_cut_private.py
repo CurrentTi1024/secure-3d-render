@@ -57,7 +57,8 @@ def test_derive_mismatch_cleans_temp_and_returns_no_bytes(monkeypatch):
     monkeypatch.setattr(surface_edit,"enabled",lambda:True)
     dirs=[]
     def fake(args,**kw):
-        directory=Path(args[-1]);dirs.append(directory)
+        directory=Path(args[-1])
+        dirs.append(directory)
         (directory/"derived.glb").write_bytes(b"derived")
         (directory/"metadata.json").write_text(json.dumps({
             "sourceSha256":options()["sourceSha256"],
@@ -140,7 +141,8 @@ def test_capability_child_returns_metadata_without_derived_file(monkeypatch):
     dirs=[]
     expected={**o,"sourceFaces":12,"boundsMinM":[-1.,-1.,0.],"boundsMaxM":[1.,1.,2.]}
     def fake(args,**kw):
-        directory=Path(args[-1]);dirs.append(directory)
+        directory=Path(args[-1])
+        dirs.append(directory)
         (directory/"metadata.json").write_text(json.dumps(expected))
         assert not (directory/"derived.glb").exists()
         return subprocess.CompletedProcess(args,0)
@@ -199,3 +201,94 @@ def test_required_png_pair_validated_and_capped(monkeypatch,case):
         assert base64.b64decode(result["sourcePreviewPng"])==before
         assert base64.b64decode(result["previewPng"])==after
         assert "data" not in result
+
+
+def test_dense_profile_is_explicit_and_unknown_profile_fails_closed(monkeypatch):
+    monkeypatch.setenv("GLB_SURFACE_EDIT", "1")
+    monkeypatch.setattr(surface_edit.sys, "platform", "linux")
+    monkeypatch.delenv("GLB_SURFACE_EDIT_PROFILE", raising=False)
+    assert surface_edit.enabled()
+    assert surface_edit.profile_limits().source_faces == 10_000
+    monkeypatch.setenv("GLB_SURFACE_EDIT_PROFILE", "dense-100k")
+    assert surface_edit.enabled()
+    assert surface_edit.profile_limits() == surface_edit.SurfaceLimits(100_000, 150_000, 4_000)
+    monkeypatch.setenv("GLB_SURFACE_EDIT_PROFILE", "100000000")
+    assert not surface_edit.enabled()
+    with pytest.raises(InvalidInput):
+        surface_edit.profile_limits()
+    monkeypatch.setenv("GLB_SURFACE_EDIT", "0")
+    monkeypatch.setenv("GLB_SURFACE_EDIT_PROFILE", "dense-100k")
+    assert not surface_edit.enabled()
+
+
+def test_output_regular_file_only_without_symlinks_or_hardlinks_or_fifos(tmp_path):
+    import os
+    import sys
+
+    if sys.platform != "linux":
+        pytest.skip("Linux candidate only")
+    work = tmp_path / "work"
+    work.mkdir()
+    outside = tmp_path / "outside"
+    outside.write_bytes(b"not-a-worker-result")
+    result = work / "result"
+    fd = os.open(work, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        result.write_bytes(b"valid")
+        assert surface_edit._read_bounded(result, 100, directory_fd=fd) == b"valid"
+        result.unlink()
+        result.symlink_to(outside)
+        with pytest.raises(surface_edit.SurfaceChildUnavailable):
+            surface_edit._read_bounded(result, 100, directory_fd=fd)
+        result.unlink()
+        os.link(outside, result)
+        with pytest.raises(surface_edit.SurfaceChildUnavailable):
+            surface_edit._read_bounded(result, 100, directory_fd=fd)
+        result.unlink()
+        os.mkfifo(result)
+        with pytest.raises(surface_edit.SurfaceChildUnavailable):
+            surface_edit._read_bounded(result, 100, directory_fd=fd)
+        result.unlink()
+        result.write_bytes(b"original-dir")
+        work.rename(tmp_path / "old")
+        work.mkdir()
+        result.write_bytes(b"replacement-dir")
+        assert surface_edit._read_bounded(result, 100, directory_fd=fd) == b"original-dir"
+    finally:
+        os.close(fd)
+
+
+def _png_chunk(name, payload):
+    import struct
+    import zlib
+
+    return (struct.pack(">I4s", len(payload), name) + payload
+            + struct.pack(">I", zlib.crc32(name + payload)))
+
+
+def _minimal_png(raw):
+    import struct
+    import zlib
+
+    return (b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", struct.pack(">IIBBBBB", 1000,700,8,2,0,0,0))
+            + _png_chunk(b"IDAT", zlib.compress(raw)) + _png_chunk(b"IEND", b""))
+
+
+def test_strict_png_rejects_hidden_payloads_and_oversized_raster():
+    import zlib
+
+    rows = bytes(3001 * 700)
+    valid = _minimal_png(rows)
+    surface_edit._validate_png(valid)
+    for invalid in [
+        valid + b"hidden trailing content",
+        valid[:33] + _png_chunk(b"tEXt", b"hidden\0metadata") + valid[33:],
+        _minimal_png(rows + b"x"),
+        _minimal_png(rows[:-1]),
+        _minimal_png(b"\x05" + rows[1:]),
+        (valid[:33] + _png_chunk(b"IDAT", zlib.compress(rows) + zlib.compress(b"hidden"))
+         + _png_chunk(b"IEND", b"")),
+        valid[:-1] + bytes([valid[-1] ^ 1]),
+    ]:
+        with pytest.raises(surface_edit.SurfaceChildUnavailable):
+            surface_edit._validate_png(invalid)

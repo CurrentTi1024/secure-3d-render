@@ -17,7 +17,7 @@ def main():
     from .errors import InvalidInput
     from .geometry.glb import MAX_BYTES, posed, read, require
     from .geometry.glb_surface_edit_study import edit_surface_glb, inspect_surface_source
-    from .surface_edit import ACTIONS, MAX_FACES, MAX_TEXTURE_PIXELS, MAX_PNG, MAX_PNG_PAIR, ALGORITHM, validate
+    from .surface_edit import ACTIONS, MAX_TEXTURE_PIXELS, MAX_PNG, MAX_PNG_PAIR, ALGORITHM, profile_limits, validate
 
     action,d=sys.argv[1:]
     if action not in ACTIONS:
@@ -28,13 +28,18 @@ def main():
         validate(opts,action)
         data=(work/"source.glb").read_bytes()
         require(0<len(data)<=MAX_BYTES,"Invalid source size")
-        capability=inspect_surface_source(data,max_faces=MAX_FACES,max_texture_pixels=MAX_TEXTURE_PIXELS)
+        limits=profile_limits()
+        capability=inspect_surface_source(data,max_faces=limits.source_faces,
+                                          max_texture_pixels=MAX_TEXTURE_PIXELS)
         require(hashlib.sha256(data).hexdigest()==opts["sourceSha256"],"Source digest mismatch")
         if action=="surface-cut-capability":
             meta={**capability,"sourceSha256":opts["sourceSha256"],"algorithm":ALGORITHM}
             (work/"metadata.json").write_text(json.dumps(meta,allow_nan=False),encoding="utf-8")
             return 0
-        edited=edit_surface_glb(data,cutter_min_m=opts["cutterMinM"],cutter_max_m=opts["cutterMaxM"])
+        edited=edit_surface_glb(data,cutter_min_m=opts["cutterMinM"],cutter_max_m=opts["cutterMaxM"],
+                                experimental_face_limit=limits.source_faces,
+                                result_face_limit=limits.result_faces,
+                                boundary_face_limit=limits.boundary_faces)
         delta=np.asarray(edited.result_anchor_m)-edited.original_anchor_m
         require(edited.original_sha256==opts["sourceSha256"],"Source digest mismatch")
         meta={"sourceSha256":edited.original_sha256,"derivedSha256":edited.derived_sha256,

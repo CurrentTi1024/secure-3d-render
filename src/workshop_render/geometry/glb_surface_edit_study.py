@@ -110,14 +110,62 @@ def _world_matrices(doc):
     return result
 
 
+def _index(items, index, description):
+    # Negative Python indices, booleans and exported floats are not glTF references.
+    require(type(index) is int and 0 <= index < len(items),
+            f"Invalid {description} index")
+    return items[index]
+
+
+def _validate_surface_refs(doc, raw):
+    """Surface editing cannot preserve ambiguous or invalid glTF references."""
+    require(len(doc["buffers"]) == 1, "Surface edit requires one binary buffer")
+    length = doc["buffers"][0]["byteLength"]
+    require(type(length) is int and 0 < length <= len(raw) <= length + 3,
+            "Invalid declared GLB buffer size")
+    views, accessors = doc["bufferViews"], doc["accessors"]
+    for view in views:
+        require(type(view["buffer"]) is int and view["buffer"] == 0,
+                "Invalid binary buffer reference")
+        offset, size = view.get("byteOffset", 0), view["byteLength"]
+        require(type(offset) is int and type(size) is int
+                and 0 <= offset < length and 0 < size <= length - offset,
+                "Invalid bufferView range")
+    for accessor in accessors:
+        require(type(accessor["count"]) is int and accessor["count"] > 0,
+                "Invalid accessor count")
+        _index(views, accessor["bufferView"], "accessor bufferView")
+    for node in doc["nodes"]:
+        if "mesh" in node:
+            _index(doc["meshes"], node["mesh"], "node mesh")
+    require(type(doc.get("scene", 0)) is int and doc.get("scene", 0) == 0,
+            "Invalid active scene index")
+    for mesh in doc["meshes"]:
+        for primitive in mesh["primitives"]:
+            require(type(primitive.get("mode", 4)) is int
+                    and primitive.get("mode", 4) == 4, "Surface edit supports triangles only")
+            for attribute in primitive["attributes"].values():
+                _index(accessors, attribute, "primitive accessor")
+            if "indices" in primitive:
+                _index(accessors, primitive["indices"], "primitive indices")
+            if "material" in primitive:
+                _index(doc.get("materials", []), primitive["material"], "primitive material")
+    for image in doc.get("images", []):
+        _index(views, image["bufferView"], "image bufferView")
+    for texture in doc.get("textures", []):
+        _index(doc.get("images", []), texture["source"], "texture image")
+        if "sampler" in texture:
+            _index(doc.get("samplers", []), texture["sampler"], "texture sampler")
+
+
 def _bin(data):
     n = struct.unpack_from("<I", data, 12)[0]
     return memoryview(data)[n + 28:]
 
 
 def _accessor(doc, raw, index):
-    a = doc["accessors"][index]
-    view = doc["bufferViews"][a["bufferView"]]
+    a = _index(doc["accessors"], index, "accessor")
+    view = _index(doc["bufferViews"], a["bufferView"], "accessor bufferView")
     dtype = _DTYPES.get(a["componentType"])
     width = _WIDTHS.get(a["type"])
     require(dtype is not None and width is not None, "Unsupported glTF accessor encoding")
@@ -126,7 +174,8 @@ def _accessor(doc, raw, index):
     start = view.get("byteOffset", 0)
     stride = view.get("byteStride", width * dtype.itemsize)
     require(
-        type(offset) is int and type(stride) is int and offset >= 0
+        type(n) is int and n > 0 and type(start) is int and start >= 0
+        and type(offset) is int and type(stride) is int and offset >= 0
         and offset % dtype.itemsize == 0 and start % dtype.itemsize == 0
         and stride >= width * dtype.itemsize and stride % dtype.itemsize == 0
         and offset + (n - 1) * stride + width * dtype.itemsize <= view["byteLength"]
@@ -232,8 +281,11 @@ def _cut_triangle(world_tri, lo, hi):
     return outside, _polygon_area(remainder)
 
 
-def _clip_primitive(attrs, faces, world_positions, lo, hi, budget, max_result_faces):
+def _clip_primitive(attrs, faces, world_positions, lo, hi, budget, max_result_faces,
+                    boundary_face_limit=None):
     """Classify triangles in bounded NumPy chunks; clip only boundary candidates."""
+    if boundary_face_limit is None:
+        boundary_face_limit = MAX_BOUNDARY_FACES
     retained, crossing = [], []
     source_area = removed = 0.0
     for start in range(0, len(faces), 65_536):
@@ -250,7 +302,7 @@ def _clip_primitive(attrs, faces, world_positions, lo, hi, budget, max_result_fa
         boundary = possible & ~inside
         count = int(boundary.sum())
         budget[0] += count
-        require(budget[0] <= MAX_BOUNDARY_FACES, "Study boundary clipping budget exceeded")
+        require(budget[0] <= boundary_face_limit, "Study boundary clipping budget exceeded")
         retained.append(block[~possible])
         crossing.append(block[boundary])
         removed += float(areas[inside].sum())
@@ -405,6 +457,7 @@ def inspect_surface_source(data, *, max_faces=MAX_STUDY_FACES, max_texture_pixel
     with decode_input():
         inspect_glb(data, max_faces=max_faces, max_texture_pixels=max_texture_pixels)
         doc, raw = _json(data), _bin(data)
+        _validate_surface_refs(doc, raw)
         require(not doc.get("extensionsUsed"), "Unsupported GLB extensions")
         world = _world_matrices(doc)
         counts = 0
@@ -438,10 +491,12 @@ def inspect_surface_source(data, *, max_faces=MAX_STUDY_FACES, max_texture_pixel
         return {"sourceFaces":counts,"boundsMinM":lower.tolist(),"boundsMaxM":upper.tolist()}
 
 
-def _edit(data, lo, hi, max_result_faces):
+def _edit(data, lo, hi, max_result_faces, boundary_face_limit):
     original = _json(data)
     world = _world_matrices(original)
     raw = _bin(data)
+    _validate_surface_refs(original, raw)
+    require(not original.get("extensionsUsed"), "Unsupported GLB extensions")
     doc = copy.deepcopy(original)
     doc["meshes"] = []
     doc["nodes"] = copy.deepcopy(original["nodes"])
@@ -469,7 +524,8 @@ def _edit(data, lo, hi, max_result_faces):
             require(np.isfinite(wp).all() and np.abs(wp).max() <= MAX_ABS_METRES,
                     "Geometry outside bounded study world range")
             original_points.append(wp[np.unique(faces)])
-            av, af, a0, a1, changed = _clip_primitive(attrs, faces, wp, lo, hi, boundary_budget, max_result_faces)
+            av, af, a0, a1, changed = _clip_primitive(attrs, faces, wp, lo, hi, boundary_budget,
+                                                        max_result_faces, boundary_face_limit)
             counts_before += len(faces)
             area_before += a0
             expected_area += a1
@@ -538,7 +594,8 @@ def _edit(data, lo, hi, max_result_faces):
     )
 
 
-def edit_surface_glb(data, *, cutter_min_m, cutter_max_m, experimental_face_limit=MAX_STUDY_FACES):
+def edit_surface_glb(data, *, cutter_min_m, cutter_max_m, experimental_face_limit=MAX_STUDY_FACES,
+                     result_face_limit=None, boundary_face_limit=None):
     """Clip all active static primitives in authored model metres; never cap."""
     require(type(data) is bytes, "Immutable GLB bytes are required")
     lo, hi = _bounded_vec(cutter_min_m), _bounded_vec(cutter_max_m)
@@ -547,9 +604,16 @@ def edit_surface_glb(data, *, cutter_min_m, cutter_max_m, experimental_face_limi
             "Invalid experimental source face limit")
     max_result_faces = MAX_RESULT_FACES if experimental_face_limit <= MAX_STUDY_FACES else min(
         experimental_face_limit + MAX_BOUNDARY_FACES * 12, MAX_EXPERIMENT_RESULT_FACES)
+    if result_face_limit is not None:
+        require(type(result_face_limit) is int and 0 < result_face_limit <= max_result_faces,
+                "Invalid result face limit")
+        max_result_faces = result_face_limit
+    if boundary_face_limit is not None:
+        require(type(boundary_face_limit) is int and 0 < boundary_face_limit <= MAX_BOUNDARY_FACES,
+                "Invalid boundary face limit")
     source_sha = hashlib.sha256(data).hexdigest()
     with decode_input():
         inspect_glb(data, max_faces=experimental_face_limit)
-        result = _edit(data, lo, hi, max_result_faces)
+        result = _edit(data, lo, hi, max_result_faces, boundary_face_limit)
     require(hashlib.sha256(data).hexdigest() == source_sha, "Source bytes changed")
     return result
