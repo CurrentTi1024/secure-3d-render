@@ -9,7 +9,7 @@ from .glb import require
 SCENE_FACE_LIMIT = 1_500_000
 
 
-def assemble(nodes, assets, *, face_limit=None):
+def assemble(nodes, assets, *, face_limit=None, native_display=None):
     face_limit = SCENE_FACE_LIMIT if face_limit is None else face_limit
     remaining = {n["id"]: n for n in nodes}
     require(len(remaining) == len(nodes))
@@ -32,7 +32,13 @@ def assemble(nodes, assets, *, face_limit=None):
             if key not in local_models:
                 links = {}
                 if isinstance(source, bytes):
-                    model, links, _ = urdf.articulate(source, joints, scale)
+                    display_visual = (native_display or {}).get(node["asset"])
+                    if display_visual is None:
+                        model, links, _ = urdf.articulate(source, joints, scale)
+                    else:
+                        model, links, _ = urdf.articulate(
+                            source, joints, scale, display_visual=display_visual,
+                        )
                 else:
                     require(not joints)
                     model = source

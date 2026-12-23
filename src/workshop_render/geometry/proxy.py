@@ -14,8 +14,8 @@ MIN_FACES = 4096
 MAX_TEXTURE = 512
 
 
-def simplify(mesh, target_faces=None):
-    """Keep original vertex attributes. Weld triangle soup only across identical attributes."""
+def reduced_faces(mesh, target_faces=None):
+    """Return only retained source vertex indices; never mutate the source mesh."""
     if len(mesh.faces) < MIN_FACES or mesh.visual.kind == "face":
         return
     if target_faces is None:
@@ -61,9 +61,15 @@ def simplify(mesh, target_faces=None):
     reduced = vtk_to_numpy(out.GetPolys().GetConnectivityArray()).reshape(-1, 3)
     if np.any(keep < 0) or np.any(keep >= len(vertices)):
         return
-    # Keep UVs, colors and normals aligned with the retained vertices.
-    mesh.faces = keep[reduced].copy()
-    mesh.remove_unreferenced_vertices()
+    return keep[reduced].copy()
+
+
+def simplify(mesh, target_faces=None):
+    """Keep original vertex attributes. Weld triangle soup only across identical attributes."""
+    faces = reduced_faces(mesh, target_faces)
+    if faces is not None:
+        mesh.faces = faces
+        mesh.remove_unreferenced_vertices()
 
 
 def shrink(mesh):

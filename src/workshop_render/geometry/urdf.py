@@ -379,12 +379,13 @@ def primitive(node):
     return tm.creation.cylinder(radius=radius, height=length, sections=48)
 
 
-def articulate(data, values=None, scale=None):
+def articulate(data, values=None, scale=None, *, display_visual=None):
+    """Resolve exact FK. A private display-only visual callback may reduce local meshes."""
     with decode_input():
-        return _articulate(data, values, scale)
+        return _articulate(data, values, scale, display_visual)
 
 
-def _articulate(data, values, scale):
+def _articulate(data, values, scale, display_visual):
     xml, origin, files = bundle(data)
     root = fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     if root.tag != "robot" or any("xacro" in node.tag for node in root.iter()):
@@ -396,6 +397,7 @@ def _articulate(data, values, scale):
     scene = tm.Scene()
     cache = {}
     faces = vertices = pixels = 0
+    original_corners = []
     for link in root.findall("link"):
         name = link.attrib["name"]
         part_index = 0
@@ -440,11 +442,17 @@ def _articulate(data, values, scale):
                 mesh = mesh.copy()
                 if rgba is not None:
                     mesh.visual.vertex_colors = np.rint(rgba * 255).astype(np.uint8)
-                scene.add_geometry(
-                    mesh, node_name=f"{name}_{part_index}", transform=parent @ mesh_transform,
-                )
+                visual_name = f"{name}_{part_index}"
+                matrix = parent @ mesh_transform
+                if display_visual is not None:
+                    # Original bounds at exact requested pose, before local LOD.
+                    original_corners.append(tm.transform_points(tm.bounds.corners(mesh.bounds), matrix))
+                    mesh = display_visual(visual_name, mesh)
+                scene.add_geometry(mesh, node_name=visual_name, transform=matrix)
                 part_index += 1
     scene.metadata["urdf_glb_texture_pixels"] = pixels
+    if original_corners:
+        scene.metadata["urdf_original_corners"] = np.concatenate(original_corners)
     if not faces:
         raise ImportIssue(
             "No renderable surface found. Lines and points alone cannot be picked."

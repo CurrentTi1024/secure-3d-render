@@ -10,7 +10,7 @@ import trimesh as tm
 import vtk
 
 from ..simplify_mesh import polydata
-from . import urdf
+from . import native_lod, urdf
 from .assembly import assemble
 from .glb import (
     DISPLAY_SOURCE_FACE_LIMIT,
@@ -45,6 +45,7 @@ class Stats:
     triangles: int
     corners: np.ndarray
     texture_pixels: int = 0
+    native_parts: tuple = ()
 
 
 def clear_cache():
@@ -52,6 +53,7 @@ def clear_cache():
     _proxy_cache.clear()
     _stats_cache.clear()
     _proxy_bytes = 0
+    native_lod.clear_cache()
 
 
 def corners(scene):
@@ -88,16 +90,17 @@ def static_stats(raw, key, scope=None):
     return _cached_stats("glb", key, scope, load)
 
 
-def native_stats(raw, scope=None):
+def native_stats(raw, scope=None, *, include_parts=False):
     """Cache only bounded native preflight metadata, never a posed rig or mesh."""
 
     def load():
         scene, _, _ = urdf.articulate(raw)
         return Stats(
-            count(scene), corners(scene), scene.metadata.get("urdf_glb_texture_pixels", 0)
+            count(scene), corners(scene), scene.metadata.get("urdf_glb_texture_pixels", 0),
+            native_lod.specs(scene) if include_parts else (),
         )
 
-    return _cached_stats("urdf", source_key(raw), scope, load)
+    return _cached_stats("urdf-parts" if include_parts else "urdf", source_key(raw), scope, load)
 
 
 def geometric_salience(stats, node):
@@ -110,7 +113,7 @@ def geometric_salience(stats, node):
     return float(max(1e-12, np.dot(span, span)))
 
 
-def allocate(counts, repeats, areas, protected, target):
+def allocate(counts, repeats, areas, protected, target, *, native_floors=None):
     """One per-source cap; every visible occurrence consumes that cap.
 
     Keep native and small sources exact. Protect at least 10% of each larger
@@ -124,6 +127,10 @@ def allocate(counts, repeats, areas, protected, target):
         else min(counts[k], max(4096, math.ceil(counts[k] * 0.1)))
         for k in keys
     }
+    if native_floors:
+        for k, n in native_floors.items():
+            require(k in floors and 0 < n <= counts[k])
+            floors[k] = n
     floor = sum(floors[k] * repeats[k] for k in keys)
     require(
         floor <= target, "Protected model minimum exceeds display capacity; isolate a subset"
@@ -296,6 +303,7 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
     target = DISPLAY_FACE_LIMIT if target is None else target
     original_limit = ORIGINAL_VISIBLE_LIMIT if original_limit is None else original_limit
     scope = validated_scope(opts.get("cacheScope"))
+    allow_native = native_lod.enabled()
     repeats = Counter(n["asset"] for n in nodes)
     stats, keys, areas = {}, {}, {}
     original = 0
@@ -303,7 +311,7 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
         if asset in rigs:
             # Counts and rest-pose salience are source-invariant. Final assembly
             # always articulates the original bytes at the requested joint pose.
-            stats[asset] = native_stats(raw, scope)
+            stats[asset] = native_stats(raw, scope, include_parts=allow_native)
         else:
             keys[asset] = source_key(raw)
             stats[asset] = static_stats(raw, keys[asset], scope)
@@ -322,12 +330,18 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
         k: min(n, 750_000) if k not in rigs and n > EXACT_FACE_LIMIT else n
         for k, n in counts.items()
     }
-    caps = allocate(ceilings, repeats, areas, set(rigs), min(target, original))
+    native_floors = {
+        k: sum(p.floor for p in stats[k].native_parts) for k in rigs
+    } if allow_native else {}
+    caps = allocate(ceilings, repeats, areas, set(rigs), min(target, original),
+                    native_floors=native_floors)
     # Coarse 32k bins stabilize cache keys for unequal multi-source budgets.
     # Never round exact/native sources, a sole reduced source, or below floor.
     reduced = [k for k in caps if caps[k] < counts[k]]
     if len(reduced) > 1 and len({caps[k] for k in reduced}) > 1:
         for k in reduced:
+            if k in rigs:
+                continue
             floor = min(ceilings[k], max(4096, math.ceil(ceilings[k] * 0.1)))
             if caps[k] >= 65_536:
                 caps[k] = max(floor, (caps[k] // 32_768) * 32_768)
@@ -350,7 +364,13 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
             require(visible_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
         else:
             assets[asset] = read(raw)
-    parts = assemble(nodes, assets, face_limit=target)
+    native_display = {
+        asset: native_lod.VisualReducer(
+            source_key(payloads[asset]), stats[asset].native_parts, caps[asset], scope,
+        )
+        for asset in rigs if caps[asset] < counts[asset]
+    }
+    parts = assemble(nodes, assets, face_limit=target, native_display=native_display)
     actual = sum(count(model) for _, model in parts)
     require(actual <= target, "Display triangle budget exceeded")
     # Independent original bounds: native geometry exact at the current
@@ -360,7 +380,9 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
     world = []
     for node, model in parts:
         if node["rig"]:
-            local = corners(model)
+            local = model.metadata.get("urdf_original_corners")
+            if local is None:
+                local = corners(model)
         else:
             local = stats[node["asset"]].corners * np.asarray(node.get("scale", [1, 1, 1]))
         world.append(tm.transform_points(local, node["world"]))
