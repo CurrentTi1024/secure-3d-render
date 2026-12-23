@@ -11,6 +11,7 @@ import collections
 import hashlib
 import json
 import math
+import re
 import statistics
 from pathlib import Path
 
@@ -456,6 +457,86 @@ def aggregate(blobs):
                 for k in ("listed_objects", "unmatched_keys", "rejected_object_count")
             },
         }
+    if "source_overlay" in report:
+        overlay = report["source_overlay"]
+        if not all(
+            re.fullmatch(pattern, overlay[key])
+            for key, pattern in (
+                ("revision", r"[0-9a-f]{40}"),
+                ("git_tree", r"[0-9a-f]{40}"),
+                ("sha256", r"[0-9a-f]{64}"),
+            )
+        ):
+            raise ValueError("Invalid source overlay fingerprint")
+        source_verified = (
+            type(overlay["files"]) is int
+            and overlay["files"] > 0
+            and overlay["read_only_verified_pods"] == list(range(1, plan["pods"] + 1))
+        )
+        result["source_overlay"] = {
+            k: overlay[k]
+            for k in ("revision", "git_tree", "files", "sha256", "read_only_verified_pods")
+        }
+        result["source_overlay"]["verified"] = source_verified
+        allowed_actions = {
+            "frame",
+            "preview-six",
+            "inspect",
+            "resize",
+            "export",
+            "demo",
+            "urdf",
+            "rig",
+        }
+        diagnostics = []
+        for row in report.get("validation_logs", []):
+            if type(row["pod"]) is not int or not 1 <= row["pod"] <= plan["pods"]:
+                raise ValueError("Invalid validation pod")
+            entries = []
+            for entry in row["entries"]:
+                if (
+                    entry["action"] not in allowed_actions
+                    or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", entry["cause"])
+                    or not all(
+                        re.fullmatch(r"[A-Za-z0-9_.-]+\.py:[A-Za-z0-9_<>.]+:[0-9]+", frame)
+                        for frame in entry["locations"]
+                    )
+                ):
+                    raise ValueError("Invalid validation diagnostic")
+                entries.append({k: entry[k] for k in ("action", "cause", "locations")})
+            diagnostics.append(
+                {"pod": row["pod"], "complete": row["complete"] is True, "entries": entries}
+            )
+        result["validation_logs"] = diagnostics
+        # Recipe metadata comes from the synthetic load plan, never model content or raw response text.
+        error_rows = []
+        for row in requests:
+            if row.get("http") == 200 and row.get("code") == 422:
+                if (
+                    row["case"] not in ("fab_arm", "fab_dog", "dual_arm")
+                    or row["action"] not in allowed_actions
+                ):
+                    raise ValueError("Invalid synthetic error recipe")
+                error_rows.append(
+                    {
+                        k: row[k]
+                        for k in (
+                            "phase",
+                            "sequence",
+                            "team",
+                            "case",
+                            "pod",
+                            "action",
+                            "angle_z_deg",
+                            "hip_rad",
+                            "code",
+                        )
+                    }
+                )
+        result["synthetic_business_422_recipes"] = error_rows
+        if result["full_run_validated"] and not source_verified:
+            result["full_run_validated"] = False
+            result["status"] = "complete_timed_schedule_failed_gate"
     return result
 
 

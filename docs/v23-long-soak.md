@@ -266,3 +266,60 @@ These are benchmark instrumentation changes, not a production cache change or
 an explanation of the already-completed warm failure. Offline tests cover all
 classes, partial-list evidence retention, valid gate, and same-size inventory
 replacement. The existing cold and warm aggregate files remain unchanged.
+
+
+## Corrected source warm 30m retest (2026-12-23): full schedule, gate still failed
+
+[Sanitized retest aggregate](performance/v23-warm30-retest-local.json). Same
+local image digest, same source fixture hashes, four Pod 1 CPU/2 GiB each,
+one in-flight, fixed four teams, 0.5/1/2 RPS each scheduled for 600s. Unlike
+first warm run, each Pod used the exact committed Render source `de8d96a`
+exported from its Git tree, independent of the old image's bundled source.
+All 21 files' path/content digest matched inside all four read-only mounts;
+only production `workshop_render.http` INFO logging enabled, no compute
+wrapper or monkeypatch. Logging overhead is present; these are separate local
+experiments, not identical timing environments. 12/12 warmup in 58.921s
+excluded from 2,100 timed arrivals.
+
+| Load | Success / arrivals | HTTP503 | HTTP200/business422 | Success P50 / P95 / P99 | CPU core-s (sum) | Throttled s (sum) | Max pod cgroup / RSS HWM |
+|---|---:|---:|---:|---|---:|---:|---|
+| 0.5 RPS | 300/300 (100%) | 0 | 0 | 1.286 / 1.707 / 2.498 s | 391.536 | 17.536 | 1,167.18 / 1,365.30 MiB |
+| 1 RPS | 598/600 (99.67%) | 1 | 1 | 1.350 / 1.883 / 2.783 s | 791.620 | 43.644 | 1,347.62 / 1,545.86 MiB |
+| 2 RPS | 1,093/1,200 (91.08%) | 107 | 0 | 1.500 / 2.249 / 2.657 s | 1,625.349 | 112.091 | 1,410.44 / 1,608.86 MiB |
+
+Full schedule, 1,991 successes, 108 controlled HTTP503, one non-overload
+business422; no timeout, client drop, OOM or restart. 496 telemetry records,
+2,112 request records (including warmup), final elapsed 1,877.016s including
+setup, warmup, drain and audit. Per-Pod cgroup peak 68.9% of 2 GiB; resource
+measurements are cumulative peaks per Pod, not summed peaks. Phase durations
+with drain 600.000 / 600.906 / 601.406s; CPU per success 1.305 / 1.324 /
+1.487 core-s. End-to-end P95 1.718 / 1.906 / 2.281s. Prior warm run and cold
+results remain unchanged in earlier sections.
+
+### Reproduced anomaly and strict diagnostic outcome
+
+- Segment 2 sequence 541: synthetic team 1, machine+quadruped (`fab_dog`),
+  Pod2 frame, Z rotation 17.286 degrees, hip 0.3259rad; HTTP200/business422,
+  `Unsupported model or scene`. Built-in safe validation logger captured
+  `BadZipFile` from `scene_budget.py:native_stats:102`, `_cached_stats:77`,
+  `load:97`, `urdf.py:articulate:383`, `errors.py:decode_input:34`. All four
+  pod log retrievals completed, one validation entry; no exception message,
+  raw request bytes or credentials exported. This establishes an archive
+  decode failure, not the origin of a corrupted archive or proof of a
+  particular ZIP failure subtype.
+- Derivative inventory 12 / 13 / 14 objects (98,226,336 / 106,274,020 /
+  110,118,524 bytes). Final strict audit enumerated 14: **12 expected allowed
+  derivatives successfully verified via scoped STS + HMAC and 2 unexpected
+  keys rejected without reading; zero expected missing**, no other reasons.
+  Key classification is unknown scope/source/cap tuple; not evidence that a
+  particular source or cap changed. Exact original-key identities were never
+  exported. Runner failed `cache-audit` RuntimeError, exit1 as intended.
+- Actual full schedule completed, not interrupted. All five containers,
+  one network, one volume and owned temporary source were removed, errors
+  zero, independent run-label checks found no leftover resources. Raw logs
+  remain private; aggregate reconciles report/log hashes. Root-cause diagnosis
+  must now compare expected asset and whole multipart body length/hash at
+  sender/receiver, and actual proxy cap. Do not repeat long load or claim
+  production readiness until corrected integrity path and deterministic
+  fault injection have been verified. Maintain 0.5 RPS as observed
+  all-success phase only; 1/2 RPS neither pass, and no 4h acceptance yet.
