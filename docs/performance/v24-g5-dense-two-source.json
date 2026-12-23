@@ -1,0 +1,2268 @@
+{
+  "render_commit": "0de9be9a8244cedc310a18b0d3792e920a786b5c",
+  "image": "sha256:d9e941cbac90891936358ca0eb85bb3d1792e384c752545f7faf715f8f24d2dc",
+  "cpu_limit": 1,
+  "memory_limit_mib": 1024,
+  "inflight": 1,
+  "samples": {
+    "faces": [
+      999698,
+      996872
+    ],
+    "source_bytes": [
+      18012172,
+      17961280
+    ],
+    "multipart_bytes": 35974339
+  },
+  "warmups": [
+    {
+      "http": 200,
+      "code": 0,
+      "original_triangles": 1996570,
+      "rendered_triangles": 983040,
+      "png_verified": true,
+      "wall_ms": 7236.83699999674
+    },
+    {
+      "http": 200,
+      "code": 0,
+      "original_triangles": 1996570,
+      "rendered_triangles": 983040,
+      "png_verified": true,
+      "wall_ms": 6867.914900001779
+    },
+    {
+      "http": 200,
+      "code": 0,
+      "original_triangles": 1996570,
+      "rendered_triangles": 983040,
+      "png_verified": true,
+      "wall_ms": 7322.648999997909
+    },
+    {
+      "http": 200,
+      "code": 0,
+      "original_triangles": 1996570,
+      "rendered_triangles": 983040,
+      "png_verified": true,
+      "wall_ms": 6656.321400001616
+    }
+  ],
+  "runs": [
+    {
+      "offered_rps": 1,
+      "seconds": 60,
+      "elapsed_s": 60.10486410000158,
+      "counts": {
+        "200:0": 60
+      },
+      "success_rps": 0.9982553142483259,
+      "p50_ms": 1067.2429999995074,
+      "p95_ms": 1443.9497999992454,
+      "cgroups": [
+        {
+          "cpu_core_s": 15.613856,
+          "peak_mib": 1024.0,
+          "rss_hwm_mib": 654.06640625
+        },
+        {
+          "cpu_core_s": 15.92874,
+          "peak_mib": 712.7578125,
+          "rss_hwm_mib": 740.70703125
+        },
+        {
+          "cpu_core_s": 15.73424,
+          "peak_mib": 521.7109375,
+          "rss_hwm_mib": 694.94140625
+        },
+        {
+          "cpu_core_s": 15.810698,
+          "peak_mib": 515.703125,
+          "rss_hwm_mib": 704.65234375
+        }
+      ],
+      "rows": [
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1146.0703999982798
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 974.0880999997898
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1036.1860999983037
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 994.8729999996431
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1020.150399999693
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1049.323600000207
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 2409.8438000000897
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1158.015000000887
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1057.8638000006322
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1049.2776999999478
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1026.8691999990551
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1386.8959999999788
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 946.6400999990583
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1039.0931000001729
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1407.714400000259
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1134.599500001059
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1047.6359999993292
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 971.0006000022986
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1177.5438000004215
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1093.528100002004
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1029.693500000576
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1071.1570999992546
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1037.5219999987166
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1014.4365000014659
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1027.6926000005915
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1380.0439000006008
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1399.1790000000037
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1120.3886000002967
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1103.2850999981747
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1054.3399999987741
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1850.9312000023783
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1415.219899998192
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1109.4271000001754
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1063.3288999997603
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1000.8694999996806
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1324.2532000003848
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1035.8505000003788
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 973.363099998096
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1046.2212999991607
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1092.8496999986237
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1020.2883000019938
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1085.1316999978735
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1266.528300002392
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 992.3777999974845
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 953.3832999986771
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1165.420899997116
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1023.6514999996871
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1000.6697999997414
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1121.075800001563
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1294.425299998693
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1403.8643999992928
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1443.9497999992454
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1394.3861000007018
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1479.486900003394
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1016.9989000023634
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 985.5587000020023
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1045.056900002237
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1233.9697999996133
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1101.6612999992503
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1104.1965000003984
+        }
+      ]
+    },
+    {
+      "offered_rps": 2,
+      "seconds": 90,
+      "elapsed_s": 90.56911760000003,
+      "counts": {
+        "200:0": 177,
+        "503:503": 3
+      },
+      "success_rps": 1.9543085401551925,
+      "p50_ms": 1223.2107000018004,
+      "p95_ms": 1856.0488000002806,
+      "cgroups": [
+        {
+          "cpu_core_s": 52.036487,
+          "peak_mib": 1024.0,
+          "rss_hwm_mib": 725.63671875
+        },
+        {
+          "cpu_core_s": 52.401919,
+          "peak_mib": 761.95703125,
+          "rss_hwm_mib": 770.58203125
+        },
+        {
+          "cpu_core_s": 52.909616,
+          "peak_mib": 595.51171875,
+          "rss_hwm_mib": 760.98046875
+        },
+        {
+          "cpu_core_s": 51.913942,
+          "peak_mib": 661.01953125,
+          "rss_hwm_mib": 837.35546875
+        }
+      ],
+      "rows": [
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1189.2131000022346
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1142.44619999954
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1097.6512000015646
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1651.4963999979955
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1912.7945000000182
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1138.3367000016733
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1196.821400000772
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1590.3389999984938
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 3008.108199999697
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1206.140399997821
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1215.7765999982075
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1204.6344000009412
+        },
+        {
+          "http": 503,
+          "code": 503,
+          "wall_ms": 23.975899999641115
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1511.6908999989391
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1475.69840000142
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1213.7472000031266
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1257.8862000009394
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1173.2429000003322
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1489.8202000003948
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1170.3871999998228
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1183.7634000003163
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1313.9816999973846
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1175.6139999997686
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1147.9252999997698
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1206.64879999822
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1298.4395000021323
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1118.896699998004
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1068.5005000013916
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1481.478600002447
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1264.6421999997983
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1204.843899999105
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1107.9609000007622
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1168.941600000835
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1119.3525000016962
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 2000.47049999921
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1403.8519999994605
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1417.9569000007177
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1495.6754000013461
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1374.4033000002673
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1359.2071999992186
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1175.2884999987145
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1621.8117999997048
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1350.7331000000704
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1354.1115000007267
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1269.6543000020029
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1326.963399998931
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1361.114200000884
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1141.0825999992085
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1113.8199000015447
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1135.1685999979964
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1199.9905000011495
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1934.1109000015422
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1263.5703999985708
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1360.9388999975636
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1303.7756999983685
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1348.3247000003757
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1199.6409999992466
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1193.8827999983914
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1271.468900002219
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1307.7649000006204
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1106.4701999966928
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1182.5998999993317
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1175.9426999997231
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1469.4226999999955
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1208.2692999974824
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1197.9791000012483
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1191.346200001135
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1160.9644999989541
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1376.1844000000565
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1384.9904999988212
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1350.3373999992618
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1224.9374999992142
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1451.7658000004303
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 2196.143800003483
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1569.584400000167
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1238.573800001177
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1156.0691000013321
+        },
+        {
+          "http": 503,
+          "code": 503,
+          "wall_ms": 34.54340000098455
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1594.7575999998662
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1329.081000003498
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1162.673500002711
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1180.1126999998814
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1856.0488000002806
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1171.827199999825
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1400.5461999986437
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1314.3157999984396
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1167.1507999999449
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1152.0098000000871
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1180.3445000005013
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1124.5283000025665
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1295.7404000007955
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1156.3848000005237
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1504.1283999998996
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1128.2210999997915
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1201.8860999996832
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1563.538599999447
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1276.1333999987983
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1202.8968000013265
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1185.5515000024752
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1337.5231999998505
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1493.7658000017109
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1227.7162999998836
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1094.9461000018346
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1737.5580000007176
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1246.5489000023808
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1307.7469999989262
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1542.0860000012908
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1234.2778999991424
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1193.5063000019
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1230.5852999998024
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1156.9434000011825
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1131.1299000008148
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1149.4555999997829
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1209.9906999974337
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1112.2834000016155
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1730.9945000015432
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1217.0807000002242
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1237.7563000009104
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1149.946199999249
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1304.607500002021
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1206.9608000019798
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1178.4719999996014
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1205.4783000021416
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1228.3295000015642
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1255.2628999983426
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1208.0630999989808
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1859.1548999975203
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1235.047800000757
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1393.67940000011
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1310.3211999987252
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1287.9098000012164
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1300.7548000023235
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1334.8636999980954
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1182.0493999985047
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1176.536599999963
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1251.0008999997808
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1223.2107000018004
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1147.8552999979001
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1099.870900001406
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1308.4803999990982
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1175.699600000371
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1276.5761999980896
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1151.5082999976585
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1130.6570999986434
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1200.8903000023565
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1116.741900001216
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1278.073099998437
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1199.4803999987198
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1554.4033000005584
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1307.1514000002935
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1192.0661999974982
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1202.2237000019231
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1165.0172000008752
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1568.0265999981202
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1588.0174999983865
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1242.8005000001576
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1221.3887000034447
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1122.6411999996344
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1144.133999998303
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1214.814099999785
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1285.914899999625
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1282.229999997071
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1394.8409000004176
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 2059.27789999987
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1263.0403000002843
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1181.7730000002484
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1983.9925999986008
+        },
+        {
+          "http": 503,
+          "code": 503,
+          "wall_ms": 31.76259999963804
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1280.2200999976776
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1304.8182999991695
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1232.821800000238
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1113.4324999984528
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1182.2317000005569
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1137.2931000005337
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1219.4516999988991
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1150.6257000000915
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1167.2429000027478
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1113.1276999985857
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1177.9279999973369
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "original_triangles": 1996570,
+          "rendered_triangles": 983040,
+          "png_verified": true,
+          "wall_ms": 1068.281300002127
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "name": "wk-v24-g5-ba47c5975d",
+      "state": {
+        "Status": "running",
+        "Running": true,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 2220,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-23T18:56:15.291452834Z",
+        "FinishedAt": "0001-01-01T00:00:00Z",
+        "Health": {
+          "Status": "healthy",
+          "FailingStreak": 0,
+          "Log": [
+            {
+              "Start": "2026-12-23T18:58:07.202648826Z",
+              "End": "2026-12-23T18:58:07.682013317Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:22.682793076Z",
+              "End": "2026-12-23T18:58:22.89036848Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:37.891186095Z",
+              "End": "2026-12-23T18:58:38.029491638Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:53.028104189Z",
+              "End": "2026-12-23T18:58:53.666335488Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:59:08.668059868Z",
+              "End": "2026-12-23T18:59:08.877525499Z",
+              "ExitCode": 0,
+              "Output": ""
+            }
+          ]
+        }
+      },
+      "removed": true
+    },
+    {
+      "name": "wk-v24-g5-1a3b8a58cc",
+      "state": {
+        "Status": "running",
+        "Running": true,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 2277,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-23T18:56:15.850521844Z",
+        "FinishedAt": "0001-01-01T00:00:00Z",
+        "Health": {
+          "Status": "healthy",
+          "FailingStreak": 0,
+          "Log": [
+            {
+              "Start": "2026-12-23T18:58:07.536014881Z",
+              "End": "2026-12-23T18:58:08.257114592Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:23.257414742Z",
+              "End": "2026-12-23T18:58:23.496644363Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:38.497150478Z",
+              "End": "2026-12-23T18:58:38.650037723Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:53.648689308Z",
+              "End": "2026-12-23T18:58:54.067386985Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:59:09.067866683Z",
+              "End": "2026-12-23T18:59:09.303339326Z",
+              "ExitCode": 0,
+              "Output": ""
+            }
+          ]
+        }
+      },
+      "removed": true
+    },
+    {
+      "name": "wk-v24-g5-fa0c60ade3",
+      "state": {
+        "Status": "running",
+        "Running": true,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 2331,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-23T18:56:16.427327578Z",
+        "FinishedAt": "0001-01-01T00:00:00Z",
+        "Health": {
+          "Status": "healthy",
+          "FailingStreak": 0,
+          "Log": [
+            {
+              "Start": "2026-12-23T18:58:07.901205657Z",
+              "End": "2026-12-23T18:58:08.624090085Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:23.623923806Z",
+              "End": "2026-12-23T18:58:23.811457532Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:38.81260088Z",
+              "End": "2026-12-23T18:58:38.949080416Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:53.948191318Z",
+              "End": "2026-12-23T18:58:54.746593752Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:59:09.747635823Z",
+              "End": "2026-12-23T18:59:09.984070638Z",
+              "ExitCode": 0,
+              "Output": ""
+            }
+          ]
+        }
+      },
+      "removed": true
+    },
+    {
+      "name": "wk-v24-g5-5a3f535e8f",
+      "state": {
+        "Status": "running",
+        "Running": true,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 2389,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-23T18:56:16.992641633Z",
+        "FinishedAt": "0001-01-01T00:00:00Z",
+        "Health": {
+          "Status": "healthy",
+          "FailingStreak": 0,
+          "Log": [
+            {
+              "Start": "2026-12-23T18:58:08.876486902Z",
+              "End": "2026-12-23T18:58:09.132318889Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:24.132100619Z",
+              "End": "2026-12-23T18:58:24.362841894Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:39.36393155Z",
+              "End": "2026-12-23T18:58:39.512794403Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:58:54.511464987Z",
+              "End": "2026-12-23T18:58:55.05023963Z",
+              "ExitCode": 0,
+              "Output": ""
+            },
+            {
+              "Start": "2026-12-23T18:59:10.050739322Z",
+              "End": "2026-12-23T18:59:10.193538758Z",
+              "ExitCode": 0,
+              "Output": ""
+            }
+          ]
+        }
+      },
+      "removed": true
+    }
+  ],
+  "health": [
+    {
+      "ready": true,
+      "backend": "llvmpipe"
+    },
+    {
+      "ready": true,
+      "backend": "llvmpipe"
+    },
+    {
+      "ready": true,
+      "backend": "llvmpipe"
+    },
+    {
+      "ready": true,
+      "backend": "llvmpipe"
+    }
+  ]
+}

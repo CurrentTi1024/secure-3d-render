@@ -1,0 +1,58 @@
+{
+  "image": "sha256:d9e941cbac90891936358ca0eb85bb3d1792e384c752545f7faf715f8f24d2dc",
+  "ready_before": {
+    "ready": true,
+    "backend": "llvmpipe"
+  },
+  "dense_timeout": {
+    "status": 503,
+    "code": 503,
+    "message": "Render compute timed out",
+    "integrity_marker": null,
+    "wall_ms": 346.30550000292715
+  },
+  "health_during": {
+    "status": 503,
+    "code": 503,
+    "message": "Render worker not ready",
+    "integrity_marker": null,
+    "wall_ms": 26.764899997942848
+  },
+  "new_admission": {
+    "status": 503,
+    "code": 503,
+    "message": "Render worker busy",
+    "integrity_marker": null,
+    "wall_ms": 168.49100000035833
+  },
+  "ready_after": {
+    "ready": true,
+    "backend": "llvmpipe"
+  },
+  "state": {
+    "Status": "running",
+    "Running": true,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 3852,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-12-23T18:59:43.898407253Z",
+    "FinishedAt": "0001-01-01T00:00:00Z",
+    "Health": {
+      "Status": "starting",
+      "FailingStreak": 0,
+      "Log": [
+        {
+          "Start": "2026-12-23T18:59:49.290254603Z",
+          "End": "2026-12-23T18:59:49.439801064Z",
+          "ExitCode": 1,
+          "Output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 215, in urlopen\n    return opener.open(url, data, timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 521, in open\n    response = meth(req, response)\n               ^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 630, in http_response\n    response = self.parent.error(\n               ^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 559, in error\n    return self._call_chain(*args)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 492, in _call_chain\n    result = func(*args)\n             ^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 503: Service Unavailable\n"
+        }
+      ]
+    }
+  },
+  "removed": true
+}
