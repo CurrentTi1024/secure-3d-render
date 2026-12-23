@@ -149,3 +149,5 @@ Implemented dynamic original 3M / visible 1M triangle display budget, dense stat
 ### V2.4 Render seven protected previews (2026-12-24)
 
 Isolated branch `feat/workshop-v24-iso-20261224`, base Render main `ae926528f9c6ab48510fa12aaac66997031214f2`. Implemented additive `preview-views` through existing authentication, scene resolution, proxy, admission, integrity and response-bound logic. Preserved legacy `preview-six` and interactive camera behavior. Local Windows native suite passed; coordinate API integration and Linux acceptance with the parent integration task before publishing or merging.
+
+Stage1 local Linux gate also passed: 158 tests and actual bounded private Uvicorn HTTP with synthetic articulated GLB/URDF, exact old-six compatibility. See verification evidence. Main remains untouched; joint integration and separately reviewed Render API design remain distinct work.
