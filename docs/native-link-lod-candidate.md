@@ -135,3 +135,42 @@ comparisons, adversarial native parser soak, shared native cache design,
 memory/cold boot in target 1 CPU/2 GiB K8s and deployment policy.
 No default enablement, no multi-Pod/long-load proof, no collision change,
 no claim every arbitrary URDF can be reduced or 3M visible originals fit.
+
+## Compatibility revalidation after cache/ingress hardening
+
+Independent candidate `ef055c80be5aff5eaa83a0716310b64a45fe49e7` merges the
+verified static cache eviction/retry hardening, bounded multipart integrity
+checks, and precompute-only `X-Render-Reject-Reason: asset-integrity` marker.
+The native geometry source is byte-identical to the previous candidate.
+The complete Linux Docker suite passed **161/161 in 8.90 s**, including
+material/texture retention, exact FK/mimic/attachment/calibration, scoped
+cache isolation and bounds, protected floors, exact export and measurement
+isolation, ingress rejection and retry-marker tests.
+
+Real Uvicorn HTTP revalidation using the approved TM16X x4 + TM20X x2, one
+Linux `llvmpipe` container, 1 CPU/2 GiB, no external network:
+
+| Six-instance result | Observed |
+|---|---:|
+| Original / displayed faces | 1,230,796 / 999,964 |
+| Exact / derivative-cold / warm joint frame | 2.175 / 1.804 / 0.957 s |
+| cgroup memory peak / process RSS peak | 460.859 / 655.949 MiB |
+| Foreground IoU / RGB MAE | 99.9679% / 0.4109 of 255 |
+| Exact two-point measurement before / after proxy | 6,447.298 / 6,447.298 mm |
+| Six orthographic previews | 6 actual PNGs (512 x 360) |
+| Source archive SHA and frame hashes | unchanged from prior public six-instance run |
+
+Both part manifests were required and verified. Wrong asserted SHA returned
+HTTP 503 with the precompute integrity marker; missing required manifest
+returned business 422 with no marker. Native gate off, 2,970,100 face protected
+floor, and explicit proxy pick all rejected with business 422. Joint_1
+changed 0 to 0.35 rad and the view changed while the scoped cache size and
+displayed face count remained constant. Zero OOM; worker and owned containers
+stopped. Source decode/renderer were warm from previous exact/measurement
+requests; only the derivative was cold. This is a single public-model
+compatibility case, not a production capacity/SLA or arbitrary URDF guarantee.
+Default remains off.
+
+Raw [integrity-aligned report](performance/native-link-lod-public-ingress-aligned.json).
+The enhanced public benchmark now checks required multipart integrity, six
+actual previews and live exact two-point measurements.

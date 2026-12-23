@@ -30,6 +30,7 @@ def run(public, output, larger=False):
     assert all(sha[f"r{i}"] == manifest[name] for i, name in enumerate(MODELS))
     os.environ["WORKER_TOKEN"] = secrets.token_hex(24)
     os.environ.pop("URDF_DISPLAY_LOD", None)
+    os.environ["RENDER_REQUIRE_ASSET_INTEGRITY"] = "1"
     from workshop_render import main
     from workshop_render.geometry import native_lod
 
@@ -65,7 +66,27 @@ def run(public, output, larger=False):
                 ] + ([("r0", 3500, -2300)] if larger else []))
             ]
             opts = {"nodes": nodes, "rigs": list(raw), "view": "iso"}
-            files = {key: (key + ".zip", data) for key, data in raw.items()}
+            def upload(key, data, *, digest=None):
+                return (key + ".zip", data, "application/octet-stream", {
+                    "X-Render-Asset-Bytes": str(len(data)),
+                    "X-Render-Asset-Sha256": digest or hashlib.sha256(data).hexdigest(),
+                })
+
+            files = {key: upload(key, data) for key, data in raw.items()}
+            bad = {**files, "r0": upload("r0", raw["r0"], digest="0" * 64)}
+            bad_response = client.post("/api/v1/render/frame",
+                                       data={"options": json.dumps(opts)}, files=bad)
+            assert bad_response.status_code == 503
+            assert bad_response.headers["X-Render-Reject-Reason"] == "asset-integrity"
+            assert native_lod._cache_bytes == 0
+            missing_response = client.post("/api/v1/render/frame",
+                                           data={"options": json.dumps(opts)},
+                                           files={k: (k + ".zip", v) for k, v in raw.items()})
+            assert missing_response.json()["code"] == 422
+            assert "X-Render-Reject-Reason" not in missing_response.headers
+            report["required_ingress"] = {"wrong_digest_status": bad_response.status_code,
+                                          "wrong_digest_marker": bad_response.headers["X-Render-Reject-Reason"],
+                                          "missing_manifest_code": missing_response.json()["code"]}
 
             def frame(options, step, expected, uploads=files):
                 start = time.perf_counter()
@@ -94,6 +115,25 @@ def run(public, output, larger=False):
                 return body["data"]
 
             exact = frame(opts, "exact", 0)
+            # Select two interior pixels on real rendered native surfaces. The
+            # exact cell picker must return identical distance before/after LOD.
+            pixels = np.asarray(Image.open(output / "exact.png").convert("RGBA"))
+            mask = pixels[:,:,3] == 255
+            interior = mask & np.roll(mask, 3, 0) & np.roll(mask, -3, 0)
+            interior &= np.roll(mask, 3, 1) & np.roll(mask, -3, 1)
+            ys, xs = np.where(interior)
+            assert len(xs) > 100
+            left, right = int(np.argmin(xs)), int(np.argmax(xs))
+            points = [[(float(xs[i]) + .5) / 1000, (float(ys[i]) + .5) / 700]
+                      for i in (left, right)]
+            def exact_distance():
+                res = client.post("/api/v1/render/frame", files=files, data={"options": json.dumps({
+                    **opts, "span": exact["span"], "center": exact["center"], "points": points,
+                })})
+                assert res.json()["code"] == 0, res.json()
+                return res.json()["data"]["distance"]
+            before_distance = exact_distance()
+            assert before_distance > 0
             # Same camera for recomputed exact and candidate comparison.
             proxy = {**opts, "span": exact["span"], "center": exact["center"],
                      "interactionProxy": True,
@@ -113,8 +153,22 @@ def run(public, output, larger=False):
                 "foreground_rgb_mae": float(np.mean(np.abs(a[:,:,:3][mask_a & mask_b].astype(float) -
                                                           b[:,:,:3][mask_a & mask_b]))),
             }
+            assert exact_distance() == before_distance
+            report["exact_measurement_mm_before_after"] = [before_distance, before_distance]
+            # Actual six-view native proxy path, same authoritative camera bounds
+            # and validated bytes. Do not export or expose source geometry.
+            six = client.post("/api/v1/render/preview-six", files=files,
+                              data={"options": json.dumps(proxy)}).json()
+            assert six["code"] == 0 and six["data"]["approximate"]
+            assert six["data"]["renderedTriangles"] == reduced["renderedTriangles"]
+            views = six["data"]["views"]
+            assert set(views) == {"front", "back", "left", "right", "top", "bottom"}
+            report["six_view"] = {name: hashlib.sha256(base64.b64decode(data)).hexdigest()
+                                  for name, data in views.items()}
+            assert all(Image.open(io.BytesIO(base64.b64decode(data))).size == (512, 360)
+                       for data in views.values())
             # Vary one native articulation, reusing identical source/target.
-            rig_response = client.post("/api/v1/render/rig", files={"file": ("r0.zip", raw["r0"])}).json()
+            rig_response = client.post("/api/v1/render/rig", files={"file": files["r0"]}).json()
             slider = rig_response["data"]["controls"][0]
             value = float(np.clip(slider["default"] + .35, slider["lower"], slider["upper"]))
             if value == slider["default"]:

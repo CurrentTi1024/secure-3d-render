@@ -1,0 +1,128 @@
+{
+  "fixtures": {
+    "models/techman/techman-tm16x.zip": "63841b04abb6e7e2c21d544c29ad26b84869dc834e98e1b34f4e8c795ca2ccc4",
+    "models/techman/techman-tm20x.zip": "a0908e1839a8dc9d6ceff60919718e0f9f2edd94e3c0572e0e03dcbb64b35a0c"
+  },
+  "steps": [
+    {
+      "step": "exact",
+      "status": 200,
+      "code": 0,
+      "elapsed_s": 2.1747381719997065,
+      "process_cpu_s": 2.191999377,
+      "span": 7554.705653711223,
+      "center": [
+        600.0000000000001,
+        755.2150002298588,
+        -1061.5994897778628
+      ],
+      "png_sha256": "7e049f756ce53bee80cf6dfed995e7851e7be19b01234d12e2f2667d3d4c9c9e",
+      "cache_bytes": 0
+    },
+    {
+      "step": "gate_off",
+      "status": 200,
+      "code": 422,
+      "elapsed_s": 0.26673491199835553,
+      "process_cpu_s": 0.25700529300000063,
+      "message": "Protected model minimum exceeds display capacity; isolate a subset"
+    },
+    {
+      "step": "cold_proxy",
+      "status": 200,
+      "code": 0,
+      "elapsed_s": 1.8035421860004135,
+      "process_cpu_s": 1.7011601029999994,
+      "approximate": true,
+      "originalTriangles": 1230796,
+      "renderedTriangles": 999964,
+      "span": 7554.705653711223,
+      "center": [
+        600.0000000000001,
+        755.2150002298588,
+        -1061.5994897778628
+      ],
+      "png_sha256": "0aa9e2acdbc444a25efa02a2c1975af52c808ffce9a9fa1f13d3bedaeeb6fd43",
+      "cache_bytes": 2393976
+    },
+    {
+      "step": "moved_proxy",
+      "status": 200,
+      "code": 0,
+      "elapsed_s": 0.9572348750007222,
+      "process_cpu_s": 0.9770495919999993,
+      "approximate": true,
+      "originalTriangles": 1230796,
+      "renderedTriangles": 999964,
+      "span": 7554.705653711223,
+      "center": [
+        600.0000000000001,
+        755.2150002298588,
+        -1061.5994897778628
+      ],
+      "png_sha256": "efe30fd22c1d7fa48e15f21331ea58487602f9f27bc6045184f4af4eb9781487",
+      "cache_bytes": 2393976
+    },
+    {
+      "step": "protected_floor",
+      "status": 200,
+      "code": 422,
+      "elapsed_s": 0.04907112600085384,
+      "process_cpu_s": 0.028163134999999784,
+      "message": "Protected model minimum exceeds display capacity; isolate a subset"
+    },
+    {
+      "step": "proxy_pick_rejected",
+      "status": 200,
+      "code": 422,
+      "elapsed_s": 0.04253280199918663,
+      "process_cpu_s": 0.04159803399999973,
+      "message": "Display proxy cannot be used for pick, measurement or export"
+    }
+  ],
+  "backend": "llvmpipe",
+  "required_ingress": {
+    "wrong_digest_status": 503,
+    "wrong_digest_marker": "asset-integrity",
+    "missing_manifest_code": 422
+  },
+  "same_camera": {
+    "foreground_iou": 0.9996791786974655,
+    "changed_pixels": 2566,
+    "foreground_rgb_mae": 0.41092568820425046
+  },
+  "exact_measurement_mm_before_after": [
+    6447.298,
+    6447.298
+  ],
+  "six_view": {
+    "front": "407f70f05345d24dba75184544e6099a711f969c9b34e5c929a2f15b869cae42",
+    "back": "d8b71484f14a19aa0971fa1b2d76c534ad2b46b301d9ae95333a039a73e3d54e",
+    "left": "ad76a6a89b28dcae864b34c4383dc42ce06262ccb73ccce5f62ba0a73f4b4139",
+    "right": "07d5c410fdccaaf204b1ab197c32a3463dd34967ffa6023d288e692f8060f92b",
+    "top": "4f3825553a503e1b651b674c7e88599e10989171fe812cbc41bef0f47528e644",
+    "bottom": "cfc3e6412afcf896967ec2193eaa52ac80b067b6f05c872b874f13446ef2a3c8"
+  },
+  "joint": {
+    "name": "joint_1",
+    "before": 0.0,
+    "after": 0.35
+  },
+  "source_unchanged": true,
+  "successful": true,
+  "worker_stopped": true,
+  "memory_peak_mib": 460.859375,
+  "rss_peak_mib": 655.94921875,
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "environment": {
+    "source_commit": "ef055c80be5aff5eaa83a0716310b64a45fe49e7",
+    "host": "Windows i5-12400F (6C/12T); Linux Docker Desktop",
+    "container_image_id": "sha256:48247a7b1a3cead371de2a82bb6fc1c9c92480925978297af156ee95ea7357cb",
+    "cpu_limit": 1,
+    "memory_limit_mib": 2048,
+    "network": "none, Uvicorn loopback only",
+    "full_linux_regression": "161 passed in 8.90s",
+    "source_manifest": "approved public Robot Library 16 packages; tested two distinct Techman model archives, six instances",
+    "benchmark_protocol": "exact frame and exact picker precede derivative-cold proxy; source decode and renderer warm, no P95/SLA"
+  }
+}
