@@ -329,3 +329,5 @@ Existing official public vendor archive exact native articulation/6 PNGs tested 
 
 All rendered exact (`approximate:false`). Five front images changed after first joint move; gripper front unchanged but prismatic 0→0.08 m changed three link transforms 0.04/0.04/0.08 m and left/right/top/bottom PNGs. Actual combined B1+G1 (1,217,466 visible triangles) returned explicit protected floor capacity error, without silently simplifying. Vendor sample not a complete catalog certification.
 - Clean final Dockerfile base dependency installation succeeded after adding apt retries; final source-only rebuild image sha256:5fe11af510cd1d13888dce7fe58f49738716a2af278a4ceb92d2f5ae1c019de5 (336208892 bytes). Nonroot UID:GID 10001:10001 and default capacity 1 verified with 1CPU/1GiB read-only container. No registry push.
+
+- 2026-12-23: recovered interrupted 30m cold-soak evidence on the isolated long-soak branch: 300/300 at 0.5 RPS, 589/600 at 1 RPS, partial 141/185 at 2 RPS; no final audit or complete 30m verdict. Recovery cleanup separately verified. See [v23-long-soak.md](v23-long-soak.md) and [sanitized aggregate](performance/v23-cold30-recovered-partial.json).

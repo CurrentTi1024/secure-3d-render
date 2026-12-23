@@ -1,0 +1,446 @@
+{
+  "environment": {
+    "host_logical_cpus": 12,
+    "os": "Windows-11-10.0.26300-SP0"
+  },
+  "final_cache_audit_verified": false,
+  "full_run_validated": false,
+  "image_digest": "sha256:48247a7b1a3cead371de2a82bb6fc1c9c92480925978297af156ee95ea7357cb",
+  "last_telemetry_elapsed_s": 1298.4070000000065,
+  "minio_image_digest": "sha256:c2b6f65ddd3b4e7fd89c180a9fbbbe5f14848fb8864ac68c74f4033e68b84231",
+  "original_report_cleanup_recorded": false,
+  "plan": {
+    "active_teams": 4,
+    "bounded_client_inflight": 12,
+    "cohort_seconds": 600,
+    "cpu_limit_per_pod": 1,
+    "memory_limit_mib_per_pod": 2048,
+    "mode": "cold",
+    "periodic_sample_seconds": 15,
+    "pods": 4,
+    "pose_seed": 20261223,
+    "roster_assumption": 75,
+    "server_inflight_per_pod": 1,
+    "shared_cache": true,
+    "six_view_every_n": 10,
+    "total_scheduled_seconds": 1800
+  },
+  "recovery_cleanup": {
+    "container_exit_codes": [
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "container_oom_killed_count": 0,
+    "container_restart_count_sum": 0,
+    "error_count": 0,
+    "private_temp_removed": true,
+    "recorded_cleanup_success": true,
+    "recorded_removed_counts": {
+      "container": 5,
+      "network": 1,
+      "volume": 1
+    },
+    "remaining_counts": {
+      "containers": 0,
+      "networks": 0,
+      "volumes": 0
+    }
+  },
+  "request_rows": 1085,
+  "sample_fingerprints": {
+    "arm": {
+      "bytes": 11767297,
+      "sha256": "51a26aea4f551fc813b460f0e5f196c3b5b4c5c7ec112ec8244800bce4e46670"
+    },
+    "dog": {
+      "bytes": 11225274,
+      "sha256": "d28ef53886117a85f15eb249e72a314d61acf8ce80dbd54f2bc37a92e6638504"
+    },
+    "gripper": {
+      "bytes": 1663860,
+      "sha256": "37a8d1639d07636460ccfd97df3d5e9f14a20e68e2f662c82e05e7eda9185691"
+    },
+    "synthetic_machine_base": {
+      "bytes": 18012172,
+      "sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30"
+    }
+  },
+  "schema": "workshop-v23-long-soak-recovered-v1",
+  "security_setup": {
+    "restricted_access_denied": {
+      "list": true,
+      "overwrite_original": true,
+      "read_original": true
+    },
+    "sts_prefix_only": true,
+    "sts_remaining_seconds_at_setup": 5399,
+    "sts_requested_seconds": 5400,
+    "tls": true
+  },
+  "segments": [
+    {
+      "actual_http_requests": 300,
+      "all_http_ms": {
+        "max": 6952.401400078088,
+        "n": 300,
+        "p50": 1243.4678000281565,
+        "p95": 1981.249500066042,
+        "p99": 6024.161399924196
+      },
+      "attempted_arrivals": 300,
+      "cache_snapshot": {
+        "bytes": 98226336,
+        "objects": 12
+      },
+      "client_drops": 0,
+      "completed_success_rps": 0.4999866670222585,
+      "counts": {
+        "200:0": 300
+      },
+      "cpu_core_s_sampled_sum": 427.573536,
+      "cpu_throttled_s_sampled_sum": 16.988264,
+      "index": 1,
+      "last_logged_completion_phase_s": 599.7029999999795,
+      "last_logged_scheduled_s": 598.0,
+      "logged_sequence_gaps": [],
+      "maximum_pod_cgroup_peak_mib": 1151.80859375,
+      "maximum_pod_rss_hwm_mib": 1350.953125,
+      "offered_rps": 0.5,
+      "per_pod": [
+        {
+          "cpu_core_s": 102.955947,
+          "cpu_throttled_periods": 243,
+          "cpu_throttled_s": 2.977768,
+          "memory_current_mib_at_last_sample": 793.203125,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1007.40234375,
+          "pod": 1,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1200.125,
+          "sample_end_elapsed_s": 608.8129999999655,
+          "sample_start_elapsed_s": 7.907000000006519
+        },
+        {
+          "cpu_core_s": 116.652229,
+          "cpu_throttled_periods": 324,
+          "cpu_throttled_s": 5.321597,
+          "memory_current_mib_at_last_sample": 923.8046875,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1071.14453125,
+          "pod": 2,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1268.921875,
+          "sample_end_elapsed_s": 609.0,
+          "sample_start_elapsed_s": 8.10999999998603
+        },
+        {
+          "cpu_core_s": 102.302854,
+          "cpu_throttled_periods": 205,
+          "cpu_throttled_s": 3.802858,
+          "memory_current_mib_at_last_sample": 895.57421875,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1151.80859375,
+          "pod": 3,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1350.953125,
+          "sample_end_elapsed_s": 609.219000000041,
+          "sample_start_elapsed_s": 8.35999999998603
+        },
+        {
+          "cpu_core_s": 105.662506,
+          "cpu_throttled_periods": 277,
+          "cpu_throttled_s": 4.886041,
+          "memory_current_mib_at_last_sample": 789.8359375,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 948.2734375,
+          "pod": 4,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1146.703125,
+          "sample_end_elapsed_s": 609.4220000000205,
+          "sample_start_elapsed_s": 8.577999999979511
+        }
+      ],
+      "planned_arrivals": 300,
+      "planned_seconds": 600,
+      "server_503": 0,
+      "status": "complete",
+      "success_end_to_end_ms": {
+        "max": 7000.0,
+        "n": 300,
+        "p50": 1265.999999945052,
+        "p95": 2000.0,
+        "p99": 6047.000000020489
+      },
+      "success_http_ms": {
+        "max": 6952.401400078088,
+        "n": 300,
+        "p50": 1243.4678000281565,
+        "p95": 1981.249500066042,
+        "p99": 6024.161399924196
+      },
+      "successful": 300,
+      "teams": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "timeouts": 0,
+      "wall_seconds_with_drain": 600.015999999945
+    },
+    {
+      "actual_http_requests": 600,
+      "all_http_ms": {
+        "max": 7162.379699992016,
+        "n": 600,
+        "p50": 1317.4476500134915,
+        "p95": 1877.1825999720022,
+        "p99": 4987.440999946557
+      },
+      "attempted_arrivals": 600,
+      "cache_snapshot": {
+        "bytes": 196452672,
+        "objects": 24
+      },
+      "client_drops": 0,
+      "completed_success_rps": 0.9798539368834551,
+      "counts": {
+        "200:0": 589,
+        "503:503": 11
+      },
+      "cpu_core_s_sampled_sum": 805.769448,
+      "cpu_throttled_s_sampled_sum": 43.789861,
+      "index": 2,
+      "last_logged_completion_phase_s": 601.109999999986,
+      "last_logged_scheduled_s": 599.0,
+      "logged_sequence_gaps": [],
+      "maximum_pod_cgroup_peak_mib": 1457.484375,
+      "maximum_pod_rss_hwm_mib": 1653.26953125,
+      "offered_rps": 1.0,
+      "per_pod": [
+        {
+          "cpu_core_s": 195.54944,
+          "cpu_throttled_periods": 530,
+          "cpu_throttled_s": 9.34172,
+          "memory_current_mib_at_last_sample": 1113.21875,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1292.65234375,
+          "pod": 1,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1454.84765625,
+          "sample_end_elapsed_s": 1211.5629999999655,
+          "sample_start_elapsed_s": 609.625
+        },
+        {
+          "cpu_core_s": 211.720368,
+          "cpu_throttled_periods": 608,
+          "cpu_throttled_s": 12.602191,
+          "memory_current_mib_at_last_sample": 891.51171875,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1457.484375,
+          "pod": 2,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1653.26953125,
+          "sample_end_elapsed_s": 1211.7820000000065,
+          "sample_start_elapsed_s": 609.8129999999655
+        },
+        {
+          "cpu_core_s": 190.945977,
+          "cpu_throttled_periods": 419,
+          "cpu_throttled_s": 9.137072,
+          "memory_current_mib_at_last_sample": 981.85546875,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1177.8046875,
+          "pod": 3,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1377.02734375,
+          "sample_end_elapsed_s": 1211.984999999986,
+          "sample_start_elapsed_s": 610.0160000000615
+        },
+        {
+          "cpu_core_s": 207.553663,
+          "cpu_throttled_periods": 629,
+          "cpu_throttled_s": 12.708878,
+          "memory_current_mib_at_last_sample": 1020.45703125,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1240.6875,
+          "pod": 4,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1437.85546875,
+          "sample_end_elapsed_s": 1212.1879999999655,
+          "sample_start_elapsed_s": 610.234999999986
+        }
+      ],
+      "planned_arrivals": 600,
+      "planned_seconds": 600,
+      "server_503": 11,
+      "status": "complete",
+      "success_end_to_end_ms": {
+        "max": 7204.000000027008,
+        "n": 589,
+        "p50": 1344.0000000409782,
+        "p95": 1907.0000000065193,
+        "p99": 5657.000000006519
+      },
+      "success_http_ms": {
+        "max": 7162.379699992016,
+        "n": 589,
+        "p50": 1322.6484000915661,
+        "p95": 1886.9883000152186,
+        "p99": 5619.281699997373
+      },
+      "successful": 589,
+      "teams": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "timeouts": 0,
+      "wall_seconds_with_drain": 601.109999999986
+    },
+    {
+      "actual_http_requests": 185,
+      "all_http_ms": {
+        "max": 7501.295999973081,
+        "n": 185,
+        "p50": 1420.7483999198303,
+        "p95": 5147.3277999321,
+        "p99": 7305.736800073646
+      },
+      "attempted_arrivals": 185,
+      "cache_snapshot": null,
+      "client_drops": 0,
+      "completed_success_rps": null,
+      "counts": {
+        "200:0": 141,
+        "503:503": 44
+      },
+      "cpu_core_s_sampled_sum": 245.316347,
+      "cpu_throttled_s_sampled_sum": 20.135939999999998,
+      "index": 3,
+      "last_logged_completion_phase_s": 93.15700000000652,
+      "last_logged_scheduled_s": 92.0,
+      "logged_sequence_gaps": [],
+      "maximum_pod_cgroup_peak_mib": 1457.484375,
+      "maximum_pod_rss_hwm_mib": 1653.26953125,
+      "offered_rps": 2.0,
+      "per_pod": [
+        {
+          "cpu_core_s": 62.297411,
+          "cpu_throttled_periods": 190,
+          "cpu_throttled_s": 4.485386,
+          "memory_current_mib_at_last_sample": 1158.125,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1292.65234375,
+          "pod": 1,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1454.84765625,
+          "sample_end_elapsed_s": 1297.5160000000615,
+          "sample_start_elapsed_s": 1212.4070000000065
+        },
+        {
+          "cpu_core_s": 59.50521,
+          "cpu_throttled_periods": 205,
+          "cpu_throttled_s": 5.676958,
+          "memory_current_mib_at_last_sample": 945.07421875,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1457.484375,
+          "pod": 2,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1653.26953125,
+          "sample_end_elapsed_s": 1297.75,
+          "sample_start_elapsed_s": 1212.594000000041
+        },
+        {
+          "cpu_core_s": 63.00407,
+          "cpu_throttled_periods": 188,
+          "cpu_throttled_s": 4.764201,
+          "memory_current_mib_at_last_sample": 1190.703125,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1237.16015625,
+          "pod": 3,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1435.0859375,
+          "sample_end_elapsed_s": 1298.1570000000065,
+          "sample_start_elapsed_s": 1212.7970000000205
+        },
+        {
+          "cpu_core_s": 60.509656,
+          "cpu_throttled_periods": 214,
+          "cpu_throttled_s": 5.209395,
+          "memory_current_mib_at_last_sample": 1025.4296875,
+          "memory_oom_delta": 0,
+          "memory_oom_kill_delta": 0,
+          "memory_peak_mib_cumulative": 1240.6875,
+          "pod": 4,
+          "restart_or_oom": false,
+          "rss_hwm_mib_cumulative": 1437.85546875,
+          "sample_end_elapsed_s": 1298.4070000000065,
+          "sample_start_elapsed_s": 1213.0
+        }
+      ],
+      "planned_arrivals": 1200,
+      "planned_seconds": 600,
+      "server_503": 44,
+      "status": "partial",
+      "success_end_to_end_ms": {
+        "max": 7532.000000006519,
+        "n": 141,
+        "p50": 1547.000000020489,
+        "p95": 5375.0,
+        "p99": 7329.000000027008
+      },
+      "success_http_ms": {
+        "max": 7501.295999973081,
+        "n": 141,
+        "p50": 1520.6290000351146,
+        "p95": 5337.158099981025,
+        "p99": 7305.736800073646
+      },
+      "successful": 141,
+      "teams": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "timeouts": 0,
+      "wall_seconds_with_drain": null
+    }
+  ],
+  "source_artifacts": {
+    "cleanup.json": {
+      "bytes": 2853,
+      "sha256": "3364c03defc9d799f446f8e1c8be518e301bccc5ef8ceb4d3412b0bcfbcf126b"
+    },
+    "report.json": {
+      "bytes": 13314,
+      "sha256": "8cf523d11286eb4d364fa0ea18c4caf6cbbdb342adb2f5f08b202091895038dd"
+    },
+    "requests.jsonl": {
+      "bytes": 576734,
+      "sha256": "4c00a4cfa78007b77e8592e6e6d8bad11473599d7ddc5574bd1d3680f2711d0b"
+    },
+    "telemetry.jsonl": {
+      "bytes": 244600,
+      "sha256": "5d9ab85e2ff4404e3ebc1648c12dc5ee471a1d353f96411e4cb6d2a55339ba9f"
+    }
+  },
+  "status": "interrupted",
+  "telemetry_rows": 344
+}

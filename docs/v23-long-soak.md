@@ -1,6 +1,6 @@
 # V2.3 冷啟動與暖快取長時間混合容量驗證
 
-**狀態：harness 已完成；單 Pod 短 smoke、規劃及單元測試已驗。30 分鐘/4 小時多 Pod 尚未執行；不是正式環境 SLA。**
+**Harness smoke and unit checks verified. Interrupted cold 30m evidence recovered (two complete segments and a partial third); 4h and target-environment SLA remain unverified.**
 
 這是獨立的本機 Docker Desktop 壓測，不讀取公司資料、不呼叫 AI/企業服務、不部署 K8s。基準源自 `v23_mixed_vendor_soak.py`（相同公開 Nero、夾爪、B1 與 999,698 面合成靜態機台 GLB）；`v23_mixed_shared_cache.py` 已實測暖階段 1 RPS 60/60、P95 1.697s。此工具將測試延伸為可中斷、可追溯的長時間負載及資源採樣。
 
@@ -83,3 +83,92 @@ cleanup-only 只篩選 manifest 的 run label，使用實際 ID、run-specific n
 - 實際 STS 要求 18,000s（4h+1h），回傳剩餘 17,999s；三項 prefix 限制均 AccessDenied。tiny GLB 不觸發降面，故 0 cache objects 是預期；實際 12 個衍生物件的 HMAC 與隔離證據請看既有 4 隊短壓測，長測仍需執行。
 - 第一個 smoke 發現 Windows Docker 輸出 GBK decoding 導致完整 inspect 無法清理；已修成 UTF-8 與只查名稱/label（不讀整體環境變數），cleanup-only 實際回收該次殘留。最終 smoke 自動刪除兩個 exact containers、網路、owned volume 和機密 temp；另行依 run label 查詢全部為空，exit 0。
 - 最終 smoke 原始 report.json SHA256 `0a3aca1aae85f4a6921c49615a4aa1f1cacc367469f56425e53d6b34775d8371`，requests.jsonl `34391640552bef56ea9c3acaa638f8dc158773827e6fb0b9a2ef2cb03d4cb275`，telemetry.jsonl `ca0ba6e573844ab1461bf18652f3551083eb1b659e73ec587876c9ec79092dd9`。原始檔保存在本機獨立 output，不含憑證，未隨本次 harness commit 公開。
+
+## Recovered cold 30m evidence (2026-12-23)
+
+**Interrupted; not a complete 30-minute run or production SLA.** Two 600-second
+segments finished normally. A third segment began, but the Windows executor
+connection interrupted; after reconnecting, the original report had no segment-3
+summary, no final cache audit, and no original cleanup entry. Do not infer a cause
+from the disconnect or treat missing rows as zero failures. The source logs stay
+private; only the [sanitized recovered aggregate](performance/v23-cold30-recovered-partial.json)
+is committed. Its artifact digests identify the exact recovered snapshots.
+
+Environment: local Windows 11 (12 logical CPUs), Docker Linux engine; 4 Render
+containers, 1 CPU and 2 GiB each, one server in-flight per pod, maximum 12 client
+in-flight. Shared cache enabled for this experiment, no prewarm, fresh rotating
+four-team cohorts within the 75-team roster assumption. Three mixed public/synthetic
+cases (machine/arm/gripper, machine/dog, dual-arm). Each tenth request is
+six-view preview; other requests are frames. This is not a real corporate K8s
+cluster or 75 simultaneous teams.
+
+| Offered load | Duration / evidence | Arrivals logged / planned | Success | Controlled 503 | Success HTTP P50 / P95 / P99 | Success E2E P95 / P99 | Success throughput |
+|---|---|---:|---:|---:|---|---|---|
+| 0.5 RPS | complete 600.016 s incl. drain | 300/300 | 300 (100%) | 0 | 1.243 / 1.981 / 6.024 s | 2.000 / 6.047 s | 0.49999 RPS |
+| 1 RPS | complete 601.110 s incl. drain | 600/600 | 589 (98.17%) | 11 | 1.323 / 1.887 / 5.619 s | 1.907 / 5.657 s | 0.97985 RPS |
+| 2 RPS | partial; last scheduled 92.0 s, latest logged completion 93.157 s | 185/1,200 | 141 (76.22% of logged) | 44 | 1.521 / 5.337 / 7.306 s | 5.375 / 7.329 s | Not determined |
+
+The counts independently reconcile with 1,085 raw request rows (1,030 successes,
+55 controlled HTTP/business 503s); the raw sequence is contiguous in each
+observed prefix, but 1,015 scheduled arrivals in the third segment are not
+observed. There were no logged timeouts or client drops in the observed rows.
+Latency percentiles use the runner's nearest-rank P95/P99 and median P50;
+successful request latency excludes fast overload rejections. The partial
+third segment is a limited sample, not a complete denominator or capacity result.
+
+| Segment | CPU core-s (4 pods summed) | Throttled s (summed) | Throttled periods (summed) | Largest cumulative cgroup peak / RSS HWM | Persisted cache inventory |
+|---|---:|---:|---:|---|---|
+| 0.5 RPS | 427.574 | 16.988 | 1,049 | 1,151.81 / 1,350.95 MiB | 12 objects, 98,226,336 bytes |
+| 1 RPS | 805.769 | 43.790 | 2,186 | 1,457.48 / 1,653.27 MiB | 24 objects, 196,452,672 bytes |
+| 2 RPS partial | 245.316 | 20.136 | 797 | 1,457.48 / 1,653.27 MiB | Not captured |
+
+The third row's CPU and throttling cover only the last sampled interval
+(~85 s after segment-3 baseline), not the entire 93.157 s request-log
+prefix; no CPU per-request ratio is inferred for that row. For the two
+complete phases sampled CPU per success is approximately 1.425 and
+1.368 core-s respectively. The 344 telemetry rows end at run elapsed
+1,298.407 s (including setup). Cgroup/RSS peaks are **cumulative maximum per
+pod** across preceding work, not isolated phase peaks or additive memory.
+No OOM, OOM kill or restart was observed through the last available telemetry;
+the 1,457.48 MiB cgroup high-water mark is about 71% of the 2 GiB limit.
+
+TLS and prefix-limited STS setup were recorded: requested 5,400 seconds,
+5,399 seconds remaining at setup; listing the bucket, reading the original,
+and overwriting the original were all denied. The first two cache inventories
+are recorded; the full final key/HMAC/GLB verification was not captured and
+must not be claimed. Prior short-run cache validation is separate evidence.
+
+**Recovery cleanup, verified separately after reconnecting:** exactly five
+containers (four Render, one MinIO), one network, and one volume removed;
+zero errors, zero remaining run-owned resources, and the run-private temp
+directory removed. All five exited 255, with no Docker OOM flag or restart.
+Exit 255 does not establish why the executor/daemon stopped. The recovery
+cleanup artifact is hashed in the aggregate and contains only sanitized
+counts/status there; original IDs, paths, and credentials are not committed.
+
+**Decision:** the complete 0.5 RPS segment accepted every observed request;
+1 RPS already produced 11 controlled 503s during cold-team turnover and is not
+an all-success capacity gate despite low success-only P95. The partial 2 RPS
+segment demonstrates overload, not a sustained 2 RPS verdict. A warm 1 RPS
+short run remains a separate comparison, not a cold SLA. Keep 4-pod, 1 CPU /
+2 GiB as an initial candidate (not approved production sizing); re-run cold
+and warm under controlled environment/monitoring with full audit then decide
+whether 4h is warranted. Do not raise the admitted rate simply because
+there were no observed OOMs.
+
+### Reproduce the sanitized aggregate without Docker
+
+Use a stable copy of the original report.json, requests.jsonl, telemetry.jsonl
+and optional recovery cleanup.json. No manifest or credentials are needed.
+The parser checks sequence uniqueness/range, reconciles completed summaries and
+pod resource deltas against raw rows, applies the same percentiles, and does
+not overwrite an existing output.
+
+~~~powershell
+python benchmarks/v23_long_soak_recover.py $existingRunOutput --output $newAggregate
+python -m unittest discover -s benchmarks -p "test_v23_long_soak*.py"
+~~~
+
+Recovery verification: 12/12 combined benchmark unit tests (7 harness, 5 recovery);
+the actual recovered aggregate regenerated from the private raw logs and
+cross-checked against both saved completed phase summaries.

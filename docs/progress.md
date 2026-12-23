@@ -145,3 +145,5 @@ Render main 559a473，API main 29b8691。本地工作目录 D:\Work\llxie\RobotL
 ### V2.3 adaptive display follow-up (2026-12-23)
 
 Implemented dynamic original 3M / visible 1M triangle display budget, dense static source 1.5M preview-only, exact native articulation and precision operation separation; source/scene preflight, original bounds, topology/sample checks, bounded serialized LRU, stable geometry salience and one-slot admission. Verified in local actual CPU Docker and Windows fixtures (see verification/capacity reports). Pending cross-pod derived-cache prewarm, native per-link LOD for unusually heavy mixed rigs, target K8s soak/security acceptance and GPU if required; not a release claim of these pending items. Retain 32 MiB file limit until aligned larger-size validation across storage/API/Render.
+
+- 2026-12-23: recovered interrupted 30m cold-soak evidence on the isolated long-soak branch: 300/300 at 0.5 RPS, 589/600 at 1 RPS, partial 141/185 at 2 RPS; no final audit or complete 30m verdict. Recovery cleanup separately verified. See [v23-long-soak.md](v23-long-soak.md) and [sanitized aggregate](performance/v23-cold30-recovered-partial.json).
