@@ -1,0 +1,842 @@
+[
+  {
+    "phase": "segment-2",
+    "sequence": 24,
+    "team": 3,
+    "pod": 1,
+    "case": "fab_arm",
+    "action": "frame",
+    "angle_z_deg": 19.957,
+    "hip_rad": 0.2252,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 0,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1297111,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 3.9479926410003827,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 702587,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 702587,
+        "after": 702586
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 24,
+    "team": 3,
+    "pod": 1,
+    "case": "fab_arm",
+    "action": "frame",
+    "angle_z_deg": 19.957,
+    "hip_rad": 0.2252,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 0,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1297111,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 0.9749307850006517,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 702587,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 309,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "preview-six",
+    "angle_z_deg": 25.719,
+    "hip_rad": 0.3224,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 0,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 4.604513614999632,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 446102,
+        "after": 446102
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 309,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "preview-six",
+    "angle_z_deg": 25.719,
+    "hip_rad": 0.3224,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 0,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 1.2259675590003098,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 419,
+    "team": 4,
+    "pod": 4,
+    "case": "fab_dog",
+    "action": "preview-six",
+    "angle_z_deg": 7.667,
+    "hip_rad": 0.1116,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 0,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1787105,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 6.116156869999941,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 212593,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 212593,
+        "after": 212592
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 419,
+    "team": 4,
+    "pod": 4,
+    "case": "fab_dog",
+    "action": "preview-six",
+    "angle_z_deg": 7.667,
+    "hip_rad": 0.1116,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 0,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1787105,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 1.5789797679999538,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 212593,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "phase": "segment-3",
+    "sequence": 117,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "frame",
+    "angle_z_deg": -9.985,
+    "hip_rad": 0.0612,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 0,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 4.3083796700002495,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 446102,
+        "after": 446102
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-3",
+    "sequence": 117,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "frame",
+    "angle_z_deg": -9.985,
+    "hip_rad": 0.0612,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 0,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 0.877743553000073,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 24,
+    "team": 3,
+    "pod": 1,
+    "case": "fab_arm",
+    "action": "frame",
+    "angle_z_deg": 19.957,
+    "hip_rad": 0.2252,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 1,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1297111,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 3.4755340010005966,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 702587,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 702587,
+        "after": 702586
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 24,
+    "team": 3,
+    "pod": 1,
+    "case": "fab_arm",
+    "action": "frame",
+    "angle_z_deg": 19.957,
+    "hip_rad": 0.2252,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 1,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1297111,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 0.9863898260000497,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 702587,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 309,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "preview-six",
+    "angle_z_deg": 25.719,
+    "hip_rad": 0.3224,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 1,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 4.6593018560006385,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 446102,
+        "after": 446102
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 309,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "preview-six",
+    "angle_z_deg": 25.719,
+    "hip_rad": 0.3224,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 1,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 1.228255629999694,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 419,
+    "team": 4,
+    "pod": 4,
+    "case": "fab_dog",
+    "action": "preview-six",
+    "angle_z_deg": 7.667,
+    "hip_rad": 0.1116,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 1,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1787105,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 5.829511778999404,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 212593,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 212593,
+        "after": 212592
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 419,
+    "team": 4,
+    "pod": 4,
+    "case": "fab_dog",
+    "action": "preview-six",
+    "angle_z_deg": 7.667,
+    "hip_rad": 0.1116,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 1,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1787105,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 1.5803906249993815,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 212593,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "phase": "segment-3",
+    "sequence": 117,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "frame",
+    "angle_z_deg": -9.985,
+    "hip_rad": 0.0612,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 1,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 4.286156209000183,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 446102,
+        "after": 446102
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-3",
+    "sequence": 117,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "frame",
+    "angle_z_deg": -9.985,
+    "hip_rad": 0.0612,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 1,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 0.8819822969999223,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 24,
+    "team": 3,
+    "pod": 1,
+    "case": "fab_arm",
+    "action": "frame",
+    "angle_z_deg": 19.957,
+    "hip_rad": 0.2252,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 2,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1297111,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 3.392339713000183,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 702587,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 702587,
+        "after": 702586
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 24,
+    "team": 3,
+    "pod": 1,
+    "case": "fab_arm",
+    "action": "frame",
+    "angle_z_deg": 19.957,
+    "hip_rad": 0.2252,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 2,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1297111,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 1.0047376900001836,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 702587,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 702586
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 309,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "preview-six",
+    "angle_z_deg": 25.719,
+    "hip_rad": 0.3224,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 2,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 4.521450866999658,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 446102,
+        "after": 446102
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 309,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "preview-six",
+    "angle_z_deg": 25.719,
+    "hip_rad": 0.3224,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 2,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 1.2675177119999717,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 419,
+    "team": 4,
+    "pod": 4,
+    "case": "fab_dog",
+    "action": "preview-six",
+    "angle_z_deg": 7.667,
+    "hip_rad": 0.1116,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 2,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1787105,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 5.971007412999825,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 212593,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 212593,
+        "after": 212592
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "phase": "segment-2",
+    "sequence": 419,
+    "team": 4,
+    "pod": 4,
+    "case": "fab_dog",
+    "action": "preview-six",
+    "angle_z_deg": 7.667,
+    "hip_rad": 0.1116,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 2,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1787105,
+    "renderedTriangles": 999999,
+    "approximate": true,
+    "wall_s": 1.6018331949999265,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 212593,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 212592
+      }
+    ]
+  },
+  {
+    "phase": "segment-3",
+    "sequence": 117,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "frame",
+    "angle_z_deg": -9.985,
+    "hip_rad": 0.0612,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "cold",
+    "repetition": 2,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 4.171582330999627,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": false
+      },
+      {
+        "stage": "simplify",
+        "before": 999698,
+        "target": 446102,
+        "after": 446102
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  },
+  {
+    "phase": "segment-3",
+    "sequence": 117,
+    "team": 3,
+    "pod": 2,
+    "case": "dual_arm",
+    "action": "frame",
+    "angle_z_deg": -9.985,
+    "hip_rad": 0.0612,
+    "source_sha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+    "mode": "warm-local-hit",
+    "repetition": 2,
+    "http": 200,
+    "code": 0,
+    "message": "OK",
+    "originalTriangles": 1553596,
+    "renderedTriangles": 1000000,
+    "approximate": true,
+    "wall_s": 0.8358433809999042,
+    "events": [
+      {
+        "stage": "proxy-begin",
+        "cap": 446102,
+        "source_faces": 999698,
+        "local_hit": true
+      },
+      {
+        "stage": "proxy-end",
+        "faces": 446102
+      }
+    ]
+  }
+]
