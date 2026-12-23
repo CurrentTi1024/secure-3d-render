@@ -6,6 +6,7 @@ import logging
 import os
 import secrets
 from time import perf_counter
+from traceback import extract_tb
 
 from fastapi import FastAPI, HTTPException, Request
 from python_multipart.exceptions import MultipartParseError
@@ -226,6 +227,20 @@ async def run(action: str, request: Request):
         except NoSurface:
             return business(422, "No surface")
         except InvalidInput as exc:
+            # The public error intentionally hides model details. Record only
+            # code-owned function names/line numbers, never exception text or
+            # request identifiers (which can include sensitive model details).
+            frames = extract_tb(exc.__traceback__)
+            locations = [
+                f"{os.path.basename(frame.filename)}:{frame.name}:{frame.lineno}"
+                for frame in frames
+                if "workshop_render" in frame.filename.replace("\\", "/").split("/")
+            ][-5:]
+            logging.getLogger("workshop_render.http").info(
+                "render_validation action=%s cause=%s locations=%s",
+                action, type(exc.__cause__).__name__ if exc.__cause__ else "none",
+                ",".join(locations),
+            )
             detail = str(exc)
             if detail in {
                 "Scene triangle budget exceeded",
