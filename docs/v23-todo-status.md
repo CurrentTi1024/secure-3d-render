@@ -47,3 +47,4 @@ Frontend main ada76cf 的 GitHub Actions run 51208981842 全部成功（格式�
 ### 2026-12-23 main 與百萬面研究更新
 
 三倉 main 實際完成快轉發布：API deedaa3、Render e36ba6b、Frontend ada76cf；後續 CI 工作流修正 API a912bef、Render 5a0ebbb 已正常快轉 main。Frontend GitHub Actions run [51208981842](https://github.com/CurrentTi1024/secure-3d-render-frontend/actions/runs/51208981842) 全部成功。API/Render 新 workflow 已被 GitHub Actions 頁面識別，但截至本次查詢尚未有首次 run；不可宣稱 CI 已通過。GLB 研究分支 cf1257e 已獨立推送，不合併主線。正式企業環境、真上游及安全部署仍需同原放行門檻。
+CI 追蹤：Render 首次遠端 run 51210909617 的 121/125 通過，4 個 7z 失敗。根因為 pytest 設定只將 src 注入母程序的 `sys.path`，隔離 7z subprocess 不繼承它。本機 Linux 容器以同一檔案復現，設定 `PYTHONPATH=/app/src` 後成功（生產 Docker 原本即設定）。CI 對應加入 workspace/src，未放寬任何 7z 資源限制或改動生產解析程式。等待修正後遠端重跑；API CI 已啟動完整隔離 gate。

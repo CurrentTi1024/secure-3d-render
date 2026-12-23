@@ -19,6 +19,8 @@ jobs:
       VTK_SMP_MAX_THREADS: "1"
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
+      # pytest pythonpath only alters the parent process; the 7z worker is a subprocess.
+      PYTHONPATH: ${{ github.workspace }}/src
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
