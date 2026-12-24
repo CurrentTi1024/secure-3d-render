@@ -151,3 +151,7 @@ Implemented dynamic original 3M / visible 1M triangle display budget, dense stat
 Isolated branch `feat/workshop-v24-iso-20261224`, base Render main `ae926528f9c6ab48510fa12aaac66997031214f2`. Implemented additive `preview-views` through existing authentication, scene resolution, proxy, admission, integrity and response-bound logic. Preserved legacy `preview-six` and interactive camera behavior. Local Windows native suite passed; coordinate API integration and Linux acceptance with the parent integration task before publishing or merging.
 
 Stage1 local Linux gate also passed: 158 tests and actual bounded private Uvicorn HTTP with synthetic articulated GLB/URDF, exact old-six compatibility. See verification evidence. Main remains untouched; joint integration and separately reviewed Render API design remain distinct work.
+
+### V2.5 isolated GLB surface cut (2026-12-24)
+
+Independent feature branch based on V2.4 main 1255c56. Actual Linux private HTTP capability, paired protected PNG preview, and deterministic exact derive passed on 1M-face textured planes, curved surfaces and 999,698-face synthetic machine under 1CPU/2GiB; edge cap and 1GiB gate fail closed. Required Windows 247/247, optional solid research 13/13 separately. See [current contract and evidence](glb-surface-edit-v25.md). Default disabled; no main merge or claim of production qualification; closed-solid cavity remains research only.

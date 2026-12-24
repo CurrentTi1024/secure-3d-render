@@ -20,7 +20,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 from starlette.requests import ClientDisconnect
 from starlette.responses import JSONResponse, Response
 
-from . import renderer
+from . import renderer, surface_edit
 from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
@@ -117,13 +117,14 @@ MAX_SCENE_BYTES = 64 * 1024**2
 JSON_RESPONSE_LIMITS = {
     "frame": 12 * 1024**2, **dict.fromkeys(PREVIEW_ACTIONS, 8 * 1024**2),
     "inspect": 43 * 1024**2, "rig": 8 * 1024**2,
+    "surface-cut-preview": 5 * 1024**2, "surface-cut-capability": 4096,
 }
-BINARY_ACTIONS = frozenset({"resize", "export", "urdf", "demo"})
+BINARY_ACTIONS = frozenset({"resize", "export", "urdf", "demo", "surface-cut-derive"})
 MAX_REQUEST_BYTES = 68 * 1024**2
 MAX_JSON_BYTES = 8 * 1024
 OPTIONS_BYTES = 256 * 1024
 
-ACTIONS = frozenset({"inspect", "resize", "frame", "export", "demo", "urdf", "rig"}) | PREVIEW_ACTIONS
+ACTIONS = frozenset({"inspect", "resize", "frame", "export", "demo", "urdf", "rig"}) | PREVIEW_ACTIONS | surface_edit.ACTIONS
 _test_worker = PinnedWorker()
 
 
@@ -250,6 +251,15 @@ async def parse_payload(request, action):
         options = form.getlist("options")
         require(len(options) == 1 and isinstance(options[0], str), "Expected JSON options")
         opts = strict_loads(options[0])
+        if action in surface_edit.ACTIONS:
+            surface_edit.validate(opts, action)
+            require(len(form.multi_items()) == 2 and isinstance(form.get("file"), UploadFile),
+                    "Expected exactly one GLB file")
+            data = await read_asset(
+                form["file"], max_bytes=MAX_BYTES, action=action, part_index=0,
+                request_headers=request.headers,
+            )
+            return opts, {"file": data}
         validate_options(opts, action, renderer.ANGLES)
         files = {}
         aggregate = 0
@@ -311,14 +321,15 @@ async def run(action: str, request: Request):
         raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
     if action not in ACTIONS or (
         action == "demo" and os.getenv("LOCAL_DEMO") != "1"
-    ):
+    ) or (action in surface_edit.ACTIONS and not surface_edit.enabled()):
         raise HTTPException(404)
     if (request.scope.get("query_string") or len(request.headers.getlist("content-type")) != 1
             or len(request.headers.getlist("content-encoding")) > 1):
         return business(400, "Invalid render request metadata", status_code=400)
     lengths = request.headers.getlist("content-length")
     length = lengths[0] if len(lengths) == 1 else ""
-    limit = MAX_JSON_BYTES if action == "demo" else MAX_REQUEST_BYTES
+    limit = (MAX_JSON_BYTES if action == "demo" else
+             MAX_BYTES + 32 * 1024 if action in surface_edit.ACTIONS else MAX_REQUEST_BYTES)
     if not (
         length.isascii() and length.isdigit() and len(length) <= 9
         and 0 < int(length) <= limit
@@ -329,7 +340,7 @@ async def run(action: str, request: Request):
             413, "Render request is too large or missing Content-Length", status_code=413,
         )
     worker = getattr(app.state, "worker", _test_worker)
-    with worker.slot(preview=action in PREVIEW_ACTIONS) as slot:
+    with worker.slot(preview=action in PREVIEW_ACTIONS or action == "surface-cut-preview") as slot:
         if not slot.acquired:
             return business(
                 503, "Render worker busy", status_code=503, headers={"Retry-After": "1"},
@@ -343,7 +354,8 @@ async def run(action: str, request: Request):
                 opts, payloads = await parse_payload(bounded, action)
             try:
                 async with asyncio.timeout(worker.compute_timeout):
-                    result = await slot.run(compute, action, opts, payloads)
+                    operation = surface_edit.compute_private if action in surface_edit.ACTIONS else compute
+                    result = await slot.run(operation, action, opts, payloads)
             except TimeoutError:
                 return business(503, "Render compute timed out", status_code=503)
             if action in BINARY_ACTIONS:
@@ -379,6 +391,9 @@ async def run(action: str, request: Request):
             return business(422, "URDF · " + str(exc))
         except NoSurface:
             return business(422, "No surface")
+        except surface_edit.SurfaceChildUnavailable:
+            return business(503, "Surface cut worker timed out or unavailable", status_code=503,
+                            headers={"Retry-After": "1"})
         except InvalidInput as exc:
             # The public error intentionally hides model details. Record only
             # code-owned function names/line numbers, never exception text or
@@ -409,6 +424,14 @@ async def run(action: str, request: Request):
                 "Display proxy sampled surface drift exceeds tolerance",
                 "Display model bounds changed beyond tolerance",
                 "Display triangle budget exceeded",
+                "Invalid surface cut options",
+                "Invalid surface cut digest",
+                "Invalid surface cut box",
+                "Invalid surface review view",
+                "Surface preview PNG pair exceeds limit",
+                "Source digest mismatch",
+                "Preview digest changed; preview again",
+                "Unsupported surface edit or cut removes no positive area",
             }:
                 return business(422, detail)
             return business(422, "Unsupported model or scene")

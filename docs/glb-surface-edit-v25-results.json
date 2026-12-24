@@ -1,0 +1,729 @@
+{
+  "base_main": "1255c56a2345984a050f7ba7539eedf015aa86db",
+  "offline_linux_dependency_image": "sha256:d9e941cbac90891936358ca0eb85bb3d1792e384c752545f7faf715f8f24d2dc",
+  "scope": "actual private Uvicorn HTTP, CPU Linux Docker 1 CPU/2GiB, no external network; source inputs synthetic/local demo only, no proprietary fab CAD",
+  "windows_required_tests": {
+    "passed": 247,
+    "skipped": 0,
+    "elapsed_s": 8.1
+  },
+  "windows_optional_solid_study": {
+    "passed": 13,
+    "elapsed_s": 0.47,
+    "production_route": false
+  },
+  "diagnostic": {
+    "initial_address_space_limit_bytes": 1610612736,
+    "initial_full_http_preview_textured_1m_planes_and_cylinders": {
+      "status": 503,
+      "businessCode": 503
+    },
+    "direct_1m_textured_planes_old_limit": {
+      "returncode": -6,
+      "elapsed_s": 4.111767545,
+      "memory_peak_bytes": 715657216,
+      "oom": 0,
+      "cause": "VTK vtkTypeFloat64Array unable to allocate 629985 doubles; std::bad_alloc"
+    },
+    "corrected_address_space_limit_bytes": 2147483648,
+    "direct_1m_textured_planes_corrected_limit": {
+      "returncode": 0,
+      "elapsed_s": 4.270606736,
+      "memory_peak_bytes": 734957568,
+      "oom": 0
+    },
+    "actual_one_gib_gate": {
+      "memory_limit_bytes": 1073741824,
+      "feature_enabled": false
+    }
+  },
+  "low_poly_http": {
+    "sourceSha256": "48dd3a19d16f650eb88a9e4e01452e3f7d5746e823f8a83f3c4975147cfac6a9",
+    "derivedSha256": "a607de48ebe8fbd96d19c4f98a693c3b4c2a95144d2a68eaf0861c3582f62b60",
+    "sourceFaces": 312,
+    "resultFaces": 342,
+    "anchorCompensationM": [
+      0.0,
+      0.0,
+      -0.004999995231628418
+    ],
+    "algorithm": "surface-window-v1",
+    "view": "front",
+    "cutterMinM": [
+      -0.3108,
+      0.3036,
+      -0.445
+    ],
+    "cutterMaxM": [
+      0.3108,
+      1.0764,
+      0.455
+    ],
+    "capability": {
+      "sourceFaces": 312,
+      "boundsMinM": [
+        -0.5550000071525574,
+        0.0,
+        -0.3700000047683716
+      ],
+      "boundsMaxM": [
+        0.5550000071525574,
+        1.3799999952316284,
+        0.3799999952316284
+      ],
+      "sourceSha256": "48dd3a19d16f650eb88a9e4e01452e3f7d5746e823f8a83f3c4975147cfac6a9",
+      "algorithm": "surface-window-v1"
+    },
+    "capability_elapsed_s": 0.3702088529971661,
+    "preview_elapsed_s": 1.1224273650004761,
+    "derive_elapsed_s": 0.4210004359993036,
+    "preview_bytes": 14315,
+    "source_preview_bytes": 14434,
+    "derived_bytes": 29444,
+    "original_source_unchanged": true,
+    "bad_token": 401,
+    "solid_route": 404,
+    "bad_options_and_digest": 422,
+    "shallowClosedBoxReview": {
+      "sourceSha256": "501b897fc5fd252c40c7d8b8b9525a70b1126a6811f2c716c07457737a14f271",
+      "derivedSha256": "2f4ad2d2ab24a860be9625b9c5b54e62f3ce114fd8e14b7d9ca3eb4f0b61b7c3",
+      "cutterMinM": [
+        -0.18,
+        -0.2,
+        0.45
+      ],
+      "cutterMaxM": [
+        0.18,
+        0.2,
+        0.55
+      ],
+      "frontChangedPixels": 0,
+      "frontBeforePngSha256": "b837b0743e68a693576592529ffd1cc4d7d8b416bc1631a91cc13baa75b50197",
+      "frontAfterPngSha256": "b837b0743e68a693576592529ffd1cc4d7d8b416bc1631a91cc13baa75b50197",
+      "isoChangedPixels": 14172,
+      "isoBeforePngSha256": "762b60219ae4303e424f74f683fd718d4709ac8669f8c2f3c5acdf8872bc5383",
+      "isoAfterPngSha256": "9ee93b7be534fed207d614bd3ffb51d0729a2f5d6fcd5400d8a447d933aad0cb"
+    },
+    "memory.peak": "364277760",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+    "memory.max": "2147483648"
+  },
+  "dense_final_rows": [
+    {
+      "shape": "boundary",
+      "sourceFaces": 26000,
+      "sourceBytes": 312600,
+      "sourceSha256": "650224c5e00f84005f372cef5279de3a767683706c42298da4053e5f5db25f4c",
+      "configuredCap": 1000000,
+      "memoryBefore": {
+        "memory.current": "183599104",
+        "memory.peak": "185626624",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "capabilitySeconds": 0.3751096560008591,
+      "capabilityStatus": 200,
+      "previewSeconds": 0.3789750359937898,
+      "previewStatus": 200,
+      "rejection": "boundary-cap",
+      "sourceUnchanged": true,
+      "memoryEnd": {
+        "memory.current": "183279616",
+        "memory.peak": "218095616",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "serverConfig": {
+        "cpuLimit": 1,
+        "memoryLimitBytes": 2147483648,
+        "network": "none",
+        "assetIntegrityRequired": true
+      }
+    },
+    {
+      "shape": "cylinders",
+      "sourceFaces": 1000000,
+      "sourceBytes": 28065964,
+      "sourceSha256": "d727c966c27c3a02cca8af21ebcc3f52c8e3e1791a64108f323f66332f275b9e",
+      "configuredCap": 1000000,
+      "memoryBefore": {
+        "memory.current": "224546816",
+        "memory.peak": "288968704",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "capabilitySeconds": 0.9380822059974889,
+      "capabilityStatus": 200,
+      "previewSeconds": 4.479298703998211,
+      "previewStatus": 200,
+      "resultFaces": 948058,
+      "derivedSha256": "9f2a17b507a11d0cd8685bbcff3447c7836309e92e0e5c5d84aacd8f73ee3ee9",
+      "beforePngBytes": 38877,
+      "beforePngSha256": "58fed08a540098627c10b6a60ea882e580f17e3ae57e0389d85c6cedefaacefa",
+      "afterPngBytes": 39691,
+      "afterPngSha256": "b07866d6c89204e194e280c471713140313b4291b157c985a9abdf536f9aa1ff",
+      "differentPixels": 17245,
+      "memoryAfterPreview": {
+        "memory.current": "228089856",
+        "memory.peak": "1063038976",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "deriveSeconds": 2.2895585380028933,
+      "deriveStatus": 200,
+      "derivedBytes": 26710884,
+      "materialsAndTexturesUnchanged": true,
+      "sourceUnchanged": true,
+      "memoryEnd": {
+        "memory.current": "271601664",
+        "memory.peak": "1063038976",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "serverConfig": {
+        "cpuLimit": 1,
+        "memoryLimitBytes": 2147483648,
+        "network": "none",
+        "assetIntegrityRequired": true
+      }
+    },
+    {
+      "shape": "machine",
+      "sourceFaces": 999698,
+      "sourceBytes": 18012172,
+      "sourceSha256": "ecdd56fa08198917bbedcc544fa71fcd20a6f44648196664a3ddb44bf100fe30",
+      "configuredCap": 1000000,
+      "memoryBefore": {
+        "memory.current": "201166848",
+        "memory.peak": "201166848",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "capabilitySeconds": 0.9325057949972688,
+      "capabilityStatus": 200,
+      "previewSeconds": 4.406039998000779,
+      "previewStatus": 200,
+      "resultFaces": 852296,
+      "derivedSha256": "23c21d7f48debd295d2b77b296337bffd930bba6bff8c57984a6dd5634083026",
+      "beforePngBytes": 167182,
+      "beforePngSha256": "dec7b67117dd7862aaa8002d41f7528a63a15365d3506b32f5ddde7e62c57f3f",
+      "afterPngBytes": 147287,
+      "afterPngSha256": "d147885969cc3353ac7dcb64250f6825e08ae9b37b9f86e8d8939593515547e3",
+      "differentPixels": 28634,
+      "memoryAfterPreview": {
+        "memory.current": "218705920",
+        "memory.peak": "838852608",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "deriveSeconds": 2.3102650879955036,
+      "deriveStatus": 200,
+      "derivedBytes": 15399712,
+      "materialsAndTexturesUnchanged": true,
+      "sourceUnchanged": true,
+      "memoryEnd": {
+        "memory.current": "249724928",
+        "memory.peak": "838852608",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "serverConfig": {
+        "cpuLimit": 1,
+        "memoryLimitBytes": 2147483648,
+        "network": "none",
+        "assetIntegrityRequired": true
+      }
+    },
+    {
+      "shape": "over-limit",
+      "sourceFaces": 1004004,
+      "sourceBytes": 28178196,
+      "sourceSha256": "1c142b44e208a6b45329b1b68c8021c249304271862ab69737c3f03bc01019bb",
+      "configuredCap": 1000000,
+      "memoryBefore": {
+        "memory.current": "218361856",
+        "memory.peak": "282779648",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "capabilitySeconds": 0.4975849089969415,
+      "capabilityStatus": 200,
+      "rejection": "source-cap",
+      "sourceUnchanged": true,
+      "memoryEnd": {
+        "memory.current": "242925568",
+        "memory.peak": "439193600",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "serverConfig": {
+        "cpuLimit": 1,
+        "memoryLimitBytes": 2147483648,
+        "network": "none",
+        "assetIntegrityRequired": true
+      }
+    },
+    {
+      "shape": "planes",
+      "sourceFaces": 1000000,
+      "sourceBytes": 28065956,
+      "sourceSha256": "317e667ff7c38b4eee3620a7afb761c6013219c0c9f6dd4993c411060bd4307e",
+      "configuredCap": 1000000,
+      "memoryBefore": {
+        "memory.current": "217706496",
+        "memory.peak": "282128384",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "capabilitySeconds": 1.0624062349961605,
+      "capabilityStatus": 200,
+      "previewSeconds": 4.431187561000115,
+      "previewStatus": 200,
+      "resultFaces": 822156,
+      "derivedSha256": "eb832cadb3d81203cd6661aed12994d37ba5de765d917744b85f2c2be011cbb0",
+      "beforePngBytes": 33306,
+      "beforePngSha256": "ae7dd593b02941ee660a3526b52225454bca64e5096bf0346d4ffc99fc91e469",
+      "afterPngBytes": 28922,
+      "afterPngSha256": "a257ec1e2de480f785ac2c4687260b2ea0b3ff15df8acf7cd4011971c8ca18b0",
+      "differentPixels": 31416,
+      "memoryAfterPreview": {
+        "memory.current": "227794944",
+        "memory.peak": "1016274944",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "deriveSeconds": 2.5145263019949198,
+      "deriveStatus": 200,
+      "derivedBytes": 23251764,
+      "materialsAndTexturesUnchanged": true,
+      "sourceUnchanged": true,
+      "memoryEnd": {
+        "memory.current": "268365824",
+        "memory.peak": "1016274944",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "serverConfig": {
+        "cpuLimit": 1,
+        "memoryLimitBytes": 2147483648,
+        "network": "none",
+        "assetIntegrityRequired": true
+      }
+    },
+    {
+      "shape": "planes",
+      "sourceFaces": 250000,
+      "sourceBytes": 7033936,
+      "sourceSha256": "789a1512e857e4249fa04a7980bd963ce82fdaeae18c1c0159fc57dc27afdda8",
+      "configuredCap": 1000000,
+      "memoryBefore": {
+        "memory.current": "192466944",
+        "memory.peak": "208060416",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "capabilitySeconds": 0.4664077810011804,
+      "capabilityStatus": 200,
+      "previewSeconds": 2.0259368909974,
+      "previewStatus": 200,
+      "resultFaces": 206356,
+      "derivedSha256": "f94dc9fa907aab4c1cb9baad07189cf3e6f1ec8244e03d6f572e913afe966d4b",
+      "beforePngBytes": 33306,
+      "beforePngSha256": "ae7dd593b02941ee660a3526b52225454bca64e5096bf0346d4ffc99fc91e469",
+      "afterPngBytes": 28922,
+      "afterPngSha256": "a257ec1e2de480f785ac2c4687260b2ea0b3ff15df8acf7cd4011971c8ca18b0",
+      "differentPixels": 31416,
+      "memoryAfterPreview": {
+        "memory.current": "206376960",
+        "memory.peak": "529620992",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "deriveSeconds": 0.9721263710016501,
+      "deriveStatus": 200,
+      "derivedBytes": 5894912,
+      "materialsAndTexturesUnchanged": true,
+      "sourceUnchanged": true,
+      "memoryEnd": {
+        "memory.current": "222281728",
+        "memory.peak": "529620992",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "serverConfig": {
+        "cpuLimit": 1,
+        "memoryLimitBytes": 2147483648,
+        "network": "none",
+        "assetIntegrityRequired": true
+      }
+    },
+    {
+      "shape": "over-texture",
+      "sourceFaces": 250000,
+      "sourceBytes": 7050164,
+      "sourceSha256": "cc63c6a96db8ed3d835b0eda7f810668d2ce06b4c72367038ed054093fb48aa3",
+      "configuredCap": 1000000,
+      "texturePixels": 4004001,
+      "memoryBefore": {
+        "memory.current": "192647168",
+        "memory.peak": "224276480",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "capabilitySeconds": 0.424998508002318,
+      "capabilityStatus": 200,
+      "rejection": "texture-cap",
+      "sourceUnchanged": true,
+      "memoryEnd": {
+        "memory.current": "228323328",
+        "memory.peak": "269381632",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "serverConfig": {
+        "cpuLimit": 1,
+        "memoryLimitBytes": 2147483648,
+        "network": "none",
+        "assetIntegrityRequired": true
+      }
+    },
+    {
+      "shape": "planes",
+      "sourceFaces": 1000000,
+      "sourceBytes": 28082180,
+      "sourceSha256": "02eee4b6e7c316e0a14799f8e52518f3f7b022a53fadac15eefa74d8bb832745",
+      "configuredCap": 1000000,
+      "texturePixels": 4000000,
+      "memoryBefore": {
+        "memory.current": "218435584",
+        "memory.peak": "298610688",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "capabilitySeconds": 0.9982993830053601,
+      "capabilityStatus": 200,
+      "previewSeconds": 4.51970204400277,
+      "previewStatus": 200,
+      "resultFaces": 822156,
+      "derivedSha256": "19d8b6ccd81fbdfb520006c7aa612917ba9f8d1c130629a1f4ccb4192d79cfbe",
+      "beforePngBytes": 13710,
+      "beforePngSha256": "be9f8391b25a94c93b06fe196e2a380abd7848dcf59eed6d6fab67841f4440e1",
+      "afterPngBytes": 13895,
+      "afterPngSha256": "9d47d15a8e090063aff66cc334587305546ae4f2fd7b1f6c1cdf0d49804bc8c7",
+      "differentPixels": 31416,
+      "memoryAfterPreview": {
+        "memory.current": "228335616",
+        "memory.peak": "1168916480",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "deriveSeconds": 2.6370257409944315,
+      "deriveStatus": 200,
+      "derivedBytes": 23267988,
+      "materialsAndTexturesUnchanged": true,
+      "sourceUnchanged": true,
+      "memoryEnd": {
+        "memory.current": "268189696",
+        "memory.peak": "1168916480",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "serverConfig": {
+        "cpuLimit": 1,
+        "memoryLimitBytes": 2147483648,
+        "network": "none",
+        "assetIntegrityRequired": true
+      }
+    }
+  ],
+  "windows_demo_rows": [
+    {
+      "label": "demo-24-triangles",
+      "source_sha256": "7d71db40779750d9e2d81100fb07132129fa54172f5bab16285fdfeb5314dd6a",
+      "derived_sha256": "1a505403bd07129cf2a25f299f2ff8b2c092c220a6ac7fbc102cf41e143297ea",
+      "source_file_unchanged": true,
+      "original_faces": 24,
+      "result_faces": 60,
+      "source_area_m2": 0.03839999947547912,
+      "result_area_m2": 0.029530475558690785,
+      "edited_primitives": 2,
+      "removed_primitives": 0,
+      "unchanged_primitives": 0,
+      "source_bytes": 2168,
+      "result_bytes": 3680,
+      "geometry_elapsed_ms": 13.282200001413003,
+      "cutter_min_m": [
+        0.0032112652165884117,
+        -0.03651199962449074,
+        -0.1497568487138578
+      ],
+      "cutter_max_m": [
+        0.06381921493714307,
+        -0.0029120003755092605,
+        0.02327425848631271
+      ],
+      "reanchor_compensation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": [],
+      "materials_equal": true,
+      "before_png": "demo-24-triangles-before.png",
+      "before_png_sha256": "b1be9ae72893b5975a710fd6067d0e2329dd1e257f5ed866db82e8c4da4e3d30",
+      "after_png": "demo-24-triangles-after.png",
+      "after_png_sha256": "e08fd29c3c2b9bc81d6b4de558e341f051ac6cecfccb302b596a20fb77f53b4a",
+      "different_pixels_same_camera": 22000,
+      "image_size": [
+        1000,
+        700
+      ]
+    },
+    {
+      "label": "demo-curved-robot",
+      "source_sha256": "9b1458c89c74f4fee21e1327456a2d2f5bebfbafe42f1e5a934379461c65e636",
+      "derived_sha256": "4146074bad7f439690ff23dc1b1c39c6da127f7cac306a1dbdebc44530e23bad",
+      "source_file_unchanged": true,
+      "original_faces": 2172,
+      "result_faces": 1998,
+      "source_area_m2": 2.3308112254821953,
+      "result_area_m2": 1.8462268077707285,
+      "edited_primitives": 6,
+      "removed_primitives": 0,
+      "unchanged_primitives": 10,
+      "source_bytes": 26228,
+      "result_bytes": 73316,
+      "geometry_elapsed_ms": 60.13779999921098,
+      "cutter_min_m": [
+        -0.08180999517440796,
+        0.20613999485969542,
+        -0.22799999713897706
+      ],
+      "cutter_max_m": [
+        0.3463100171089173,
+        0.7308599817752839,
+        0.22799999713897706
+      ],
+      "reanchor_compensation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": [],
+      "materials_equal": true,
+      "before_png": "demo-curved-robot-before.png",
+      "before_png_sha256": "377ae0c4dafe3161d20431659e167abc0e5a84bc683cff36a4b8047019dc8542",
+      "after_png": "demo-curved-robot-after.png",
+      "after_png_sha256": "60037edeaea3b9d6756ae7951e3d66ce882cb52bf847d8835489dd0703809e4c",
+      "different_pixels_same_camera": 12551,
+      "image_size": [
+        1000,
+        700
+      ]
+    },
+    {
+      "label": "demo-machine",
+      "source_sha256": "48dd3a19d16f650eb88a9e4e01452e3f7d5746e823f8a83f3c4975147cfac6a9",
+      "derived_sha256": "303919f9c8650e0b96dd93d834e4840d342ad6face19e7700f332d9eefcf2ef0",
+      "source_file_unchanged": true,
+      "original_faces": 312,
+      "result_faces": 342,
+      "source_area_m2": 12.44070825643522,
+      "result_area_m2": 9.098549073940053,
+      "edited_primitives": 5,
+      "removed_primitives": 4,
+      "unchanged_primitives": 17,
+      "source_bytes": 15692,
+      "result_bytes": 29444,
+      "geometry_elapsed_ms": 59.96100000629667,
+      "cutter_min_m": [
+        -0.3108000040054321,
+        0.30359999895095824,
+        -0.4450000047683716
+      ],
+      "cutter_max_m": [
+        0.3108000040054322,
+        1.0763999962806703,
+        0.45499999523162843
+      ],
+      "reanchor_compensation_m": [
+        0.0,
+        0.0,
+        -0.004999995231628418
+      ],
+      "image_sha256": [],
+      "materials_equal": true,
+      "before_png": "demo-machine-before.png",
+      "before_png_sha256": "644a9dddb71b93d8d42b6e7295eacf07081194912a3564367cb1d72d3c1822a3",
+      "after_png": "demo-machine-after.png",
+      "after_png_sha256": "d71ccc92095c3dad025a59e631aebe9c3574670c650c57a27686b9ed32e66f04",
+      "different_pixels_same_camera": 50644,
+      "image_size": [
+        1000,
+        700
+      ]
+    },
+    {
+      "label": "demo-24-triangles-other",
+      "source_sha256": "2e8d9546d311c2f0b8880cf6862b4cc357e49580482e4b50036084157c2ddb19",
+      "derived_sha256": "3ab87886da64e0798368e5d2d842f601d89097908a086c7add51fce85d66bdb7",
+      "source_file_unchanged": true,
+      "original_faces": 24,
+      "result_faces": 56,
+      "source_area_m2": 0.03839999947547912,
+      "result_area_m2": 0.028266239777932165,
+      "edited_primitives": 2,
+      "removed_primitives": 0,
+      "unchanged_primitives": 0,
+      "source_bytes": 1780,
+      "result_bytes": 3240,
+      "geometry_elapsed_ms": 7.910299995273817,
+      "cutter_min_m": [
+        -0.010400000417232512,
+        -0.01679999962449074,
+        -0.0239999994635582
+      ],
+      "cutter_max_m": [
+        0.09040000041723253,
+        0.01679999962449074,
+        0.0239999994635582
+      ],
+      "reanchor_compensation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "image_sha256": [],
+      "materials_equal": true,
+      "before_png": "demo-24-triangles-other-before.png",
+      "before_png_sha256": "1e5ea51c116bec5605fa5a2bf33ad58dd14fa133f1b3883c860fa88340ceddce",
+      "after_png": "demo-24-triangles-other-after.png",
+      "after_png_sha256": "11eab47af3b5ee1a324b84a82b5675fcb5871077a153988b16ad5feafa3e0b01",
+      "different_pixels_same_camera": 34992,
+      "image_size": [
+        1000,
+        700
+      ]
+    }
+  ],
+  "windows_solid_study_rows": [
+    {
+      "case": "sphere",
+      "source_faces": 1280,
+      "derived_faces": 1360,
+      "source_volume_m3": 4.1527407490072425,
+      "result_volume_m3": 3.2674129643742416,
+      "removed_volume_m3": 0.885327784633001,
+      "source_sha256": "533e4cd145804421c2d5bd4bb9d10feaa636494935e9a3cd37bf94befbbb1e88",
+      "derived_sha256": "7b1857a7e6b4169b57684207879e641a6c115aac30c8af76214750c7021cd250",
+      "source_unchanged": true,
+      "materials_equal": true,
+      "source_bytes": 23788,
+      "derived_bytes": 25232,
+      "geometry_elapsed_s": 0.04839979999815114,
+      "anchor_compensation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cutter_bounds_m": [
+        [
+          -0.33999999999999997,
+          -0.33999999999999997,
+          -1.2
+        ],
+        [
+          0.3400000000000001,
+          0.3400000000000001,
+          1.2
+        ]
+      ],
+      "before_png_sha256": "7e624aef6d7312076ee281d6a5f9a0f84a4ff8b37ab017f96fcc1803d55f388f",
+      "after_png_sha256": "962dc5a88ed164990b33cae8ed098a7424b33216ceda2706e6033371ad3dda97",
+      "changed_pixels": 26370
+    },
+    {
+      "case": "cylinder",
+      "source_faces": 512,
+      "derived_faces": 528,
+      "source_volume_m3": 6.28066227605207,
+      "result_volume_m3": 5.3558622565971135,
+      "removed_volume_m3": 0.9248000194549562,
+      "source_sha256": "e1de20fda30a28908a6608ee0ffe2415d9c61c4b3f7160febeee0b3aa9de3ff1",
+      "derived_sha256": "7f81c5eee312795feb7efbcdd0488a561af0749d5d92c6afd040f2aaec971092",
+      "source_unchanged": true,
+      "materials_equal": true,
+      "source_bytes": 9960,
+      "derived_bytes": 10224,
+      "geometry_elapsed_s": 0.01933380000264151,
+      "anchor_compensation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cutter_bounds_m": [
+        [
+          -0.33999999999999997,
+          -0.33999999999999997,
+          -1.2
+        ],
+        [
+          0.3400000000000001,
+          0.3400000000000001,
+          1.2
+        ]
+      ],
+      "before_png_sha256": "45ffe20e8367932758257d4d7ea57dbfabc5a43f51cd236d5d8cbe2043c1d6bf",
+      "after_png_sha256": "f399f3ddecfd0a5ab57b8a508302030d741f6cce7cbe04a518b5c450b48d96b9",
+      "changed_pixels": 14884
+    },
+    {
+      "case": "machine-component",
+      "source_faces": 12,
+      "derived_faces": 32,
+      "source_volume_m3": 0.34776002547025703,
+      "result_volume_m3": 0.3075589657286474,
+      "removed_volume_m3": 0.040201059741609646,
+      "source_sha256": "e152aae68a733cf4dac03e66ce13abc3d367f5bc27ff5e04d5a6a0af6cdd1019",
+      "derived_sha256": "bb1a533d4c29cb6aaa060a32d7babcef64b33167765aa09a8c8d6e9592b41782",
+      "source_unchanged": true,
+      "materials_equal": true,
+      "source_bytes": 1112,
+      "derived_bytes": 1484,
+      "geometry_elapsed_s": 0.004318999999668449,
+      "anchor_compensation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cutter_bounds_m": [
+        [
+          -0.1836000072956085,
+          0.23180000588297844,
+          -0.4199999928474426
+        ],
+        [
+          0.18360000729560855,
+          0.38820001378655433,
+          0.4199999928474426
+        ]
+      ],
+      "machine_source_sha256": "48dd3a19d16f650eb88a9e4e01452e3f7d5746e823f8a83f3c4975147cfac6a9",
+      "machine_component_node": 1,
+      "machine_component_primitive": 0,
+      "machine_component_volume_m3": 0.34776002547025703,
+      "machine_source_unchanged": true,
+      "constant_color_raw": [
+        213,
+        226,
+        238,
+        255
+      ],
+      "color_component_type": 5121,
+      "color_normalized": true,
+      "before_png_sha256": "b521169e5860436a6dad575d89e3c94145e2cf9bfe47cf54b8d6357b281b31a1",
+      "after_png_sha256": "4831f0b02aaf74fdaaceb62f819c548d3820f6c54bce663860738b306e8806dc",
+      "changed_pixels": 12096
+    }
+  ]
+}
