@@ -53,8 +53,14 @@ def require_triangle_mesh(mesh, *, vertex_limit=MAX_DECODED_VERTICES,
 
 
 def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIMIT,
-                max_vertices=None, return_stats=False, return_budget=False):
+                max_vertices=None, max_expanded_texture_pixels=None,
+                return_stats=False, return_budget=False):
     max_vertices = MAX_DECODED_VERTICES if max_vertices is None else max_vertices
+    # An operation may separately restrict unique embedded image pixels and
+    # expanded per-primitive texture allocations. Generic Render retains the
+    # same strict budget for both; isolated surface edit has a measured envelope.
+    expanded_texture_limit = (max_texture_pixels if max_expanded_texture_pixels is None
+                              else max_expanded_texture_pixels)
     require(28 <= len(data) <= MAX_BYTES)
     magic, version, total, size, kind = struct.unpack_from("<4sIII4s", data)
     require((magic, version, total, kind) == (b"glTF", 2, len(data), b"JSON"))
@@ -222,7 +228,7 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
                 require(type(mat) is int and 0 <= mat < len(material_pixels))
                 mesh_pixels += material_pixels[mat]
                 decoded_pixels += material_pixels[mat]
-            require(decoded_pixels <= max_texture_pixels, "GLB texture budget exceeded")
+            require(decoded_pixels <= expanded_texture_limit, "GLB texture budget exceeded")
             decoded_elements += primitive_elements
             decoded_bytes += primitive_bytes
             require(decoded_faces <= max_faces, "Triangle budget exceeded")
@@ -256,7 +262,7 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
             visuals += nvisuals
             visible_bytes += nbytes
             visible_pixels += npixels
-            require(visible_pixels <= max_texture_pixels, "GLB texture budget exceeded")
+            require(visible_pixels <= expanded_texture_limit, "GLB texture budget exceeded")
             require(faces <= max_faces, "Triangle budget exceeded")
             require(vertices <= max_vertices and visuals <= MAX_DECODED_VISUALS
                     and visible_bytes <= MAX_DECODED_ATTRIBUTE_BYTES,

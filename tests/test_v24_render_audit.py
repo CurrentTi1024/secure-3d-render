@@ -154,6 +154,13 @@ def test_shared_embedded_texture_is_bounded_per_decoded_primitive():
                             len(metadata), b"JSON") + metadata + body
     with pytest.raises(ValueError, match="texture budget"):
         glb.inspect_glb(amplified, max_texture_pixels=16)
+    # Isolated feature profiles may declare separate measured unique and
+    # expanded bounds; no caller-provided budget reaches this private loader.
+    assert glb.inspect_glb(amplified, max_texture_pixels=16,
+                           max_expanded_texture_pixels=32) == 32
+    with pytest.raises(ValueError, match="texture budget"):
+        glb.inspect_glb(amplified, max_texture_pixels=15,
+                        max_expanded_texture_pixels=32)
 
 
 def test_display_preflight_refuses_aggregate_before_retaining_exact_assets(monkeypatch):

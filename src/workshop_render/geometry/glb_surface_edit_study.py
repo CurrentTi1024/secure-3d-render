@@ -474,7 +474,11 @@ def inspect_surface_source(data, *, max_faces=MAX_STUDY_FACES, max_texture_pixel
     """
     require(type(data) is bytes, "Immutable GLB bytes are required")
     with decode_input():
-        inspect_glb(data, max_faces=max_faces, max_texture_pixels=max_texture_pixels)
+        # Dense 2GiB endpoint evidence includes one 4M-pixel image on two
+        # primitives. Retain the measured unique-image cap and independently
+        # bound expanded texture copies at 8M pixels for this feature.
+        inspect_glb(data, max_faces=max_faces, max_texture_pixels=max_texture_pixels,
+                    max_expanded_texture_pixels=min(8_000_000, 2 * max_texture_pixels))
         doc, raw = _json(data), _bin(data)
         require(not doc.get("extensionsUsed"), "Unsupported GLB extensions")
         world = _world_matrices(doc)
