@@ -6,6 +6,7 @@ import base64
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import stat
@@ -19,14 +20,23 @@ from .errors import InvalidInput
 from .geometry.glb import MAX_BYTES, require
 from .protocol import vector
 from .strict_json import strict_loads
+from .surface_projection import ALGORITHM_V2, FRAME_FIELDS, projection_id
 
-ACTIONS = frozenset({"surface-cut-capability", "surface-cut-preview", "surface-cut-derive"})
+ACTIONS = frozenset(
+    {
+        "surface-cut-capability",
+        "surface-cut-source",
+        "surface-cut-preview",
+        "surface-cut-derive",
+    }
+)
 ALGORITHM = "surface-window-v1"
 VIEWS = frozenset({"front", "back", "left", "right", "top", "bottom", "iso"})
+ORTHO_VIEWS = VIEWS - {"iso"}
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 MAX_PNG = 3 * 1024**2
 MAX_PNG_PAIR = 7 * 1024**2 // 2
-MAX_METADATA = 4096
+MAX_METADATA = 8192
 MAX_TEXTURE_PIXELS = 4_000_000
 MAX_FACES = 1_000_000  # absolute ceiling shared with exact Render GLB ingestion
 MAX_OUTPUT_FACES = 1_000_000
@@ -84,9 +94,84 @@ def output_face_limit(source_limit):
     return min(MAX_OUTPUT_FACES, 100_000 if source_limit <= 10_000 else source_limit + 300_000)
 
 
+def _numeric(value, low, high):
+    return type(value) in (int, float) and low <= value <= high and math.isfinite(value)
+
+
+def _digest(value):
+    return type(value) is str and SHA.fullmatch(value) is not None
+
+
+def _selection(value):
+    require(type(value) is dict, "Invalid prism selection")
+    shape = value.get("shape")
+    if shape in ("rectangle", "ellipse"):
+        require(
+            set(value) == {"shape", "bbox"} and vector(value["bbox"], 4, 0, 1),
+            "Invalid prism bounding box",
+        )
+        left, top, right, bottom = value["bbox"]
+        require(left < right and top < bottom, "Invalid prism bounding box")
+    elif shape == "polygon":
+        pts = value.get("points")
+        require(
+            set(value) == {"shape", "points"}
+            and type(pts) is list
+            and 3 <= len(pts) <= 64
+            and all(vector(point, 2, 0, 1) for point in pts),
+            "Invalid prism polygon",
+        )
+    else:
+        require(False, "Invalid prism selection")
+
+
+def _validate_v2(opts, action):
+    if action == "surface-cut-source":
+        require(
+            set(opts) == {"algorithm", "sourceSha256", "view"}
+            and _digest(opts["sourceSha256"])
+            and type(opts["view"]) is str
+            and opts["view"] in ORTHO_VIEWS,
+            "Invalid surface source options",
+        )
+        return
+    require(action in ("surface-cut-preview", "surface-cut-derive"), "Invalid prism action")
+    fields = {
+        "algorithm",
+        "sourceSha256",
+        "selectionView",
+        "projectionId",
+        "selection",
+        "depthMm",
+        "through",
+    }
+    fields |= {"view"} if action == "surface-cut-preview" else {"expectedDerivedSha256"}
+    require(
+        set(opts) == fields
+        and _digest(opts["sourceSha256"])
+        and _digest(opts["projectionId"])
+        and type(opts["selectionView"]) is str
+        and opts["selectionView"] in ORTHO_VIEWS
+        and _numeric(opts["depthMm"], 0.1, 40000)
+        and type(opts["through"]) is bool,
+        "Invalid prism options",
+    )
+    _selection(opts["selection"])
+    if action == "surface-cut-preview":
+        require(
+            type(opts["view"]) is str and opts["view"] in VIEWS, "Invalid surface review view"
+        )
+    else:
+        require(_digest(opts["expectedDerivedSha256"]), "Invalid derived digest")
+
+
 def validate(opts, action):
     require(action in ACTIONS, "Invalid surface cut options")
     require(type(opts) is dict, "Invalid surface cut options")
+    if opts.get("algorithm") == ALGORITHM_V2:
+        _validate_v2(opts, action)
+        return
+    require(action != "surface-cut-source", "Surface source requires prism v2")
     if action == "surface-cut-capability":
         require(
             set(opts) == {"algorithm", "sourceSha256"} and opts.get("algorithm") == ALGORITHM,
@@ -186,6 +271,55 @@ def _validate_png(png):
         raise SurfaceChildUnavailable("Invalid surface preview PNG") from exc
 
 
+def _validate_frame_meta(meta, opts, max_faces):
+    if (
+        type(meta) is not dict
+        or set(meta) != FRAME_FIELDS | {"sourceFaces", "projectionId"}
+        or meta["algorithm"] != ALGORITHM_V2
+        or meta["sourceSha256"] != opts["sourceSha256"]
+        or meta["view"] != opts["view"]
+        or type(meta["sourceFaces"]) is not int
+        or not 0 < meta["sourceFaces"] <= max_faces
+        or not _digest(meta["projectionId"])
+        or type(meta["width"]) is not int
+        or meta["width"] != 1000
+        or type(meta["height"]) is not int
+        or meta["height"] != 700
+        or not vector(meta["boundsMinM"], 3, -20, 20)
+        or not vector(meta["boundsMaxM"], 3, -20, 20)
+        or not all(b - a >= 0.0001 for a, b in zip(meta["boundsMinM"], meta["boundsMaxM"]))
+        or not vector(meta["centerM"], 3, -20, 20)
+        or not vector(meta["right"], 3, -1, 1)
+        or not vector(meta["up"], 3, -1, 1)
+        or not _numeric(meta["spanM"], 0.01, 100)
+        or not _numeric(meta["depthMaxMm"], 0.1, 40000)
+    ):
+        raise SurfaceChildUnavailable("Invalid surface source frame")
+    lo, hi = meta["boundsMinM"], meta["boundsMaxM"]
+    extent = [b - a for a, b in zip(lo, hi)]
+    basis = {
+        "front": ([1, 0, 0], [0, 1, 0], 2),
+        "back": ([-1, 0, 0], [0, 1, 0], 2),
+        "right": ([0, 0, -1], [0, 1, 0], 0),
+        "left": ([0, 0, 1], [0, 1, 0], 0),
+        "top": ([1, 0, 0], [0, 0, -1], 1),
+        "bottom": ([-1, 0, 0], [0, 0, -1], 1),
+    }
+    right, up, axis = basis[opts["view"]]
+    if (
+        meta["right"] != right
+        or meta["up"] != up
+        or not all(
+            math.isclose(c, (a + b) / 2, rel_tol=0, abs_tol=1e-10)
+            for c, a, b in zip(meta["centerM"], lo, hi)
+        )
+        or not math.isclose(meta["spanM"], max(math.hypot(*extent) * 1.12, 0.01), rel_tol=1e-10)
+        or not math.isclose(meta["depthMaxMm"], extent[axis] * 1000, rel_tol=1e-10)
+        or projection_id(meta) != meta["projectionId"]
+    ):
+        raise SurfaceChildUnavailable("Invalid surface source projection")
+
+
 def compute_private(action, opts, payloads):
     """Never persists draft derivatives; only authenticated API calls can receive bytes."""
     from starlette.responses import Response
@@ -267,6 +401,11 @@ def compute_private(action, opts, payloads):
             ):
                 raise SurfaceChildUnavailable("Invalid surface capability metadata")
             return meta
+        if action == "surface-cut-source":
+            _validate_frame_meta(meta, opts, max_faces)
+            png = _read_bounded(work / "source-preview.png", MAX_PNG)
+            _validate_png(png)
+            return {**meta, "imagePng": base64.b64encode(png).decode("ascii")}
         result = _read_bounded(work / "derived.glb", MAX_BYTES)
         _validate_glb_framing(result)
         digest = hashlib.sha256(result).hexdigest()
@@ -308,12 +447,16 @@ def compute_private(action, opts, payloads):
             raise InvalidInput("Surface preview PNG pair exceeds limit")
         _validate_png(png)
         _validate_png(source_png)
+        recipe_keys = (
+            ("selectionView", "projectionId", "selection", "depthMm", "through")
+            if opts["algorithm"] == ALGORITHM_V2
+            else ("cutterMinM", "cutterMaxM")
+        )
         return {
             **meta,
-            "algorithm": ALGORITHM,
+            "algorithm": opts["algorithm"],
             "view": opts["view"],
-            "cutterMinM": opts["cutterMinM"],
-            "cutterMaxM": opts["cutterMaxM"],
+            **{key: opts[key] for key in recipe_keys},
             "previewPng": base64.b64encode(png).decode("ascii"),
             "sourcePreviewPng": base64.b64encode(source_png).decode("ascii"),
         }

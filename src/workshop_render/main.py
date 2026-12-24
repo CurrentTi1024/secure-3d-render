@@ -118,6 +118,7 @@ JSON_RESPONSE_LIMITS = {
     "frame": 12 * 1024**2, **dict.fromkeys(PREVIEW_ACTIONS, 8 * 1024**2),
     "inspect": 43 * 1024**2, "rig": 8 * 1024**2,
     "surface-cut-preview": 5 * 1024**2, "surface-cut-capability": 4096,
+    "surface-cut-source": 5 * 1024**2,
 }
 BINARY_ACTIONS = frozenset({"resize", "export", "urdf", "demo", "surface-cut-derive"})
 MAX_REQUEST_BYTES = 68 * 1024**2
@@ -340,7 +341,7 @@ async def run(action: str, request: Request):
             413, "Render request is too large or missing Content-Length", status_code=413,
         )
     worker = getattr(app.state, "worker", _test_worker)
-    with worker.slot(preview=action in PREVIEW_ACTIONS or action == "surface-cut-preview") as slot:
+    with worker.slot(preview=action in PREVIEW_ACTIONS or action in {"surface-cut-preview","surface-cut-source"}) as slot:
         if not slot.acquired:
             return business(
                 503, "Render worker busy", status_code=503, headers={"Retry-After": "1"},

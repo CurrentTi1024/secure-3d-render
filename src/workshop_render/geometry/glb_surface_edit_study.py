@@ -290,7 +290,7 @@ def _cut_triangle(world_tri, lo, hi):
     return outside, _polygon_area(remainder)
 
 
-def _clip_primitive(attrs, faces, world_positions, lo, hi, budget, max_result_faces):
+def _clip_primitive(attrs, faces, world_positions, lo, hi, budget, max_result_faces, *, cutter=None):
     """Classify triangles in bounded NumPy chunks; clip only boundary candidates."""
     retained, crossing = [], []
     source_area = removed = 0.0
@@ -302,10 +302,13 @@ def _clip_primitive(attrs, faces, world_positions, lo, hi, budget, max_result_fa
         )
         require((areas > EPS**2).all(), "Degenerate authored face unsupported")
         source_area += float(areas.sum())
-        lower, upper = tri.min(axis=1), tri.max(axis=1)
-        possible = np.all((upper > lo + EPS) & (lower < hi - EPS), axis=1)
-        # A triangle lying completely on a box plane is outside (touching).
-        inside = possible & np.all((lower >= lo - EPS) & (upper <= hi + EPS), axis=1)
+        if cutter is None:
+            lower, upper = tri.min(axis=1), tri.max(axis=1)
+            possible = np.all((upper > lo + EPS) & (lower < hi - EPS), axis=1)
+            # A triangle lying completely on a box plane is outside (touching).
+            inside = possible & np.all((lower >= lo - EPS) & (upper <= hi + EPS), axis=1)
+        else:
+            possible, inside = cutter.classify(tri)
         boundary = possible & ~inside
         count = int(boundary.sum())
         budget[0] += count
@@ -350,7 +353,10 @@ def _clip_primitive(attrs, faces, world_positions, lo, hi, budget, max_result_fa
 
     for group in crossing:
         for face in group:
-            pieces, inside_area = _cut_triangle(world_positions[face], lo, hi)
+            pieces, inside_area = (
+                _cut_triangle(world_positions[face], lo, hi) if cutter is None
+                else cutter.subtract_triangle(world_positions[face])
+            )
             if inside_area <= EPS**2:
                 output_faces.append(face.tolist())
                 continue
@@ -526,7 +532,7 @@ def inspect_surface_source(data, *, max_faces=MAX_STUDY_FACES, max_texture_pixel
         }
 
 
-def _edit(data, lo, hi, max_result_faces):
+def _edit(data, lo, hi, max_result_faces, *, cutter=None):
     original = _json(data)
     world = _world_matrices(original)
     raw = _bin(data)
@@ -560,7 +566,7 @@ def _edit(data, lo, hi, max_result_faces):
             )
             original_points.append(wp[np.unique(faces)])
             av, af, a0, a1, changed = _clip_primitive(
-                attrs, faces, wp, lo, hi, boundary_budget, max_result_faces
+                attrs, faces, wp, lo, hi, boundary_budget, max_result_faces, cutter=cutter
             )
             counts_before += len(faces)
             area_before += a0
@@ -684,4 +690,20 @@ def edit_surface_glb(
         inspect_glb(data, max_faces=experimental_face_limit)
         result = _edit(data, lo, hi, max_result_faces)
     require(hashlib.sha256(data).hexdigest() == source_sha, "Source bytes changed")
+    return result
+
+
+
+def edit_prism_glb(data, *, cutter, source_face_limit, result_face_limit):
+    """Surface-prism-v2; same GLB writer/reloader invariants as legacy AABB."""
+    require(type(data) is bytes, "Immutable GLB bytes are required")
+    require(type(source_face_limit) is int and 0 < source_face_limit <= MAX_EXPERIMENT_FACES,
+            "Invalid prism source face limit")
+    require(type(result_face_limit) is int and 0 < result_face_limit <= MAX_EXPERIMENT_FACES,
+            "Invalid prism result face limit")
+    source_sha=hashlib.sha256(data).hexdigest()
+    with decode_input():
+        inspect_glb(data,max_faces=source_face_limit)
+        result=_edit(data,None,None,result_face_limit,cutter=cutter)
+    require(hashlib.sha256(data).hexdigest()==source_sha,"Source bytes changed")
     return result
