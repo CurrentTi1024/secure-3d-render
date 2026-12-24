@@ -78,3 +78,22 @@ python -m pytest -q --import-mode=prepend benchmarks/test_solid_prism_study.py
 所有 GLB、PNG 與 JSON 證據皆由上述腳本產生至指定隔離輸出路徑；不要將二進位模型或圖片提交 Git。Git 只保存研究程式、報告與去敏機器結果。
 
 研究專用 regression：23/23（0 skip，3.56s），並使用上述研究分支重跑獨立 process 橢圓結果 SHA-256，符合原始實驗：015f13800f6d61c5798a43bd56bc55439a8ef8015b9b65effd956bee5d4a2f66。研究程式中的 10,000 面上限是實驗範圍，不代表建議上線上限（初始 2,000 面）。
+
+## 7. Linux 單核受限資源驗證（2026-12-25）
+
+既有 Render 本機 Docker image、Python 3.12.16、Manifold3D 3.5.4 Linux CP312 extracted wheel 唯讀掛載；無網路、無對外 port，不修改 production dependency。每例獨立 container：1 CPU、2 GiB（無 swap 增量）、16s CPU soft limit、25s wall timeout。全部 6 例符合預期，無 OOM/restart，測試容器完整移除。不是 HTTP 或真實產品環境壓測。
+
+| 操作（合成資料） | 輸入 → 輸出面數 | 孔壁面數 | 幾何耗時 | cgroup peak |
+|---|---:|---:|---:|---:|
+| 雙材質箱體：矩形盲孔 | 12 → 32 | 12 | 0.062s | 34.7 MiB |
+| 雙材質箱體：橢圓盲孔 | 12 → 160 | 108 | 0.366s | 35.5 MiB |
+| 封閉曲面：偏中心橢圓 | 1,280 → 1,398 | 84 | 1.346s | 36.0 MiB |
+| 封閉曲面：偏中心橢圓 | 5,120 → 5,232 | 104 | 4.898s | 56.4 MiB |
+| 開放箱體 | 拒絕 | — | 0.011s（含 fixture） | 34.1 MiB |
+| 同一 Windows 原檔：橢圓盲孔 | 12 → 160 | 108 | 0.326s | 35.6 MiB |
+
+5,120 面 process RSS peak 65.9 MiB、cgroup CPU 5.154s（含 Python import/啟動）；但原始/產出掃描量 771,628 / 816,431 已逼近 100 萬工作上限，維持初始 2,000 面建議，不因記憶體尚餘空間直接擴大。數字僅研究程序、不含 VTK 繪圖、API、完整 render container 常駐負載。成功案例原始資料不變、材質/texture bytes 保存、孔壁/體積校核通過、anchor 為零。
+
+Linux 與 Windows 各自生成的合成 GLB 不一定是相同 bytes（PNG 編碼差異等）；原檔一致才可比較。掛載完全相同 Windows 原始 GLB（SHA c61a28c5230a3794087b53d14f12e51a343f7aa3bd176a8d46ad700e537e8dea），Linux 橢圓盲孔產出 SHA 015f13800f6d61c5798a43bd56bc55439a8ef8015b9b65effd956bee5d4a2f66，與 Windows 兩個獨立 process 完全一致，僅單例而非任何版本/硬體保證。正式預覽憑證應綁定算法、source digest、projection、selection、depth、derived SHA 及 native build/版本；部署換版或重算 digest 不一致須重新預覽。
+
+重現：唯讀掛載本研究 checkout 到 `/study`、已驗證相容的 extracted wheel 到 `/manifold`，設定 `PYTHONPATH=/study/src:/study/benchmarks:/manifold`、`PYTHONDONTWRITEBYTECODE=1`、`OPENBLAS_NUM_THREADS=1`、`OMP_NUM_THREADS=1`；獨立既有 image 受限 CPU/memory/swap、網路 none、read-only root、tmpfs `/tmp`，執行 `timeout 25s python /study/benchmarks/solid_prism_linux_case.py CASE`。參數 `cabinet-rectangle`、`cabinet-ellipse`、`sphere-3`、`sphere-4`、`open-shell`；同檔 replay 將 Windows generator 的 `source.glb` 唯讀掛載到 `/exact-source.glb` 再跑 `cabinet-ellipse-replay`。每例收集 JSON 與 container exit/OOM/restart 狀態後移除自己的 disposable container。[原始量測](verification/solid-prism-linux-20261225.json)。

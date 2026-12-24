@@ -30,3 +30,5 @@ Runtime d0718e3：Windows Python3.12 + VTK/MinIO/7z 完整回歸 310/310，0 ski
 ## 2026-12-25：GLB 實體挖孔（獨立研究，未啟用）
 
 [研究報告](solid-prism-research-20261225.md)：Windows 合成封閉網格 29 例成功、18 例可控拒絕；研究測試 23/23，未進入正式 runtime/API。5,120 面單例 4.953s 已接近 sweep 上限；建議初始只開放 2,000 面以內單一封閉殼體且通過結構/材質檢查。尚未量測 Linux cgroup RSS、正式模型適用率或真實產品流程。
+
+另補 Linux 1CPU/2GiB 無網路獨立研究容器：6/6 預期結果，無 OOM/restart，1,280 面 1.346s、5,120 面 4.898s/56.4 MiB cgroup peak，5,120 面已逼近 sweep cap。相同原檔跨 Windows/Linux 橢圓單例 SHA 一致；[詳細數據](verification/solid-prism-linux-20261225.json)，仍建議初始 2,000 面實驗模式，不宣稱正式上線。
