@@ -22,3 +22,7 @@ chore/workshop-v24-cleanup 基於 main 4370415；正式 src、Dockerfile、依�
 ## V2.4 Compose 候選回歸（2026-12-24）
 
 `feat/workshop-v24-compose` 基於已驗收清理 48898f5；Windows Python3.12.14、VTK9.7.3、Mesa CPU：**259/259，0 skip，11.43s**，Ruff PASS。實際重新 build Linux Docker 1CPU/2GiB 且不發布任何 Render port，5 個 synthetic indexed vertex case 全部真 HTTP/PNG 與 exact budget 檢查通過，無 OOM、來源 SHA 不變：[25 萬／50 萬頂點資料](verification/vertex-budget-sweep-20261224.md)。這是本機隔離短測，不是 formal Image2CAD 產物或公司容量驗收。整站 Compose E2E 於 API repo 統一記錄。
+
+## 2026-12-25：GLB 視覺裁切 V2 驗收（功能分支）
+
+Runtime d0718e3：Windows Python3.12 + VTK/MinIO/7z 完整回歸 310/310，0 skip、Ruff PASS；Linux CPU 私有 source/preview/derive 12/12，含 100萬面三形狀 preview 3.97–4.10s，derive 2.17–2.57s，1CPU/2GiB cgroup peak 960.67MiB、OOM/restart=0。6 無效輸入可控拒絕，外邊裁切非零 anchor 供 API 拒絕；source/derived SHA、圖片/材質一致。跨倉 API 407/407 及會員 Web 36 POST 全四形狀與儲存/重開七視角通過。隔離資源已清理；正式公司環境尚未驗證。[技術文件](surface-prism-v2.md)／[機器結果](verification/surface-prism-v2-http-20261225.json)。

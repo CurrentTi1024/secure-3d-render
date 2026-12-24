@@ -15,3 +15,7 @@
 | D25 | 以最小必要機制維持正確邊界、保護資料、可維護及異常恢復，不加重複設計。變更從最新 main 開新分支，通過 review/test 後推送分支，由公司端合併，不直接推 main。 |
 
 現行技術限制及外部驗收缺口見 [放行清單](release-todo.md)。修改決策時更新本頁和對應唯一契約，不維護另一版平行草案。
+
+## D26（2026-12-25，功能分支）
+
+GLB 視覺裁切採用 surface-prism-v2 canonical 投影 ID + 簡單閉合 2D 輪廓 + 深度，所有派生結果由同一份 recipe、revision 與 SHA 驗收。新輪廓工具共享原 writer，無新增 PG schema；保留 anchor 拒絕及子程序預算，正式服務預設 off，solid cavity 不開放。[技術驗證](surface-prism-v2.md)。

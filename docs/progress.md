@@ -16,3 +16,7 @@
 ## 整站編排候選（2026-12-24）
 
 Render `feat/workshop-v24-compose` 以已驗收清理分支 48898f5 為基準；API、Frontend 同名分支協作。現行 V2.4 API 契約保持不變，整站 Compose 唯一公開 Web 入口。Render 提供既有私有接口，限制容器執行緒並停用信任 proxy headers。完成本機 259/259 CPU 回歸；Linux 端到端由 API/Compose 驗收入口統一記錄，不宣稱正式生成服務或公司環境完成。
+
+## 2026-12-25：GLB 視覺裁切（獨立 feat/workshop-glb-cut-tools）
+
+Runtime d0718e3：Render 310/310 本機回歸；1CPU/2GiB 真實私有 HTTP 12/12（六視角及 50萬／100萬面），無 OOM；跨倉 API 407/407，會員真實 Web 36 POST 完成四形狀、儲存及重開七視角。文件與 [資源驗收](surface-prism-v2.md) 齊全；功能分支待公司正式整合，未合併 main。已清理隔離 QA 容器。

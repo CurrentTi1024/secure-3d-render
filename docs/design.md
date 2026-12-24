@@ -53,3 +53,7 @@ API 倉庫提供唯一整站 Compose；Render 以容器 `0.0.0.0:8921` 監聽、
 ## 代碼入口
 
 src/workshop_render/main.py 統一 HTTP 邊界；protocol.py/strict_json.py/ingress_integrity.py 驗證；geometry/ 解析、FK、LOD、組裝；scene.py 組合 compute；renderer.py VTK；runtime.py/scheduling.py native 生命週期。surface_edit.py/surface_edit_worker.py 為隔離子進程、feature gate，沒有公開 solid cavity 路由。非必要研究工具與正式 runtime 分離。
+
+## GLB 真實正交影像裁切（2026-12-25 功能分支）
+
+surface-prism-v2 以 canonical source PNG + projectionId 將瀏覽器 2D 框選映射至模型 authored frame，使用有深度的矩形、圓／橢圓或簡單凹多邊形 prism，僅移除表面。共用 GLB writer，保留材質、UV、SHA/revision fence、anchor 守衛、native 資源限制。完整 [私有契約與流程](surface-prism-v2.md)，正式服務預設關閉，V1 留作相容，不提供 solid cavity。
