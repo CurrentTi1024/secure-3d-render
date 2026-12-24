@@ -17,8 +17,25 @@ def assemble(nodes, assets, *, face_limit=None):
     require(len(remaining) == len(nodes))
     resolved = {}
     local_models = {}
+    source_counts = {}
     parts = []
     faces = embedded_pixels = vertices = visuals = 0
+
+    def counts(model, rig):
+        shapes = [model.geometry[model.graph[g][1]] for g in model.graph.nodes_geometry]
+        return (sum(len(mesh.faces) for mesh in shapes),
+                sum(len(mesh.vertices) for mesh in shapes),
+                len(shapes),
+                model.metadata.get("urdf_glb_texture_pixels" if rig else "glb_texture_pixels", 0))
+
+    def check_budget(counts):
+        nfaces, nvertices, nvisuals, npixels = counts
+        require(faces + nfaces <= face_limit, "Scene triangle budget exceeded")
+        require(vertices + nvertices <= SCENE_VERTEX_LIMIT
+                and visuals + nvisuals <= SCENE_VISUAL_LIMIT,
+                "Scene vertex or visual budget exceeded")
+        require(embedded_pixels + npixels <= 32_000_000, "Scene texture pixel budget exceeded")
+
     while remaining:
         ready = [
             n for n in remaining.values() if not n.get("parentId") or n["parentId"] in resolved
@@ -33,6 +50,14 @@ def assemble(nodes, assets, *, face_limit=None):
             key = (node["asset"], tuple(scale), tuple(sorted(joints.items())))
             if key not in local_models:
                 links = {}
+                known = source_counts.get(node["asset"])
+                if known is None and not isinstance(source, bytes):
+                    known = counts(source, False)
+                # Pose/positive scale does not alter triangle, vertex, visual
+                # or texture counts. Once a native source was decoded, refuse
+                # later distinct poses before materializing another mesh copy.
+                if known is not None:
+                    check_budget(known)
                 if isinstance(source, bytes):
                     model, links, _ = urdf.articulate(source, joints, scale)
                 else:
@@ -41,24 +66,18 @@ def assemble(nodes, assets, *, face_limit=None):
                     if np.any(scale != 1):
                         model = source.copy()
                         model.apply_transform(np.diag([*scale, 1]))
-                num_faces = sum(
-                    len(model.geometry[model.graph[g][1]].faces)
-                    for g in model.graph.nodes_geometry
-                )
-                local_models[key] = (model, links, num_faces)
-            model, links, num_faces = local_models[key]
-            # Reusing a model never exempts its instances from the visible face budget.
-            faces += num_faces
-            require(faces <= face_limit, "Scene triangle budget exceeded")
-            vertices += sum(len(model.geometry[model.graph[g][1]].vertices)
-                            for g in model.graph.nodes_geometry)
-            visuals += len(model.graph.nodes_geometry)
-            require(vertices <= SCENE_VERTEX_LIMIT and visuals <= SCENE_VISUAL_LIMIT,
-                    "Scene vertex or visual budget exceeded")
-            embedded_pixels += model.metadata.get(
-                "urdf_glb_texture_pixels" if links else "glb_texture_pixels", 0
-            )
-            require(embedded_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
+                actual = counts(model, bool(links))
+                check_budget(actual)
+                source_counts[node["asset"]] = actual
+                local_models[key] = (model, links, actual)
+            model, links, actual = local_models[key]
+            # Reuse never exempts an instance from visible resource accounting.
+            check_budget(actual)
+            nfaces, nvertices, nvisuals, npixels = actual
+            faces += nfaces
+            vertices += nvertices
+            visuals += nvisuals
+            embedded_pixels += npixels
             world = tm.transformations.euler_matrix(*np.radians(node["rotation"]))
             world[:3, 3] = np.array(node["position"]) / 1000
             basis = np.eye(3)

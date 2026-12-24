@@ -20,7 +20,7 @@ from defusedxml.ElementTree import fromstring
 
 from ..errors import decode_input
 from . import sevenzip_decode as sevenzip
-from .glb import MAX_BYTES, binary, read_visual_mesh, require
+from .glb import MAX_BYTES, binary, read_visual_mesh, require, require_triangle_mesh
 from .surfaces import FACE_LIMIT, ImportIssue, dae_surface, obj_surface
 
 XML_LIMIT = 2 * 1024**2
@@ -364,14 +364,15 @@ def mesh_file(name, data):
 
 def decode_glb_visual(data):
     try:
-        src, pixels = read_visual_mesh(data, max_texture_pixels=MAX_GLB_MESH_PIXELS)
+        src, pixels = read_visual_mesh(data, max_texture_pixels=MAX_GLB_MESH_PIXELS,
+                                       max_vertices=1_500_000)
         parts = []
         rendered_pixels = 0
         for key in src.graph.nodes_geometry:
             matrix, geometry = src.graph[key]
             mesh = src.geometry[geometry]
-            require(isinstance(mesh, tm.Trimesh) and len(mesh.faces) > 0)
-            require(np.isfinite(mesh.vertices).all() and np.isfinite(matrix).all())
+            require_triangle_mesh(mesh, vertex_limit=1_500_000, face_limit=FACE_LIMIT)
+            require(np.isfinite(matrix).all())
             require(np.allclose(matrix[3], [0, 0, 0, 1]))
             if mesh.visual.kind == "texture":
                 material = mesh.visual.material
@@ -388,6 +389,36 @@ def decode_glb_visual(data):
         ) from exc
 
 
+def preflight_ply(data):
+    """Bound declared PLY rows before a generic parser allocates per-row arrays."""
+    require(0 < len(data) <= MAX_BYTES)
+    header = data[:64 * 1024]
+    pos = header.find(b"\nend_header")
+    require(pos >= 0, "Invalid PLY header")
+    newline = header.find(b"\n", pos + 1)
+    require(newline >= 0 and header[pos + 1:newline].strip() == b"end_header",
+            "Invalid PLY header")
+    elements = {}
+    ascii_mode = False
+    for line in header[:newline].splitlines():
+        fields = line.split()
+        if fields[:1] == [b"format"]:
+            require(len(fields) == 3 and fields[2] == b"1.0")
+            ascii_mode = fields[1] == b"ascii"
+        elif fields[:1] == [b"element"]:
+            require(len(fields) == 3 and fields[1] not in elements
+                    and len(fields[2]) <= 8 and fields[2].isdigit())
+            elements[fields[1]] = int(fields[2])
+    require(elements.get(b"vertex", 0) <= 1_500_000
+            and elements.get(b"face", 0) <= FACE_LIMIT
+            and sum(elements.values()) <= 2_500_000,
+            "Scene vertex or visual budget exceeded")
+    if ascii_mode:
+        # Standard ASCII PLY has one row per element, allowing trailing CR/LF.
+        require(data.count(b"\n", newline + 1) <= sum(elements.values()) + 64,
+                "Scene vertex or visual budget exceeded")
+
+
 def decode_mesh(name, data):
     ext = PurePosixPath(name).suffix.lower()
     if ext == ".obj":
@@ -398,7 +429,9 @@ def decode_mesh(name, data):
         obj = tm.load_mesh(io.BytesIO(data), file_type="stl", process=False, allow_remote=False)
     elif ext == ".ply":
         # Only parse PLY vertex and face data. Never resolve texture references.
-        result = tm.exchange.ply.load_ply(io.BytesIO(data), resolver=None, fix_texture=False)
+        preflight_ply(data)
+        result = tm.exchange.ply.load_ply(io.BytesIO(data), resolver=None, fix_texture=False,
+                                          skip_materials=True)
         if "faces" not in result:
             return None
         obj = tm.Trimesh(vertices=result["vertices"], faces=result["faces"], process=False)
@@ -406,8 +439,7 @@ def decode_mesh(name, data):
         raise ImportIssue("Use STL, OBJ, static DAE, PLY or self-contained static GLB visual meshes.")
     if obj is None:
         return None
-    require(0 < len(obj.faces) <= FACE_LIMIT and np.isfinite(obj.vertices).all())
-    return obj
+    return require_triangle_mesh(obj, vertex_limit=1_500_000, face_limit=FACE_LIMIT)
 
 
 def primitive(node):
@@ -479,6 +511,7 @@ def _articulate(data, values, scale):
                 local[:3, :] = (axes.T @ np.diag(scale) @ axes) @ local[:3, :]
             parent = world[name] @ local @ np.diag([*mesh_scale, 1])
             for mesh, mesh_transform in decoded.parts:
+                require_triangle_mesh(mesh, vertex_limit=1_500_000, face_limit=FACE_LIMIT)
                 faces += len(mesh.faces)
                 vertices += len(mesh.vertices)
                 require(faces <= FACE_LIMIT and vertices <= 1_500_000 and part_index < 512)
