@@ -1,5 +1,6 @@
-# V2.3 four-replica dense scene capacity (Windows Docker)
+# Historical four-replica dense scene capacity evidence (Windows Docker, 2026-12-23)
 
+**僅供原始測量與重現；不作現行版本設計／配置。新基線見 [V2.4 2GiB 容量](render-2g-capacity-20261224.md) 與 [現行設計](../design.md)。**
 **Failed production gate at 4 RPS. Do not infer an SLA.** Run date 2026-12-23, host Intel i5-12400F 6 physical cores/12 logical; Docker Linux engine, CPU renderer llvmpipe, image workshop-render:v2.3-local sha256:3fe2d9dd09d0b64701c10991c9dc08de526b04f89f83a0ee17bbc32d47625981. Four isolated containers, hard 1 CPU, 1 GiB RAM, 1 GiB memory+swap total, default WORKER_MAX_INFLIGHT=3; only loopback-published random ports, independent synthetic token. Synthetic wavy mesh: 999,698 triangles, 18,012,172 bytes (~17.18 MiB); repeated cold parse/HTTP multipart POST /api/v1/render/frame, validate code=0 and PNG signature. Each rate phase 12 seconds fixed arrival, round robin, completion drain included. Memory/CPU sampled by docker stats, not exact high-watermark; p50/p95 of **successful responses only**. No enterprise storage, AI, PG, browser, ingress, K8s scheduling/throttling or sustained soak included.
 
 | Replicas | Offered RPS | OK / attempts | Completed success RPS | p50 ms | p95 ms | max sampled CPU %/replica | max sampled memory MiB/replica |
@@ -80,4 +81,4 @@ python benchmarks/v23_lod_soak.py capacity-result-lod-soak.json 90 2
 python benchmarks/v23_lod_soak.py capacity-result-lod-soak-1rps.json 60 1
 
 All capacity scripts are synthetic and local-only, no CAD source disclosure or remote side effects.
-2026-12-23 follow-up: real vendor URDF + synthetic million-face GLB four-replica mixed load (four independent workspaces) no longer supports 1 RPS as a no-rejection baseline. See [mixed vendor capacity and raw evidence](v23-mixed-vendor-capacity.md). Do not overwrite the synthetic historical results above; the mixed workload is a materially different and harder case.
+2026-12-23 follow-up: real vendor URDF + synthetic million-face GLB four-replica mixed load (four independent workspaces) no longer supports 1 RPS as a no-rejection baseline. See [mixed vendor capacity and raw evidence](baseline-mixed-vendor-capacity-20261223.md). Do not overwrite the synthetic historical results above; the mixed workload is a materially different and harder case.

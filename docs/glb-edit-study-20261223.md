@@ -1,5 +1,6 @@
 # GLB geometry editing study — 2026-12-23
 
+**歷史測量／研究證據，非現行規格與放行狀態。** 請參閱 [V2.4 現行設計](design.md)、[最終驗收索引](verification.md)。
 **Experimental only / 獨立研究分支。** Based on Render candidate `89b937214137fcd3c3fc6f22529340bea14edb04`; no production API/UI, no URDF changes, no merge into main. The study exercises real geometry edits (not a transparent overlay or simulated hole) and renders resulting GLB via the existing server loader.
 
 ## Two distinct operations

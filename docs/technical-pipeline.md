@@ -1,6 +1,6 @@
 # 關鍵技術鏈路
 
-本頁分開說明三件事：**正式 Web 的私有資產與算圖服務**、**正式 Web 的 2D 拖曳預覽**、**離線 HTML 原型自己的 Canvas 2D 算圖**。它們不是同一條前端算圖路徑。產品範圍、服務細節與實測紀錄分別見[需求](requirements.md)、[設計](design.md)、[私有算圖工作程序](v2-render-worker.md)與[驗證紀錄](verification.md)。
+本頁分開說明三件事：**正式 Web 的私有資產與算圖服務**、**正式 Web 的 2D 拖曳預覽**、**離線 HTML 原型自己的 Canvas 2D 算圖**。它們不是同一條前端算圖路徑。產品範圍、服務細節與實測紀錄分別見[需求](requirements.md)、[設計](design.md)、[私有算圖工作程序](design.md)與[驗證紀錄](verification.md)。
 
 ## 1. 正式 Web：匯入、保留來源、伺服器算圖
 
@@ -20,7 +20,7 @@ sequenceDiagram
         API->>Worker: 檢查 GLB 與幾何
         Worker->>Worker: 驗證嵌入資源與預算，再以 Trimesh 載入
         Worker-->>API: 尺寸與可選的伺服器端互動簡化網格
-        API->>Store: 保存私有 model.glb 與版本中繼資料
+        API->>Store: 保存私有 來源及 manifest
     else 展開的 URDF 或相依檔壓縮包
         API->>Worker: 私有 URDF 和 rig 檢查
         opt 檔案是 7z
@@ -28,11 +28,11 @@ sequenceDiagram
         end
         Worker->>Worker: 驗證 XML、相依路徑、樹狀結構與視覺面網格
         Worker-->>API: 靜態 GLB、關節與連桿資料
-        API->>Store: 保存原始來源與靜態 GLB、尺寸及版本
+        API->>Store: 保存原始來源、必要衍生與尺寸 manifest
     end
     API-->>Web: 模型識別碼與必要中繼資料，不回傳來源檔
 
-    User->>Web: 開啟六視角或編輯場景
+    User->>Web: 開啟七視角或編輯場景
     Web->>API: 要求影像或傳入場景、相機與操作參數
     API->>Store: 依資產版本取出來源，核對內容摘要
     API->>Worker: 私有請求帶入資產、實例與關節資料
@@ -41,13 +41,13 @@ sequenceDiagram
     VTK->>VTK: CPU 模式使用 OSMesa 與 llvmpipe
     VTK-->>Worker: RGBA 像素
     Worker-->>API: PNG 或拾取、量測結果
-    API-->>Web: 六視角 PNG，或編輯影像及有限互動中繼資料
+    API-->>Web: 七視角 PNG，或編輯影像及有限互動中繼資料
 ```
 
-- **GLB 範圍。** 靜態、自包含 GLB 2.0，帶 JSON 與單一內嵌 BIN。支援三角形 primitive、JPEG/PNG 嵌入貼圖；拒絕外部 URI、skin、動畫、morph target、稀疏 accessor 與 glTF extensions。每個 GLB 最多 32 MiB、100 萬三角形，貼圖長邊至多 4096 像素，直接匯入的總貼圖預算為 3200 萬像素；URDF 中引用 GLB 有較低且另計的貼圖預算。**材質不是完整 glTF PBR**：目前 VTK 接上基本顏色或底色貼圖、UV、頂點／面色及固定光照參數，不承諾 metallic/roughness、normal map、材質透明度與其他 PBR 通道等同於原製作工具。PNG 背景有 alpha，並不代表場景材質完整支援透明混合。
+- **GLB 範圍。** 靜態、自包含 GLB 2.0，帶 JSON 與單一內嵌 BIN。支援三角形 primitive、JPEG/PNG 嵌入貼圖；拒絕外部 URI、skin、動畫、morph target、稀疏 accessor 與 glTF extensions。每個 GLB 最多 32 MiB；exact 100 萬三角形，display-only source 最多 150 萬，貼圖長邊至多 4096 像素，直接匯入的總貼圖預算為 3200 萬像素；URDF 中引用 GLB 有較低且另計的貼圖預算。**材質不是完整 glTF PBR**：目前 VTK 接上基本顏色或底色貼圖、UV、頂點／面色及固定光照參數，不承諾 metallic/roughness、normal map、材質透明度與其他 PBR 通道等同於原製作工具。PNG 背景有 alpha，並不代表場景材質完整支援透明混合。
 - **URDF 壓縮包。** 獨立 URDF 不得缺少其引用的外部網格；有相依檔就一起放入 ZIP／未加密 7z，保留資料夾結構。包內必須只有一個已展開的 `.urdf`。ZIP 接受 stored/deflate；7z 先用受限子程序解碼，再繼續同一套 ZIP／URDF 檢核。上傳至多 32 MiB、展開合計至多 64 MiB、包內項目至多 256，且單一 URDF XML 至多 2 MiB。封鎖加密、路徑穿越、連結、惡意或不相容的封裝結構；相對路徑／`package://` 必須在包內找到唯一檔案。不啟動 ROS、不上網抓相依檔，也不從本機路徑補檔。具體解碼限制以 `sevenzip_decode.py` 為準。
-- **保留原始來源。** API 私有保存經驗證的 `model.glb`；URDF 家族另外保存未轉寫的 `source.urdf`、`source.zip` 或 `source.7z` 與各自摘要。編輯關節時以原始來源重建 articulated pose，而不是在靜態 GLB 上猜測關節。可選的 `interaction.glb` 只供伺服器端使用，且不是「每次互動」必經路徑。實際儲存配置與資料邊界見[設計](design.md)。
-- **輸出分流。** 六視角採共用構圖、透明背景的前／後／左／右／上／下 512×360 PNG，回傳視圖不附可編輯幾何。編輯影格是 1000×700 PNG，可附相機基底、選取 ID、移動分層等白名單欄位。選取由 VTK 表面拾取完成；兩點量測回傳表面兩點的距離（mm），未命中表面不是 0 mm。正式 Web 不下載原始網格或貼圖檔來做 WebGL 算圖；這個架構也不阻止使用者對已看到的 PNG 或畫面截圖。
+- **保留原始來源。** API 管理 PG manifest 與私有 MinIO 檔案；確切路徑見 [API V2.4 架構與 PG](https://github.com/CurrentTi1024/secure-3d-render-api/blob/main/docs/v2.4/Workshop_V2.4_Architecture_and_PG.md)。原始 URDF 家族依賴用於 articulated pose，而非從靜態 GLB 猜關節；衍生代理只供私有顯示，不修改來源。
+- **輸出分流。** 新資產七視角採前／後／左／右／上／下／等角 512×360 PNG，舊六視角仍可讀，回傳視圖不附可編輯幾何。編輯影格是 1000×700 PNG，可附相機基底、選取 ID、移動分層等白名單欄位。選取由 VTK 表面拾取完成；兩點量測回傳表面兩點的距離（mm），未命中表面不是 0 mm。正式 Web 不下載原始網格或貼圖檔來做 WebGL 算圖；這個架構也不阻止使用者對已看到的 PNG 或畫面截圖。
 
 ### URDF 定義與產品支援的區別
 
@@ -59,7 +59,7 @@ sequenceDiagram
 | 外觀 | 使用 `visual`；支援 box/sphere/cylinder 及有面資料的 STL、OBJ、PLY、靜態 DAE、自包含靜態 GLB 子網格。能解析支援的多邊形面，僅有點或線而沒有有效面的模型無法用於算圖／拾取。URDF 素材不會任意讀取 OBJ/DAE 的外部材質或貼圖；另有內嵌 GLB 貼圖及 URDF RGBA 色彩的受限支援。 |
 | 碰撞與運動 | 不使用 `collision` 或 `inertial` 建立物理場景，也不因 `visual` 遺漏就改用 collision mesh。使用正向運動學算出姿態：子連桿 = 父連桿 × 關節原點 × 關節運動；組裝末端沿指定 parent/link 變換。沒有碰撞檢查、逆向運動學、軌跡規劃、控制器或真實機台安全驗證。 |
 | 座標與單位 | URDF 原始長度 m、轉角 rad；將 ROS Z-up 轉成算圖 Y-up，幾何內部以 m。場景 API 的位置、尺寸、量測是 mm，實例 Euler 旋轉是度；原生關節值仍以 rad/m 傳輸（Web 顯示可換算）。模型尺寸校正使用 mm 作為唯一儲存單位；原生關節模型要求等比縮放，標準庫模型鎖定尺寸。 |
-| 共同上限 | 單場景最多 24 個實例；API 合併後的獨立資產總大小 64 MiB，私有 worker multipart body 68 MiB，單模型至多 100 萬面，整個場景按實例計至多 150 萬三角形。上限與 worker 併發拒絕策略不代表已驗證的生產容量。 |
+| 共同上限 | 單場景最多 24 個實例；API 合併後的獨立資產總大小 64 MiB，私有 worker multipart body 68 MiB，exact 單模型 100 萬面、場景 150 萬面；display-only 場景原始 300 萬／實際顯示 100 萬面，native articulation 保真。上限與 worker 併發拒絕策略不代表已驗證的生產容量。 |
 
 ## 2. 正式 Web：拖曳是一層 2D 回饋，放開才取得新影格
 
@@ -110,7 +110,7 @@ flowchart TD
 
 - `prototypes/prototype-v2.html` 的內嵌編輯器在瀏覽器直接執行。它用程式化示範網格、局部關節變換、`projectFrame` 與 `paint` 做正交投影、三角形填色及 `depth`／`ids` 緩衝，再透過 Canvas 2D 呈現。點擊可讀取 ID 和深度，回推場景座標，不需呼叫正式 Web 的 VTK 拾取 API。
 - 本地平移與移動在拖曳前後採同一繪製品質。若只需同步選取／undo 等介面，放開時保留已畫好的影格，不無故重新畫同一姿態；需要清除量測標記時才更新畫面。旋轉拖曳仍可以暫用低解析度繪製。
-- 這是能獨立操作的示範，不是 VTK 或正式匯入服務，沒有 WebGL 取回原始資產的路徑。原型可檢查支援的本地檔案，未知真實模型不承諾和後端同等解碼／預覽；7z 必須用正式 Web。15 步示範用內建資料完成，不下載 GLB／URDF 範例、不送出正式報名。原型中的六視角是示範影像或本地算圖，不能拿來證明正式六視角 API 的相容性。
+- 這是能獨立操作的示範，不是 VTK 或正式匯入服務，沒有 WebGL 取回原始資產的路徑。原型可檢查支援的本地檔案，未知真實模型不承諾和後端同等解碼／預覽；7z 必須用正式 Web。18 步示範用內建資料完成，不下載 GLB／URDF 範例、不送出正式報名。原型中的多視角是示範影像或本地算圖，不能拿來證明正式七視角 API 的相容性。
 
 ### 正式 Web、localhost 樣式預覽與官網權限
 
@@ -120,9 +120,9 @@ flowchart TD
 | 倉庫 | 實作 |
 | --- | --- |
 | Scene | [GLB](../src/workshop_render/geometry/glb.py)、[URDF](../src/workshop_render/geometry/urdf.py)、[7z 解碼](../src/workshop_render/geometry/sevenzip_decode.py)、[場景組裝](../src/workshop_render/geometry/assembly.py)、[算圖](../src/workshop_render/renderer.py)、[CPU 模式](../src/workshop_render/runtime.py) |
-| API | `src/workshop_api/assets.py`、`scenes.py`、`routes/drafts.py`、`render_client.py` |
+| API | `src/workshop_api/platform/editor.py`、`render_client_v1.py`、`render_request.py`（V2.4 現行模組） |
 | Frontend | `src/features/editor/Studio.tsx`、`prototypes/prototype-v2.html`；Chrome 原型相關驗證位於 `tests/e2e/prototype-v2-*.test.cjs` |
 
 驗證結果、部署環境和已知限制請以[驗證紀錄](verification.md)及[容量紀錄](capacity.md)為準。三張圖描述實際資料與互動流程，不是效能或硬體容量承諾。
 
-2026-12-23 V2.3 補充：現行互動顯示採場景面額動態分配與來源/團隊/cap cache，原始檔不因顯示降面而修改；native URDF link reduction 尚未上線。CPU／記憶體占用、Pod 的建議 request/limit、真實四隊混合壓測、以及生成/匯入後預處理提案請參見 [最新 V2.3 混合容量報告](v23-mixed-vendor-capacity.md#資源占用與動態降面設計2026-12-23-補充)。舊版容量值為歷史測試，不再作為 V2.3 上線建議。
+V2.4 現行動態 LOD：現行互動顯示採場景面額動態分配與來源/團隊/cap cache，原始檔不因顯示降面而修改；native URDF link reduction 尚未上線。CPU／記憶體占用、Pod 建議、真實混合壓測與 RPS 公式請見 [最新 2GiB 容量實測](verification/render-2g-capacity-20261224.md)。

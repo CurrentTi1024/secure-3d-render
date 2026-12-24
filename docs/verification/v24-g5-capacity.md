@@ -39,7 +39,7 @@ by verified name/ID. Phase 1 cgroup peak touched 1GiB on one replica, so
 **there is no demonstrated memory headroom**. 1 RPS was zero-reject for
 this bounded synthetic warm scope only; 2 RPS had 1.7% 503 and is not a
 zero-reject result. A lower baseline for mixed public URDF and synthetic
-dense GLB was observed in V2.3 (see v23-mixed-vendor-capacity.md); this
+dense GLB was observed in V2.3 (see baseline-mixed-vendor-capacity-20261223.md); this
 synthetic two-GLB experiment does not supersede that workload.
 
 CPU cost including rejected overhead: 63.088/60 = 1.051 core-s/success

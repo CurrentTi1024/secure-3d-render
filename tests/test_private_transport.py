@@ -1,4 +1,4 @@
-"""V2.3 private transport and real raster orientation acceptance."""
+"""Private transport and real raster orientation acceptance."""
 
 import asyncio
 import base64
@@ -183,4 +183,3 @@ def test_asymmetric_preview_pixels_match_world_axes(monkeypatch, action):
             assert np.array_equal(np.argsort(-centers[:, 1]), np.argsort(positions @ up)), view
 
     execute(monkeypatch, scenario)
-

@@ -1,5 +1,6 @@
 # Private Render multipart integrity and diagnostic candidate
 
+**僅供原始測量與重現；不作現行版本設計／配置。新基線見 [V2.4 2GiB 容量](render-2g-capacity-20261224.md) 與 [現行設計](../design.md)。**
 ## Motivation and evidence (not root-cause closure)
 
 Second actual 30-minute warm retest on baseline `de8d96a` captured
@@ -165,8 +166,8 @@ limit/OOM events. All owned disposable containers removed; independent
 exact-label checks empty. Copied pure Python test dependency mount
 also removed. No shared production cache or company data.
 
-[Actual numeric results](verification/ingress-integrity-20261223/http-report.json),
-[sanitized correlation trace](verification/ingress-integrity-20261223/numeric-ingress-trace.txt).
+[Actual numeric results](ingress-integrity-20261223/http-report.json),
+[sanitized correlation trace](ingress-integrity-20261223/numeric-ingress-trace.txt).
 This validates the independent guard and real diagnostic distinction,
 not the spontaneous original byte-corruption cause. API sender
 integration and actual instrumented warm incident gate remain required.

@@ -1,5 +1,6 @@
 # Linux 單核高面數 Render 測試
 
+**歷史測量／研究證據，非現行規格與放行狀態。** 請參閱 [V2.4 現行設計](design.md)、[最終驗收索引](verification.md)。
 2026-12-22，Render POST 候選版 `39dd247`。雲端 AMD EPYC 9V74、Linux 6.18.64、Python 3.12、VTK 9.7.3，程序實際回報 `vtkEGLRenderWindow`、Mesa llvmpipe（LLVM 19.1.7，256 bit）；無 GPU。執行環境可見 9 個邏輯 CPU／約 9.73 GiB RAM；每場景另啟一個 Uvicorn 程序，`taskset -c 0` 綁同一邏輯 CPU，VTK／Mesa 單執行緒設定，`WORKER_MAX_INFLIGHT=1`，無重疊發送。這不是 Kubernetes CPU quota 或專屬實體核心。
 
 合成單材質格網，獨立資產各有不同幾何比例；非企業、廠商實檔。走真實 loopback HTTP multipart POST、場景載入及 1000×700 PNG；含固定視角、相同 payload 一次首請求與四次同內容重送。因此重送不代表逼近最壞冷載入，四筆樣本不報 p95。核秒為 Worker 的 Linux 計帳，峰值為該程序的 OS VmHWM，包含啟動與整輪請求，不包含客戶端、共用節點或容器 page cache。

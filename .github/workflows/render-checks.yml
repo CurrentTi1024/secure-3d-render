@@ -1,8 +1,8 @@
-name: Render V2.3 checks
+name: Render checks
 on:
   pull_request:
   push:
-    branches: [main, "feat/workshop-glb-cut-v25"]
+    branches: ["**"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -66,7 +66,7 @@ jobs:
           test "$ready" = 1
           test "$(docker inspect --format '{{.Config.User}}' "$id")" = '10001:10001'
           test "$(docker inspect --format '{{.State.OOMKilled}}' "$id")" = false
-      - name: Actual isolated V2.5 protected surface-cut density gates
+      - name: Actual isolated protected surface-cut density gates
         shell: bash
         run: |
           set -euo pipefail

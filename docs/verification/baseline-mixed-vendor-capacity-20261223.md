@@ -1,5 +1,6 @@
-# V2.3 真實廠商 URDF × 百萬面 GLB 混合 Render 壓測
+# 歷史 2026-12-23 真實廠商 URDF × 百萬面 GLB 混合 Render 壓測
 
+**僅供原始測量與重現；不作現行版本設計／配置。新基線見 [V2.4 2GiB 容量](render-2g-capacity-20261224.md) 與 [現行設計](../design.md)。**
 2026-12-23 Windows Docker Desktop/Linux, Intel i5-12400F (6C/12T), VTK + Mesa llvmpipe **CPU**。四個隔離 replica，每個 hard limit 1 CPU、單一 in-flight、memory/swap same cap；loopback only。測試不使用公司資料或 GPU，無正式 K8s/Ingress/S3 transport；optional shared MinIO proxy cache 未啟用。測試的機台採合成曲面 GLB（999,698 facets, 18,012,172 bytes），**真實官方** URDF ZIP: AgileX Nero、AgileX gripper、Unitree B1/G1。
 
 | 場景 | 原始可見三角面 | 實際顯示面 (上限 1M) |
@@ -46,7 +47,7 @@ python benchmarks/v23_mixed_vendor_soak.py <public-fixtures-ready-dir> baseline-
 python benchmarks/v23_mixed_vendor_soak.py <public-fixtures-ready-dir> optimized-4team.json --image workshop-render:v23-mixed-opt-local --memory-mib 1536 --rates 0.5 1 --teams 4
 ```
 
-Evidence JSON (all per-request status, face counts, latency and cgroup measurements; no source file contents or credentials): `performance/v23-mixed-baseline-1team.json`, `performance/v23-mixed-baseline-4team.json`, `performance/v23-mixed-optimized-4team.json`. The first report was produced before CLI memory/team options were added (hardcoded 1024 MiB/one scope); normalized metadata is explicitly noted.
+Evidence JSON (all per-request status, face counts, latency and cgroup measurements; no source file contents or credentials): `../performance/v23-mixed-baseline-1team.json`, `../performance/v23-mixed-baseline-4team.json`, `../performance/v23-mixed-optimized-4team.json`. The first report was produced before CLI memory/team options were added (hardcoded 1024 MiB/one scope); normalized metadata is explicitly noted.
 
 
 ## 資源占用與動態降面設計（2026-12-23 補充）
@@ -97,7 +98,7 @@ flowchart LR
 - 同一 scope、source SHA256、演算法版本、face-cap 命中則重用衍生 GLB；姿態本身不必重新降面，模型增減/面額改變、來源修改、scope 變化或 eviction 才可能 miss。local LRU 是現有預設機制；可選共享 MinIO cache 已於本機驗證但預設關閉，正式 IAM/TLS/quota/lifecycle 待驗。之前合成 1,996,570 面場景，同 scope 跨 Pod cold 7.802s、shared hit 1.613s，並非真實多隊場景 SLA。即使命中，原始來源傳輸與預檢成本仍存在。
 - 下一階段可評估 AI 生成完成後／模型匯入後非同步預先產生常用 cap 的衍生 GLB（例如 250k、500k、750k），以減少首次打開的 cold cost；保留原始檔並在組裝時計算實際面額，適配既有 cap-keyed cache。這是**提案，未實作**；要測儲存額外成本、品質、命中率、預處理資源和失敗回退。不要在生成成功前阻塞 AI Worker，也不應直接永久降面原檔。
 
-來源：本倉庫 `src/workshop_render/geometry/scene_budget.py`、`docs/v23-shared-proxy-cache.md`、`docs/v23-mixed-vendor-capacity.md` 及同目錄原始 JSON。
+來源：本倉庫 `src/workshop_render/geometry/scene_budget.py`、`docs/shared-proxy-cache.md`、`docs/verification/baseline-mixed-vendor-capacity-20261223.md` 及同目錄原始 JSON。
 
 
 ### 2 GiB 同條件補測（2026-12-23 08:18 local）
@@ -113,7 +114,7 @@ flowchart LR
 
 **結論：**在測試 1 RPS 中，提升 1.5→2 GiB 沒有改善成功件數及 503；成功 P95 只差約 2%，屬單次觀測，不能保證性能改善。0.5 RPS P95 低約 7%；2 GiB peak cgroup 1456.5 MiB，顯示 1.5 GiB 可能只剩約 80 MiB 餘量（不同 run，不直接相等），2 GiB 約有 591 MiB 相對實際最高水位餘裕。保持 1 CPU/Pod、建議 1.5 GiB request／2 GiB memory limit、單 in-flight；2 GiB 本機已驗，正式 K8s 仍待測。不要把較高的 cgroup peak 誤解為 2 GiB 一定多耗記憶體；allocator、page cache、實際請求/完成時序等都影響 high-water mark。四個隔離容器均 OOMKilled=false，正常移除。
 
-Raw evidence: `performance/v23-mixed-optimized-4team-2048mib.json`。與 1.5 GiB 對照設定一致。
+Raw evidence: `../performance/v23-mixed-optimized-4team-2048mib.json`。與 1.5 GiB 對照設定一致。
 
 實際觸發時點補充：AI upstream 的交付驗證不呼叫 Render 算圖；AI 提供模型＋六張預覽。使用者匯入／首次進入編輯或儲存 preview-six 時可能已觸發 display LOD（尤其資產缺少完整 geometry metadata 時），但不是每次生成完成就固定降到某面數。API `v23_platform/editor.py` 的 `source_meta` 在 user editor operation 做 `preview-six(..., interactionProxy=True, cacheScope=workspace)`；`preview_display` 也以同一方向產生顯示代理，原始檔不變。真正進入組裝，依實際 visible occurrences 重新配置 cap。
 
@@ -139,6 +140,6 @@ Raw evidence: `performance/v23-mixed-optimized-4team-2048mib.json`。與 1.5 GiB
 python benchmarks/v23_mixed_shared_cache.py <public-fixtures-ready-dir> cache-4team-2048.json --image workshop-render:v23-mixed-opt-local
 ```
 
-Raw evidence: `performance/v23-mixed-shared-cache-4team-2048mib.json`（保存逐請求供交叉理解、cache audit 與清理結果，排除隨機容器/網路 ID 與名字；原始報告 SHA256 77ed89ce94aef12dd73b0674a26d0754aca87307fe02826efc29cd39827d62cb）。
+Raw evidence: `../performance/v23-mixed-shared-cache-4team-2048mib.json`（保存逐請求供交叉理解、cache audit 與清理結果，排除隨機容器/網路 ID 與名字；原始報告 SHA256 77ed89ce94aef12dd73b0674a26d0754aca87307fe02826efc29cd39827d62cb）。
 
 Benchmark code was executed with SHA256 `90cf55b5e8a84fea671ed0593888442dc58618c272cd15b0d8c13e8e88a5579e`; subsequent committed version only sorts imports, formats code and replaces an equivalent zero-argument lambda with a function. Ruff and Python compilation passed; no production render implementation changed in this benchmark commit.

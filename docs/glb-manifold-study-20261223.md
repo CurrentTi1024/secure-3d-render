@@ -1,5 +1,6 @@
 # Optional Manifold3D closed-solid subtraction study (2026-12-23)
 
+**歷史測量／研究證據，非現行規格與放行狀態。** 請參閱 [V2.4 現行設計](design.md)、[最終驗收索引](verification.md)。
 Experimental independent branch only. No production dependency, API/UI, release or main merge. This differs from open surface clipping: the input is a genuinely closed, orientable solid boundary, and AABB difference creates actual closed cut walls/caps. A wholly internal cavity will not be visible until opened. No arbitrary Fab CAD, physics/collision, mass or repair guarantee.
 
 ## Dependency evidence
