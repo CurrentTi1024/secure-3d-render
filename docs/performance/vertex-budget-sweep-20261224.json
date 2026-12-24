@@ -1,0 +1,632 @@
+{
+  "date": "2026-12-24",
+  "runtime_source_commit": "48898f5092faa36d2042dd163b62dbe32ec3a8dc",
+  "dockerfile_sha256": "fc677a9d79f33377de61b6f1b65e7da9b16e2fadc1fb69ce2e21853651556482",
+  "benchmark_script_sha256": "4215be45d5e9c3abd2152a61129d9830376f0d9808bdd4772232da969b80dce8",
+  "image": "workshop-render:v24-compose-vertex-bench",
+  "image_id": "sha256:a06392bd928457e89e723a8d287f8c5ddad6531697f1d3552b6428d6fa8e0584",
+  "runtime": "Linux Docker Desktop, Python 3.12, VTK 9.7.3, llvmpipe, CPU quota 1, memory and swap limit 2 GiB, native inflight 1, no network",
+  "samples": "5 warm sequential samples after 1 cold request per case, nearest-rank p95=max of 5; exact once; full private multipart and PNG response; process VmHWM and cgroup memory peak distinct metrics",
+  "cases": [
+    {
+      "case": "250k-one",
+      "assets": [
+        {
+          "indexed_vertices": 250000,
+          "triangles": 498002,
+          "bytes": 8976648,
+          "sha256": "0718edcda2501bab27d5472f2c8d109db58ec4fe80ad59e9d10b479c1153cec1",
+          "embedded_images": 0
+        }
+      ],
+      "instances": [
+        0
+      ],
+      "scene_original_triangles": 498002,
+      "scene_indexed_vertices_with_occurrences": 250000,
+      "texture_pixels_unique_per_asset": 0,
+      "texture_pixels_expanded_per_asset": 0,
+      "cgroup_before": {
+        "memory.current": "88535040",
+        "memory.peak": "88535040",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "cpu_max": "100000 100000",
+      "warm_samples": 5,
+      "health": {
+        "ready": true,
+        "backend": "llvmpipe"
+      },
+      "display_cold": {
+        "http": 200,
+        "code": 0,
+        "wall_ms": 595.4533359908964,
+        "server_core_s": 0.6099999999999999,
+        "server_rss_hwm_mib": 508.27734375,
+        "approximate": false,
+        "originalTriangles": 498002,
+        "renderedTriangles": 498002,
+        "verified_png": true
+      },
+      "display_warm": [
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 361.3774310069857,
+          "server_core_s": 0.3799999999999999,
+          "server_rss_hwm_mib": 525.546875,
+          "approximate": false,
+          "originalTriangles": 498002,
+          "renderedTriangles": 498002,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 393.84460099972785,
+          "server_core_s": 0.3900000000000001,
+          "server_rss_hwm_mib": 544.12109375,
+          "approximate": false,
+          "originalTriangles": 498002,
+          "renderedTriangles": 498002,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 385.603610004182,
+          "server_core_s": 0.3700000000000001,
+          "server_rss_hwm_mib": 553.625,
+          "approximate": false,
+          "originalTriangles": 498002,
+          "renderedTriangles": 498002,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 396.7214619915467,
+          "server_core_s": 0.3799999999999999,
+          "server_rss_hwm_mib": 559.28125,
+          "approximate": false,
+          "originalTriangles": 498002,
+          "renderedTriangles": 498002,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 369.52418499276973,
+          "server_core_s": 0.3700000000000001,
+          "server_rss_hwm_mib": 559.30078125,
+          "approximate": false,
+          "originalTriangles": 498002,
+          "renderedTriangles": 498002,
+          "verified_png": true
+        }
+      ],
+      "display_warm_p50_ms": 385.603610004182,
+      "display_warm_p95_ms": 396.7214619915467,
+      "exact": {
+        "http": 200,
+        "code": 0,
+        "wall_ms": 346.6376739961561,
+        "server_core_s": 0.3700000000000001,
+        "server_rss_hwm_mib": 559.3046875,
+        "approximate": false,
+        "originalTriangles": 498002,
+        "renderedTriangles": 498002,
+        "verified_png": true
+      },
+      "source_sha_unchanged": true,
+      "cgroup_after": {
+        "memory.current": "625102848",
+        "memory.peak": "634392576",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "server_exit": -15
+    },
+    {
+      "case": "250k-three-distinct",
+      "assets": [
+        {
+          "indexed_vertices": 250000,
+          "triangles": 498002,
+          "bytes": 8976648,
+          "sha256": "0718edcda2501bab27d5472f2c8d109db58ec4fe80ad59e9d10b479c1153cec1",
+          "embedded_images": 0
+        },
+        {
+          "indexed_vertices": 249001,
+          "triangles": 496008,
+          "bytes": 8940732,
+          "sha256": "5956c3b50898824258194bc4307e6d7d18b7a4383e66c06b645e9f20e57725ba",
+          "embedded_images": 0
+        },
+        {
+          "indexed_vertices": 248004,
+          "triangles": 494018,
+          "bytes": 8904888,
+          "sha256": "885671abb758a68cff5490a374d833a8bc498b05cfd3d8f514125bb107e6f402",
+          "embedded_images": 0
+        }
+      ],
+      "instances": [
+        0,
+        1,
+        2
+      ],
+      "scene_original_triangles": 1488028,
+      "scene_indexed_vertices_with_occurrences": 747005,
+      "texture_pixels_unique_per_asset": 0,
+      "texture_pixels_expanded_per_asset": 0,
+      "cgroup_before": {
+        "memory.current": "108318720",
+        "memory.peak": "108318720",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "cpu_max": "100000 100000",
+      "warm_samples": 5,
+      "health": {
+        "ready": true,
+        "backend": "llvmpipe"
+      },
+      "display_cold": {
+        "http": 200,
+        "code": 0,
+        "wall_ms": 5198.497235993273,
+        "server_core_s": 5.1899999999999995,
+        "server_rss_hwm_mib": 630.7265625,
+        "approximate": true,
+        "originalTriangles": 1488028,
+        "renderedTriangles": 983040,
+        "verified_png": true
+      },
+      "display_warm": [
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 826.7184950091178,
+          "server_core_s": 0.8300000000000001,
+          "server_rss_hwm_mib": 630.7265625,
+          "approximate": true,
+          "originalTriangles": 1488028,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 854.0824659867212,
+          "server_core_s": 0.8399999999999999,
+          "server_rss_hwm_mib": 630.7265625,
+          "approximate": true,
+          "originalTriangles": 1488028,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 836.8780719902134,
+          "server_core_s": 0.8300000000000001,
+          "server_rss_hwm_mib": 630.7265625,
+          "approximate": true,
+          "originalTriangles": 1488028,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 881.5190979948966,
+          "server_core_s": 0.870000000000001,
+          "server_rss_hwm_mib": 630.7265625,
+          "approximate": true,
+          "originalTriangles": 1488028,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 893.5675440006889,
+          "server_core_s": 0.8999999999999986,
+          "server_rss_hwm_mib": 630.7265625,
+          "approximate": true,
+          "originalTriangles": 1488028,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        }
+      ],
+      "display_warm_p50_ms": 854.0824659867212,
+      "display_warm_p95_ms": 893.5675440006889,
+      "exact": {
+        "http": 200,
+        "code": 0,
+        "wall_ms": 1003.3101480075857,
+        "server_core_s": 1.0100000000000016,
+        "server_rss_hwm_mib": 686.7421875,
+        "approximate": false,
+        "originalTriangles": 1488028,
+        "renderedTriangles": 1488028,
+        "verified_png": true
+      },
+      "source_sha_unchanged": true,
+      "cgroup_after": {
+        "memory.current": "623390720",
+        "memory.peak": "640798720",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "server_exit": -15
+    },
+    {
+      "case": "500k-one-textured",
+      "assets": [
+        {
+          "indexed_vertices": 500000,
+          "triangles": 996004,
+          "bytes": 27959216,
+          "sha256": "3d3f2dc2de16c3c1fa9838bebb398894ae3287f265d94f0f29d72f91c6c520e5",
+          "embedded_images": 1
+        }
+      ],
+      "instances": [
+        0
+      ],
+      "scene_original_triangles": 996004,
+      "scene_indexed_vertices_with_occurrences": 500000,
+      "texture_pixels_unique_per_asset": 1048576,
+      "texture_pixels_expanded_per_asset": 2097152,
+      "cgroup_before": {
+        "memory.current": "81555456",
+        "memory.peak": "139722752",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "cpu_max": "100000 100000",
+      "warm_samples": 5,
+      "health": {
+        "ready": true,
+        "backend": "llvmpipe"
+      },
+      "display_cold": {
+        "http": 200,
+        "code": 0,
+        "wall_ms": 1210.7674870057963,
+        "server_core_s": 1.21,
+        "server_rss_hwm_mib": 680.37890625,
+        "approximate": false,
+        "originalTriangles": 996004,
+        "renderedTriangles": 996004,
+        "verified_png": true
+      },
+      "display_warm": [
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 792.0477550069336,
+          "server_core_s": 0.7799999999999998,
+          "server_rss_hwm_mib": 724.11328125,
+          "approximate": false,
+          "originalTriangles": 996004,
+          "renderedTriangles": 996004,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 805.711031993269,
+          "server_core_s": 0.7999999999999998,
+          "server_rss_hwm_mib": 741.20703125,
+          "approximate": false,
+          "originalTriangles": 996004,
+          "renderedTriangles": 996004,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 769.2900729889516,
+          "server_core_s": 0.7600000000000007,
+          "server_rss_hwm_mib": 741.20703125,
+          "approximate": false,
+          "originalTriangles": 996004,
+          "renderedTriangles": 996004,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 800.871298997663,
+          "server_core_s": 0.7999999999999998,
+          "server_rss_hwm_mib": 741.2109375,
+          "approximate": false,
+          "originalTriangles": 996004,
+          "renderedTriangles": 996004,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 737.5565520051168,
+          "server_core_s": 0.7400000000000002,
+          "server_rss_hwm_mib": 741.2109375,
+          "approximate": false,
+          "originalTriangles": 996004,
+          "renderedTriangles": 996004,
+          "verified_png": true
+        }
+      ],
+      "display_warm_p50_ms": 792.0477550069336,
+      "display_warm_p95_ms": 805.711031993269,
+      "exact": {
+        "http": 200,
+        "code": 0,
+        "wall_ms": 760.5506249965401,
+        "server_core_s": 0.75,
+        "server_rss_hwm_mib": 740.91796875,
+        "approximate": false,
+        "originalTriangles": 996004,
+        "renderedTriangles": 996004,
+        "verified_png": true
+      },
+      "source_sha_unchanged": true,
+      "cgroup_after": {
+        "memory.current": "663326720",
+        "memory.peak": "703295488",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "server_exit": -15
+    },
+    {
+      "case": "500k-two-distinct",
+      "assets": [
+        {
+          "indexed_vertices": 499849,
+          "triangles": 996872,
+          "bytes": 17961280,
+          "sha256": "5fb093679ae4390dc119986e23a663d7b75e4b717a6c81acb9b83815f753943e",
+          "embedded_images": 0
+        },
+        {
+          "indexed_vertices": 498436,
+          "triangles": 994050,
+          "bytes": 17910460,
+          "sha256": "c6d0f0bac9abd08acc7ed5ca76c176466f471aa746312a74cf3869d5d9473ecc",
+          "embedded_images": 0
+        }
+      ],
+      "instances": [
+        0,
+        1
+      ],
+      "scene_original_triangles": 1990922,
+      "scene_indexed_vertices_with_occurrences": 998285,
+      "texture_pixels_unique_per_asset": 0,
+      "texture_pixels_expanded_per_asset": 0,
+      "cgroup_before": {
+        "memory.current": "158994432",
+        "memory.peak": "158994432",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "cpu_max": "100000 100000",
+      "warm_samples": 5,
+      "health": {
+        "ready": true,
+        "backend": "llvmpipe"
+      },
+      "display_cold": {
+        "http": 200,
+        "code": 0,
+        "wall_ms": 7938.684213993838,
+        "server_core_s": 7.929999999999999,
+        "server_rss_hwm_mib": 721.9296875,
+        "approximate": true,
+        "originalTriangles": 1990922,
+        "renderedTriangles": 983040,
+        "verified_png": true
+      },
+      "display_warm": [
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 994.7637849982129,
+          "server_core_s": 0.9800000000000004,
+          "server_rss_hwm_mib": 721.42578125,
+          "approximate": true,
+          "originalTriangles": 1990922,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 1107.1835160109913,
+          "server_core_s": 1.0999999999999996,
+          "server_rss_hwm_mib": 721.42578125,
+          "approximate": true,
+          "originalTriangles": 1990922,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 1124.7860250005033,
+          "server_core_s": 1.1300000000000008,
+          "server_rss_hwm_mib": 721.42578125,
+          "approximate": true,
+          "originalTriangles": 1990922,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 994.9267220072215,
+          "server_core_s": 0.9800000000000004,
+          "server_rss_hwm_mib": 721.42578125,
+          "approximate": true,
+          "originalTriangles": 1990922,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 911.4615730068181,
+          "server_core_s": 0.9100000000000001,
+          "server_rss_hwm_mib": 721.42578125,
+          "approximate": true,
+          "originalTriangles": 1990922,
+          "renderedTriangles": 983040,
+          "verified_png": true
+        }
+      ],
+      "display_warm_p50_ms": 994.9267220072215,
+      "display_warm_p95_ms": 1124.7860250005033,
+      "exact": {
+        "http": 200,
+        "code": 422,
+        "wall_ms": 137.77086000482086,
+        "server_core_s": 0.1399999999999988,
+        "server_rss_hwm_mib": 721.42578125,
+        "message": "Scene triangle budget exceeded"
+      },
+      "source_sha_unchanged": true,
+      "cgroup_after": {
+        "memory.current": "662634496",
+        "memory.peak": "751497216",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "server_exit": -15
+    },
+    {
+      "case": "500k-three-shared",
+      "assets": [
+        {
+          "indexed_vertices": 499849,
+          "triangles": 996872,
+          "bytes": 17961280,
+          "sha256": "5fb093679ae4390dc119986e23a663d7b75e4b717a6c81acb9b83815f753943e",
+          "embedded_images": 0
+        }
+      ],
+      "instances": [
+        0,
+        0,
+        0
+      ],
+      "scene_original_triangles": 2990616,
+      "scene_indexed_vertices_with_occurrences": 1499547,
+      "texture_pixels_unique_per_asset": 0,
+      "texture_pixels_expanded_per_asset": 0,
+      "cgroup_before": {
+        "memory.current": "140517376",
+        "memory.peak": "140517376",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "cpu_max": "100000 100000",
+      "warm_samples": 5,
+      "health": {
+        "ready": true,
+        "backend": "llvmpipe"
+      },
+      "display_cold": {
+        "http": 200,
+        "code": 0,
+        "wall_ms": 4759.992056991905,
+        "server_core_s": 4.77,
+        "server_rss_hwm_mib": 612.65625,
+        "approximate": true,
+        "originalTriangles": 2990616,
+        "renderedTriangles": 999996,
+        "verified_png": true
+      },
+      "display_warm": [
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 485.6053350085858,
+          "server_core_s": 0.47000000000000064,
+          "server_rss_hwm_mib": 612.3359375,
+          "approximate": true,
+          "originalTriangles": 2990616,
+          "renderedTriangles": 999996,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 430.2998649945948,
+          "server_core_s": 0.4499999999999993,
+          "server_rss_hwm_mib": 612.3359375,
+          "approximate": true,
+          "originalTriangles": 2990616,
+          "renderedTriangles": 999996,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 472.1905490005156,
+          "server_core_s": 0.46000000000000085,
+          "server_rss_hwm_mib": 612.3359375,
+          "approximate": true,
+          "originalTriangles": 2990616,
+          "renderedTriangles": 999996,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 468.03064200503286,
+          "server_core_s": 0.4499999999999993,
+          "server_rss_hwm_mib": 612.3359375,
+          "approximate": true,
+          "originalTriangles": 2990616,
+          "renderedTriangles": 999996,
+          "verified_png": true
+        },
+        {
+          "http": 200,
+          "code": 0,
+          "wall_ms": 419.4997230079025,
+          "server_core_s": 0.41999999999999993,
+          "server_rss_hwm_mib": 612.3359375,
+          "approximate": true,
+          "originalTriangles": 2990616,
+          "renderedTriangles": 999996,
+          "verified_png": true
+        }
+      ],
+      "display_warm_p50_ms": 468.03064200503286,
+      "display_warm_p95_ms": 485.6053350085858,
+      "exact": {
+        "http": 200,
+        "code": 422,
+        "wall_ms": 102.52307300106622,
+        "server_core_s": 0.08999999999999986,
+        "server_rss_hwm_mib": 612.3359375,
+        "message": "Scene triangle budget exceeded"
+      },
+      "source_sha_unchanged": true,
+      "cgroup_after": {
+        "memory.current": "546377728",
+        "memory.peak": "576819200",
+        "memory.max": "2147483648",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+      },
+      "server_exit": -15
+    }
+  ]
+}

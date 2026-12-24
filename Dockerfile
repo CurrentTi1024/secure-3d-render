@@ -9,10 +9,10 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-pro
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src \
     PIP_DISABLE_PIP_VERSION_CHECK=1 RENDER_DEVICE=cpu \
     GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1 \
-    VTK_SMP_MAX_THREADS=1 OMP_NUM_THREADS=1 WORKER_MAX_INFLIGHT=1 \
+    VTK_SMP_MAX_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 WORKER_MAX_INFLIGHT=1 \
     WORKER_HARD_EXIT_ON_STALL=1
 COPY src ./src
 USER 10001:10001
 EXPOSE 8921
 HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 CMD ["python", "-c", "import json,urllib.request; r=json.load(urllib.request.urlopen('http://127.0.0.1:8921/health',timeout=2)); assert r['code']==0 and r['data']['ready'] is True"]
-CMD ["python", "-m", "uvicorn", "workshop_render.main:app", "--host", "0.0.0.0", "--port", "8921", "--timeout-graceful-shutdown", "15"]
+CMD ["python", "-m", "uvicorn", "workshop_render.main:app", "--host", "0.0.0.0", "--port", "8921", "--no-proxy-headers", "--timeout-graceful-shutdown", "15"]

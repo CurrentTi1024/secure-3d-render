@@ -18,3 +18,7 @@
 ## 文件整理分支回歸（2026-12-24）
 
 chore/workshop-v24-cleanup 基於 main 4370415；正式 src、Dockerfile、依賴未變。Windows Python 3.12.14、VTK9.7.3、實際 CPU backend；pytest 9.2.0 全部 **259 passed in 14.71s，0 skip**，Ruff src/tests 通過。私有 transport 測試中立命名而非移除。舊格式相容、歷史量測與研究證據保留；主線由公司端合併。
+
+## V2.4 Compose 候選回歸（2026-12-24）
+
+`feat/workshop-v24-compose` 基於已驗收清理 48898f5；Windows Python3.12.14、VTK9.7.3、Mesa CPU：**259/259，0 skip，11.43s**，Ruff PASS。實際重新 build Linux Docker 1CPU/2GiB 且不發布任何 Render port，5 個 synthetic indexed vertex case 全部真 HTTP/PNG 與 exact budget 檢查通過，無 OOM、來源 SHA 不變：[25 萬／50 萬頂點資料](verification/vertex-budget-sweep-20261224.md)。這是本機隔離短測，不是 formal Image2CAD 產物或公司容量驗收。整站 Compose E2E 於 API repo 統一記錄。

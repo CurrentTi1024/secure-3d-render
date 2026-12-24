@@ -6,6 +6,7 @@ Production source is workshop_render and only accepts the private V2.4 render co
 
 - Required tests and CI: see [verification](../docs/verification.md).
 - Current dense/mixed 2GiB tests: see [latest measured capacity](../docs/verification/render-2g-capacity-20261224.md). The v23_* utility modules remain imported by current benchmark harnesses; versions refer to original measurement baselines, not obsolete product code. Run the documented current harnesses, not the historical tags as production deployments.
+- Latest upstream point-count sensitivity: [25/50 萬 indexed vertex synthetic HTTP sweep](../docs/verification/vertex-budget-sweep-20261224.md), `vertex_budget_sweep.py` isolated 1 CPU/2GiB, actual GLB triangles and PNG. Do not assume point-cloud count equals mesh triangles.
 - Surface cut: [current gated implementation](../docs/surface-cut.md), dense HTTP harness, optional solid research not deployed.
 - URDF fixtures/archive licenses and model inventory remain for reproducing measured cases.
 

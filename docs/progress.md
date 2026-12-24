@@ -12,3 +12,7 @@
 來源：[API V2.4 與最終端到端證據](https://github.com/CurrentTi1024/secure-3d-render-api/tree/main/docs/v2.4)、[Render 整合驗收](verification/v24-integrated-render-20261224.md)、[容量 2GiB](verification/render-2g-capacity-20261224.md)、[裁切合約](surface-cut.md)。GLB 表面裁切預設關閉；solid cavity 研究沒有 production route。未完成事項只維護在 [release-todo.md](release-todo.md)。
 
 後續 feature/fix：從最新 origin/main 開獨立分支、登記 scope/owner、更新對應有效契約/驗收及真實未測項、推送分支由公司端合併。不能把候選分支當作主線完成。
+
+## 整站編排候選（2026-12-24）
+
+Render `feat/workshop-v24-compose` 以已驗收清理分支 48898f5 為基準；API、Frontend 同名分支協作。現行 V2.4 API 契約保持不變，整站 Compose 唯一公開 Web 入口。Render 提供既有私有接口，限制容器執行緒並停用信任 proxy headers。完成本機 259/259 CPU 回歸；Linux 端到端由 API/Compose 驗收入口統一記錄，不宣稱正式生成服務或公司環境完成。

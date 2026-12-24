@@ -46,6 +46,10 @@ Display `frame` / `preview-views`（舊 `preview-six`）透過 `interactionProxy
 啟動由 native thread warm render 判定真實 backend（llvmpipe/software/gpu/unknown）；CPU/GPU mode 不符合即 fail closed。單 native executor，WORKER_MAX_INFLIGHT 預設 1；503 + Retry-After 1 保持有限背壓，取消或 API 90s timeout 不提前釋放 native permit，native stall watchdog 120s。Egress 另限 2 slots／30s；禁止直接 kill native thread。Docker native shutdown 10s bounded drain + explicit uvicorn 15s shutdown deadline；K8s startupProbe 5s×12、readiness 5s×2、liveness 10s×3、terminationGracePeriodSeconds=30，外部 process supervisor 必須接管 restart。所有 probe 私有，Docker healthcheck 本身不會 restart。
 四 Pod 建議每個 request/limit 1 CPU、RAM limit2GiB，request 1.5–2GiB。依 [容量實測與 RPS 公式](verification/render-2g-capacity-20261224.md)；1GiB/舊 baseline 是歷史比較，不是現行建議。私有傳輸偶發同長不同 SHA 的底層根因未確認，已具 per-part integrity 防護，詳 [測試證據](verification/ingress-integrity-20261223.md)。
 
+## 整站 Compose 邊界
+
+API 倉庫提供唯一整站 Compose；Render 以容器 `0.0.0.0:8921` 監聽、只在 private Docker network 供 `RENDER_URL=http://render:8921` 使用。無主機 publish，Web 不直接呼叫 Render；容器內 health loopback 不影響使用者 LAN/公司網址，公開 host 由編排配置。私有 token 與 API 一致且只在 runtime 注入。啟用每個 multipart asset SHA/bytes 驗證；CPU 1/2GiB 建議值、native admission = 1、OpenBLAS/OMP/VTK 單執行緒。主資產 PG/MinIO 屬 API，外網/公司儲存切換不改 Render。Compose 止程 grace ≥30s；health 狀態不等於自動重啟，正式 orchestrator 必須管理 liveness。
+
 ## 代碼入口
 
 src/workshop_render/main.py 統一 HTTP 邊界；protocol.py/strict_json.py/ingress_integrity.py 驗證；geometry/ 解析、FK、LOD、組裝；scene.py 組合 compute；renderer.py VTK；runtime.py/scheduling.py native 生命週期。surface_edit.py/surface_edit_worker.py 為隔離子進程、feature gate，沒有公開 solid cavity 路由。非必要研究工具與正式 runtime 分離。

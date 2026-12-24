@@ -409,5 +409,45 @@ text(s, 8.04, 6.10, 4.44, 0.29, "CPU 擴展 / prewarm、代理 cache，先不提
 
 text(s, 7.95, 6.59, 4.54, 0.20, "GLB 裁切預設停用；實體挖空仍屬實驗", 10.0, MUTED)
 
+# Slide 4: real vertex-count sensitivity, all shapes and data labels editable.
+VERTEX = json.loads((P / "vertex-budget-sweep-20261224.json").read_text(encoding="utf8"))
+s = frame(
+    "上游 25 萬 / 50 萬頂點：算圖負載實測",
+    "point cloud 點數 ≠ 最終 GLB vertex ≠ 三角面；本次為合成 indexed mesh，非 AI 實際輸出",
+    4,
+)
+box(s, 0.44, 1.38, 12.44, 4.79, WHITE, BORDER)
+text(s, 0.68, 1.54, 11.8, 0.34, "單 CPU / 2GiB · 私有 HTTP + 真實 1000×700 PNG · 每場景 5 次熱測（p95=max）", 15, NAVY, True)
+# Measured values populated only from the recorded JSON.
+head = [(0.70, 2.70, "合成場景"), (3.34, 2.50, "原始面 → 顯示面"), (5.86, 2.63, "Warm p95（秒）"), (8.61, 1.10, "Cold（秒）"), (9.86, 1.24, "RSS MiB"), (11.18, 1.35, "Exact")]
+for x, w, label in head:
+    text(s, x, 2.01, w, 0.27, label, 11.0, MUTED, True)
+line(s, 0.70, 2.32, 12.62, 2.32, BORDER, 0.8)
+labels = ["1 × 25萬", "3 × 25萬（獨立）", "1 × 50萬（貼圖）", "2 × 50萬（獨立）", "3 × 50萬（同來源）"]
+for i, (row, label) in enumerate(zip(VERTEX["cases"], labels, strict=True)):
+    y = 2.43 + 0.64 * i
+    original = row["scene_original_triangles"]
+    rendered = row["display_cold"]["renderedTriangles"]
+    warm = row["display_warm_p95_ms"] / 1000
+    cold = row["display_cold"]["wall_ms"] / 1000
+    rss = row["exact"]["server_rss_hwm_mib"]
+    exact = row["exact"]["code"] == 0
+    text(s, 0.70, y, 2.59, 0.40, label, 12.0, NAVY, True)
+    text(s, 3.34, y, 2.49, 0.40, f"{original / 1e6:.2f}M → {rendered / 1e6:.2f}M", 12.0, NAVY)
+    box(s, 5.86, y + 0.105, 1.66, 0.19, "E8EDF3", None, False)
+    box(s, 5.86, y + 0.105, 1.66 * warm / 1.2, 0.19, TEAL if exact else BLUE, None, False)
+    text(s, 7.59, y, 0.83, 0.40, f"{warm:.3f}", 11.4, NAVY, True)
+    text(s, 8.61, y, 1.02, 0.40, f"{cold:.2f}", 11.8, AMBER if cold > 2 else NAVY, True)
+    text(s, 9.86, y, 1.10, 0.40, f"{rss:.0f}", 12.0, NAVY)
+    pill(s, 11.18, y + 0.05, 1.34, 0.31, "通過" if exact else "422 超限", TEAL if exact else AMBER, PALE_TEAL if exact else PALE_AMBER, 10.3)
+    if i < 4:
+        line(s, 0.70, y + 0.52, 12.62, y + 0.52, BORDER, 0.6)
+peak = max(int(row["cgroup_after"]["memory.peak"]) / 2**20 for row in VERTEX["cases"])
+text(s, 0.70, 5.76, 11.8, 0.22, f"cgroup peak 最大 {peak:.0f} MiB，無 OOM；RSS 為 native server high-water。5 次短測，不是正式 SLA。", 10.3, MUTED)
+box(s, 0.44, 6.28, 6.08, 0.62, PALE_TEAL, None)
+text(s, 0.62, 6.36, 5.74, 0.42, "建議先驗證 25 萬最終頂點：3 件已近 exact 150 萬面", 12.0, TEAL, True)
+box(s, 6.70, 6.28, 6.18, 0.62, PALE_AMBER, None)
+text(s, 6.89, 6.36, 5.80, 0.42, "50 萬單件可行；組裝須 LOD/隔離，不調高面數上限", 12.0, AMBER, True)
+
 prs.save(OUT)
 print(OUT)
