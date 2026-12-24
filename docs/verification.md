@@ -26,3 +26,7 @@ chore/workshop-v24-cleanup 基於 main 4370415；正式 src、Dockerfile、依�
 ## 2026-12-25：GLB 視覺裁切 V2 驗收（功能分支）
 
 Runtime d0718e3：Windows Python3.12 + VTK/MinIO/7z 完整回歸 310/310，0 skip、Ruff PASS；Linux CPU 私有 source/preview/derive 12/12，含 100萬面三形狀 preview 3.97–4.10s，derive 2.17–2.57s，1CPU/2GiB cgroup peak 960.67MiB、OOM/restart=0。6 無效輸入可控拒絕，外邊裁切非零 anchor 供 API 拒絕；source/derived SHA、圖片/材質一致。跨倉 API 407/407 及會員 Web 36 POST 全四形狀與儲存/重開七視角通過。隔離資源已清理；正式公司環境尚未驗證。[技術文件](surface-prism-v2.md)／[機器結果](verification/surface-prism-v2-http-20261225.json)。
+
+## 2026-12-25：GLB 實體挖孔（獨立研究，未啟用）
+
+[研究報告](solid-prism-research-20261225.md)：Windows 合成封閉網格 29 例成功、18 例可控拒絕；研究測試 23/23，未進入正式 runtime/API。5,120 面單例 4.953s 已接近 sweep 上限；建議初始只開放 2,000 面以內單一封閉殼體且通過結構/材質檢查。尚未量測 Linux cgroup RSS、正式模型適用率或真實產品流程。

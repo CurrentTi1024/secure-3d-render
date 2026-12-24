@@ -20,3 +20,7 @@ Render `feat/workshop-v24-compose` 以已驗收清理分支 48898f5 為基準；
 ## 2026-12-25：GLB 視覺裁切（獨立 feat/workshop-glb-cut-tools）
 
 Runtime d0718e3：Render 310/310 本機回歸；1CPU/2GiB 真實私有 HTTP 12/12（六視角及 50萬／100萬面），無 OOM；跨倉 API 407/407，會員真實 Web 36 POST 完成四形狀、儲存及重開七視角。文件與 [資源驗收](surface-prism-v2.md) 齊全；功能分支待公司正式整合，未合併 main。已清理隔離 QA 容器。
+
+## 2026-12-25：GLB 實體挖孔（獨立研究，未啟用）
+
+[研究報告](solid-prism-research-20261225.md)：Windows 合成封閉網格 29 例成功、18 例可控拒絕；研究測試 23/23，未進入正式 runtime/API。5,120 面單例 4.953s 已接近 sweep 上限；建議初始只開放 2,000 面以內單一封閉殼體且通過結構/材質檢查。尚未量測 Linux cgroup RSS、正式模型適用率或真實產品流程。
