@@ -2,7 +2,7 @@ name: Render V2.3 checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "feat/workshop-glb-cut-v25"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -66,3 +66,21 @@ jobs:
           test "$ready" = 1
           test "$(docker inspect --format '{{.Config.User}}' "$id")" = '10001:10001'
           test "$(docker inspect --format '{{.State.OOMKilled}}' "$id")" = false
+      - name: Actual isolated V2.5 protected surface-cut density gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_case() {
+            docker run --rm --no-healthcheck --network none --read-only \
+              --tmpfs /tmp:size=512m,nosuid,nodev,mode=1777 --tmpfs /evidence:size=32m,nosuid,nodev,mode=1777 \
+              --cap-drop ALL --security-opt no-new-privileges \
+              --cpus=1 --memory=2g --memory-swap=2g \
+              --mount "type=bind,source=$GITHUB_WORKSPACE/benchmarks,target=/benchmarks,readonly" \
+              -e OPENBLAS_NUM_THREADS=1 workshop-render-ci \
+              python /benchmarks/surface_cut_dense_http_v25.py --output /evidence "$@"
+          }
+          run_case --shape planes --faces 1000000 --texture-size 2000
+          run_case --shape cylinders --faces 1000000
+          run_case --shape over-limit
+          run_case --shape over-texture --faces 250000
+          run_case --shape boundary --faces 26000
