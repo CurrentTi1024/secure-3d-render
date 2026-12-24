@@ -13,11 +13,12 @@ import vtk
 from ..errors import InvalidInput, decode_input
 from ..simplify_mesh import polydata
 from . import urdf
-from .assembly import assemble
+from .assembly import SCENE_VERTEX_LIMIT, SCENE_VISUAL_LIMIT, assemble
 from .glb import (
     DISPLAY_SOURCE_FACE_LIMIT,
     EXACT_FACE_LIMIT,
     binary,
+    inspect_glb,
     posed,
     read,
     read_visual_mesh,
@@ -47,6 +48,24 @@ class Stats:
     triangles: int
     corners: np.ndarray
     texture_pixels: int = 0
+    vertices: int = 0
+    visuals: int = 0
+    decoded_vertices: int = 0
+    decoded_visuals: int = 0
+    attribute_bytes: int = 0
+
+
+def scene_geometry_stats(model):
+    """Measure already bounded decoded arrays without materializing extra normals."""
+    occurrences = [model.geometry[model.graph[node][1]] for node in model.graph.nodes_geometry]
+    vertices = sum(len(mesh.vertices) for mesh in occurrences)
+    visuals = len(occurrences)
+    decoded_vertices = sum(len(mesh.vertices) for mesh in model.geometry.values())
+    decoded_visuals = len(model.geometry)
+    # Vertex and index arrays plus conservative per-vertex normal/color/UV allowance.
+    attribute_bytes = sum(mesh.vertices.nbytes + mesh.faces.nbytes + len(mesh.vertices)*32
+                          for mesh in model.geometry.values())
+    return vertices, visuals, decoded_vertices, decoded_visuals, attribute_bytes
 
 
 def clear_cache():
@@ -84,8 +103,12 @@ def _cached_stats(kind, key, scope, load):
 
 def static_stats(raw, key, scope=None):
     def load():
-        scene = read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT)
-        return Stats(count(scene), corners(scene), scene.metadata["glb_texture_pixels"])
+        with decode_input():
+            budget = inspect_glb(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT, return_budget=True)
+        scene = read(raw, max_faces=DISPLAY_SOURCE_FACE_LIMIT, _validated_pixels=budget.pixels)
+        return Stats(count(scene), corners(scene), budget.pixels, budget.vertices,
+                     budget.visuals, budget.decoded_vertices, budget.decoded_visuals,
+                     budget.attribute_bytes)
 
     return _cached_stats("glb", key, scope, load)
 
@@ -96,7 +119,8 @@ def native_stats(raw, scope=None):
     def load():
         scene, _, _ = urdf.articulate(raw)
         return Stats(
-            count(scene), corners(scene), scene.metadata.get("urdf_glb_texture_pixels", 0)
+            count(scene), corners(scene), scene.metadata.get("urdf_glb_texture_pixels", 0),
+            *scene_geometry_stats(scene),
         )
 
     return _cached_stats("urdf", source_key(raw), scope, load)
@@ -352,6 +376,23 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
         if k in rigs or caps[k] == counts[k]
     )
     require(fixed_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
+    # Sources that remain exact are known in the preflight. Refuse aggregate
+    # resource amplification before retaining multiple decoded models, not just
+    # after the assembled native scene is materialized.
+    fixed = [k for k in counts if k in rigs or caps[k] == counts[k]]
+    visible_vertices = sum(stats[k].vertices * repeats[k] for k in fixed)
+    visible_visuals = sum(stats[k].visuals * repeats[k] for k in fixed)
+    decoded_vertices = sum(stats[k].decoded_vertices for k in fixed)
+    decoded_visuals = sum(stats[k].decoded_visuals for k in fixed)
+    decoded_bytes = sum(stats[k].attribute_bytes * repeats[k] for k in fixed)
+
+    def check_geometry_budget():
+        require(max(visible_vertices, decoded_vertices) <= SCENE_VERTEX_LIMIT
+                and max(visible_visuals, decoded_visuals) <= SCENE_VISUAL_LIMIT
+                and decoded_bytes <= 256 * 1024**2,
+                "Scene vertex or visual budget exceeded")
+
+    check_geometry_budget()
     assets = {}
     visible_pixels = fixed_pixels
     for asset, raw in payloads.items():
@@ -361,6 +402,13 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
             assets[asset] = proxy_model(raw, keys[asset], stats[asset], caps[asset], scope)
             visible_pixels += assets[asset].metadata["glb_texture_pixels"] * repeats[asset]
             require(visible_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
+            v, g, dv, dg, memory = scene_geometry_stats(assets[asset])
+            visible_vertices += v * repeats[asset]
+            visible_visuals += g * repeats[asset]
+            decoded_vertices += dv
+            decoded_visuals += dg
+            decoded_bytes += memory * repeats[asset]
+            check_geometry_budget()
         else:
             assets[asset] = read(raw)
     parts = assemble(nodes, assets, face_limit=target)

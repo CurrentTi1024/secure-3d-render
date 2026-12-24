@@ -8,7 +8,12 @@ from fastapi import Response
 from . import renderer
 from .errors import decode_input
 from .geometry import urdf
-from .geometry.assembly import SCENE_FACE_LIMIT, assemble
+from .geometry.assembly import (
+    SCENE_FACE_LIMIT,
+    SCENE_VERTEX_LIMIT,
+    SCENE_VISUAL_LIMIT,
+    assemble,
+)
 from .geometry.glb import binary, inspect_glb, posed, read, require, resized
 from .geometry.proxy import optional_proxy
 from .geometry.scene_budget import display_scene
@@ -44,17 +49,28 @@ def compute(action, opts, payloads):
         # Native archive totals remain independently checked by assemble().
         repeats = Counter(n["asset"] for n in opts.get("nodes", []))
         pixels_by_asset = {}
-        visible_faces = visible_pixels = 0
+        visible_faces = visible_pixels = visible_vertices = visible_visuals = 0
+        decoded_vertices = decoded_visuals = decoded_bytes = 0
         for key, data in payloads.items():
             if key in rigs:
                 continue
             with decode_input():
-                faces, pixels = inspect_glb(data, return_stats=True)
-            pixels_by_asset[key] = pixels
-            visible_faces += faces * repeats.get(key, 1)
-            visible_pixels += pixels * repeats.get(key, 1)
+                budget = inspect_glb(data, return_budget=True)
+            pixels_by_asset[key] = budget.pixels
+            occurrences = repeats.get(key, 1)
+            visible_faces += budget.faces * occurrences
+            visible_pixels += budget.pixels * occurrences
+            visible_vertices += budget.vertices * occurrences
+            visible_visuals += budget.visuals * occurrences
+            decoded_vertices += budget.decoded_vertices
+            decoded_visuals += budget.decoded_visuals
+            decoded_bytes += budget.attribute_bytes * occurrences
             require(visible_faces <= SCENE_FACE_LIMIT, "Scene triangle budget exceeded")
             require(visible_pixels <= 32_000_000, "Scene texture pixel budget exceeded")
+            require(max(visible_vertices, decoded_vertices) <= SCENE_VERTEX_LIMIT
+                    and max(visible_visuals, decoded_visuals) <= SCENE_VISUAL_LIMIT
+                    and decoded_bytes <= 256 * 1024**2,
+                    "Scene vertex or visual budget exceeded")
         assets = {
             key: data if key in rigs else read(data, _validated_pixels=pixels_by_asset[key])
             for key, data in payloads.items()

@@ -11,7 +11,7 @@ from PIL import Image
 from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy
 
 from .errors import NoSurface
-from .geometry.glb import require
+from .geometry.glb import require, require_triangle_mesh
 
 W, H = 1000, 700
 ANGLES = {
@@ -27,6 +27,8 @@ window = None
 
 
 def actor(mesh, mat):
+    require_triangle_mesh(mesh)
+    require(np.isfinite(mat).all(), "Invalid render transform")
     vertices = vtk.vtkPoints()
     vertices.SetData(numpy_to_vtk(np.ascontiguousarray(mesh.vertices), deep=True))
     cells = vtk.vtkCellArray()

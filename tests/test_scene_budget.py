@@ -175,16 +175,17 @@ def test_display_only_contract_and_exact_measurement(monkeypatch):
 
 def test_exact_preflight_rejects_combined_budget_before_decode(monkeypatch):
     from workshop_render import scene
+    from workshop_render.geometry.glb import DecodeBudget
 
     def fail_decode(*args, **kwargs):
         raise AssertionError("Preflight should reject before decoding static meshes")
 
     monkeypatch.setattr(scene, "read", fail_decode)
-    monkeypatch.setattr(scene, "inspect_glb", lambda *a, **k: (900_000, 0))
+    monkeypatch.setattr(scene, "inspect_glb", lambda *a, **k: DecodeBudget(900_000, 0, 3, 1, 3, 1, 72))
     options = {"nodes": [node("a", "a"), node("b", "b")], "view": "front"}
     with pytest.raises(ValueError, match="Scene triangle budget exceeded"):
         compute("frame", options, {"a": b"x", "b": b"y"})
-    monkeypatch.setattr(scene, "inspect_glb", lambda *a, **k: (12, 20_000_000))
+    monkeypatch.setattr(scene, "inspect_glb", lambda *a, **k: DecodeBudget(12, 20_000_000, 3, 1, 3, 1, 72))
     with pytest.raises(ValueError, match="Scene texture pixel budget exceeded"):
         compute("frame", options, {"a": b"x", "b": b"y"})
 
