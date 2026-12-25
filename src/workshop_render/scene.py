@@ -96,7 +96,9 @@ def compute(action, opts, payloads):
     if action == "export":
         return Response(binary(scene), media_type="model/gltf-binary")
     if action in PREVIEW_ACTIONS:
-        response = {"views": renderer.render_preview_set(scene, include_iso=action == "preview-views")}
+        response = {"views": renderer.render_preview_set(
+            scene, include_iso=action == "preview-views", catalog_quality=opts.get("catalogQuality", False),
+        )}
         if report is not None:
             response.update(report)
         return response

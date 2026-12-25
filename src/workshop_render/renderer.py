@@ -80,6 +80,8 @@ def actor(mesh, mat):
 
 
 PREVIEW_SIZE = (512, 360)
+SEVEN_PREVIEW_SIZE = (768, 540)
+PREVIEW_WIRE_LIMIT = 7 * 1024**2  # Leave headroom under the 8 MiB response limit.
 PREVIEW_VIEWS = ("front", "back", "left", "right", "top", "bottom")
 PREVIEW_VIEWS_V24 = (*PREVIEW_VIEWS, "iso")
 _context = threading.local()
@@ -161,7 +163,7 @@ def set_camera(ren, scene, view, opts, *, true_isometric=False):
     return direction, right, up, span, center
 
 
-def capture(target, size):
+def capture(target, size, *, output_size=None):
     target.Render()
     snap = vtk.vtkWindowToImageFilter()
     snap.SetInput(target)
@@ -172,18 +174,36 @@ def capture(target, size):
     w, h = size
     arr = vtk_to_numpy(snap.GetOutput().GetPointData().GetScalars()).reshape(h, w, 4)
     buf = io.BytesIO()
-    Image.fromarray(arr[::-1]).save(buf, "PNG", compress_level=2)
+    picture = Image.fromarray(arr[::-1])
+    if output_size is not None and output_size != size:
+        # Pillow resizes RGBA in premultiplied space; no dark transparent fringes.
+        picture = picture.resize(output_size, Image.Resampling.BOX)
+    picture.save(buf, "PNG", compress_level=4 if output_size else 2)
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def render_preview_set(scene, *, include_iso=False):
+def render_preview_set(scene, *, include_iso=False, catalog_quality=False):
     """Capture bounded orthographic PNGs using one shared actor graph and framing."""
-    with scene_renderer(scene, PREVIEW_SIZE) as (target, ren, _, _):
+    output_size = SEVEN_PREVIEW_SIZE if catalog_quality else PREVIEW_SIZE
+    # Supersample only offline previews. Keep interactive frame and pick dimensions
+    # unchanged. A single render target/actor graph remains live for all views.
+    raster_size = tuple(2 * n for n in output_size)
+    with scene_renderer(scene, raster_size) as (target, ren, _, _):
         views = {}
         for name in PREVIEW_VIEWS_V24 if include_iso else PREVIEW_VIEWS:
             set_camera(ren, scene, name, {}, true_isometric=True)
-            views[name] = capture(target, PREVIEW_SIZE)
-        return views
+            views[name] = capture(target, raster_size, output_size=output_size)
+    if catalog_quality and sum(map(len, views.values())) > PREVIEW_WIRE_LIMIT:
+        # Extremely textured/noisy images can exceed the bounded response.
+        # Use one consistent legacy resolution for all views, preserving AA and
+        # geometry instead of returning a partial set or truncating the PNG.
+        for name, value in views.items():
+            with Image.open(io.BytesIO(base64.b64decode(value))) as picture:
+                reduced = picture.resize(PREVIEW_SIZE, Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            reduced.save(buf, "PNG", compress_level=4)
+            views[name] = base64.b64encode(buf.getvalue()).decode()
+    return views
 
 
 def pixel_coordinates(x, y, width, height):

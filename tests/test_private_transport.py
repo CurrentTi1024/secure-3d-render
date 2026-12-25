@@ -183,3 +183,41 @@ def test_asymmetric_preview_pixels_match_world_axes(monkeypatch, action):
             assert np.array_equal(np.argsort(-centers[:, 1]), np.argsort(positions @ up)), view
 
     execute(monkeypatch, scenario)
+
+
+@pytest.mark.parametrize("force_fallback", [False, True])
+def test_catalog_preview_supersampling_is_bounded_and_keeps_editor_dimensions(monkeypatch, force_fallback):
+    from workshop_render import renderer
+
+    if force_fallback:
+        monkeypatch.setattr(renderer, "PREVIEW_WIRE_LIMIT", 1)
+    scene = tm.Scene(tm.creation.icosphere(subdivisions=2))
+    glb = binary(scene)
+    node = {"asset": "part", "id": "part", "position": [0, 0, 0], "rotation": [0, 0, 0]}
+
+    async def scenario(app, client):
+        files = {"part": ("sphere.glb", glb)}
+        options = {"nodes": [node], "catalogQuality": True}
+        response = await client.post("/api/v1/render/preview-views",
+                                     data={"options": json.dumps(options)}, files=files)
+        assert response.json()["code"] == 0, response.text[:1024]
+        views = response.json()["data"]["views"]
+        assert len(views) == 7
+        assert sum(map(len, views.values())) < 8 * 1024**2
+        for value in views.values():
+            picture = Image.open(io.BytesIO(base64.b64decode(value, validate=True)))
+            assert picture.size == (renderer.PREVIEW_SIZE if force_fallback else renderer.SEVEN_PREVIEW_SIZE)
+            alpha = np.asarray(picture)[:, :, 3]
+            assert alpha[0, 0] == 0 and np.any(alpha == 255)
+            assert np.any((alpha > 0) & (alpha < 255)), "Edges should be antialiased."
+        for route in ("preview-six", "frame"):
+            invalid = await client.post(f"/api/v1/render/{route}",
+                                        data={"options": json.dumps(options)}, files=files)
+            assert invalid.json()["code"] == 422
+        frame = await client.post("/api/v1/render/frame",
+                                  data={"options": json.dumps({"nodes": [node], "view": "iso"})},
+                                  files=files)
+        image = Image.open(io.BytesIO(base64.b64decode(frame.json()["data"]["image"])))
+        assert image.size == (1000, 700)
+
+    execute(monkeypatch, scenario)

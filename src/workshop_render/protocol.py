@@ -54,6 +54,9 @@ def validate_options(opts, action, views):
     allowed = {"rigs", "nodes"}
     if action in PREVIEW_ACTIONS or action == "frame":
         allowed |= {"interactionProxy", "cacheScope"}
+    if action == "preview-views":
+        allowed.add("catalogQuality")
+        require(type(opts.get("catalogQuality", False)) is bool, "Invalid catalog quality option")
     if action in {"preview-six", "frame"}:
         allowed |= {"view", "azimuth", "elevation", "points", "selected", "span", "center"}
     require(not (action == "export" and opts.get("interactionProxy")), "Display proxy cannot be used for pick, measurement or export")
@@ -71,6 +74,7 @@ def validate_options(opts, action, views):
     )
     nodes = opts.get("nodes")
     require(isinstance(nodes, list) and 0 < len(nodes) <= 24, "Invalid scene node count")
+    require(not opts.get("catalogQuality") or len(nodes) == 1, "Catalog preview requires one model")
     ids = set()
     for node in nodes:
         require(isinstance(node, dict) and set(node) <= {

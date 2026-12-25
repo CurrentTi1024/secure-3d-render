@@ -20,3 +20,7 @@ Render `feat/workshop-v24-compose` 以已驗收清理分支 48898f5 為基準；
 ## 2026-12-25：GLB 視覺裁切（獨立 feat/workshop-glb-cut-tools）
 
 Runtime d0718e3：Render 310/310 本機回歸；1CPU/2GiB 真實私有 HTTP 12/12（六視角及 50萬／100萬面），無 OOM；跨倉 API 407/407，會員真實 Web 36 POST 完成四形狀、儲存及重開七視角。文件與 [資源驗收](surface-prism-v2.md) 齊全；功能分支待公司正式整合，未合併 main。已清理隔離 QA 容器。
+
+## 2026-12-25：公司聯調 Robot Library 預覽品質
+
+fix/workshop-company-regressions：私有七向 catalogQuality 抗鋸齒與 768×540 圖；24 個真實本機供應商 ZIP 全通過。未推 main，詳細 [驗證](verification/catalog-seven-view-quality-20261225.md)。公司異常 URDF 原始檔待提供。
