@@ -1,0 +1,271 @@
+{
+  "source": {
+    "name": "source",
+    "bytes": 5276,
+    "sha256": "c61a28c5230a3794087b53d14f12e51a343f7aa3bd176a8d46ad700e537e8dea",
+    "faces": 12,
+    "primitives": 2,
+    "imageSHA256": [
+      "0a3bb1740c013a3d4ca56430d932b3133a037696d44614e3e392b30193fe5569"
+    ],
+    "attributes": [
+      [
+        "NORMAL",
+        "POSITION",
+        "TEXCOORD_0"
+      ],
+      [
+        "NORMAL",
+        "POSITION",
+        "TEXCOORD_0"
+      ]
+    ],
+    "materials": [
+      {
+        "name": "Cabinet exterior",
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0.1,
+          "roughnessFactor": 0.75
+        }
+      },
+      {
+        "name": "Gray side panels",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.72,
+            0.75,
+            0.78,
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "pbr-maps": {
+    "name": "pbr-maps",
+    "bytes": 5372,
+    "sha256": "8189c50606bcf740526b9b7daf0cb3ac46285f453c614b23800629399bd4bda5",
+    "faces": 12,
+    "primitives": 2,
+    "imageSHA256": [
+      "0a3bb1740c013a3d4ca56430d932b3133a037696d44614e3e392b30193fe5569"
+    ],
+    "attributes": [
+      [
+        "NORMAL",
+        "POSITION",
+        "TEXCOORD_0"
+      ],
+      [
+        "NORMAL",
+        "POSITION",
+        "TEXCOORD_0"
+      ]
+    ],
+    "materials": [
+      {
+        "name": "Cabinet exterior",
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0.1,
+          "roughnessFactor": 0.75,
+          "metallicRoughnessTexture": {
+            "index": 0
+          }
+        },
+        "normalTexture": {
+          "index": 0
+        },
+        "occlusionTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Gray side panels",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.72,
+            0.75,
+            0.78,
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "roundtrip": {
+    "name": "roundtrip",
+    "bytes": 5960,
+    "sha256": "8c52b025a12eb9bd8cda245f36e3971b581301766128187857e08f64fb82e6cf",
+    "faces": 12,
+    "primitives": 2,
+    "imageSHA256": [
+      "0a3bb1740c013a3d4ca56430d932b3133a037696d44614e3e392b30193fe5569"
+    ],
+    "attributes": [
+      [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ]
+    ],
+    "materials": [
+      {
+        "name": "Cabinet exterior",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0.10000000149011612,
+          "roughnessFactor": 0.75
+        }
+      },
+      {
+        "name": "Gray side panels",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.7200000286102295,
+            0.75,
+            0.7799999117851257,
+            1.0
+          ],
+          "metallicFactor": 1.0,
+          "roughnessFactor": 1.0
+        }
+      }
+    ]
+  },
+  "pbr": {
+    "name": "pbr",
+    "bytes": 5960,
+    "sha256": "8c52b025a12eb9bd8cda245f36e3971b581301766128187857e08f64fb82e6cf",
+    "faces": 12,
+    "primitives": 2,
+    "imageSHA256": [
+      "0a3bb1740c013a3d4ca56430d932b3133a037696d44614e3e392b30193fe5569"
+    ],
+    "attributes": [
+      [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ]
+    ],
+    "materials": [
+      {
+        "name": "Cabinet exterior",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0.10000000149011612,
+          "roughnessFactor": 0.75
+        }
+      },
+      {
+        "name": "Gray side panels",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.7200000286102295,
+            0.75,
+            0.7799999117851257,
+            1.0
+          ],
+          "metallicFactor": 1.0,
+          "roughnessFactor": 1.0
+        }
+      }
+    ]
+  },
+  "cut": {
+    "name": "cut",
+    "bytes": 3596,
+    "sha256": "91e59ddc394dac4639fab87433f2de49f688d0f6bf5916f318f9cedeb50c0ce7",
+    "faces": 32,
+    "primitives": 2,
+    "imageSHA256": [],
+    "attributes": [
+      [
+        "NORMAL",
+        "POSITION"
+      ],
+      [
+        "NORMAL",
+        "POSITION"
+      ]
+    ],
+    "materials": [
+      {
+        "name": "Cabinet exterior",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "metallicFactor": 0.10000000149011612,
+          "roughnessFactor": 0.75
+        }
+      },
+      {
+        "name": "Gray side panels",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.7200000286102295,
+            0.75,
+            0.7799999117851257,
+            1.0
+          ],
+          "metallicFactor": 1.0,
+          "roughnessFactor": 1.0
+        }
+      }
+    ]
+  },
+  "sphere-202k": {
+    "name": "sphere-202k",
+    "bytes": 3675452,
+    "sha256": "7e3d3a1be4533214dcbd894db5097546a1cf8ac71cb5057dd30005233de82b6e",
+    "faces": 204160,
+    "primitives": 1,
+    "imageSHA256": [],
+    "attributes": [
+      [
+        "POSITION"
+      ]
+    ],
+    "materials": []
+  }
+}

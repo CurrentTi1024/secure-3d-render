@@ -1,0 +1,21 @@
+{"mode": "fast", "N": 196608, "source": "bd78b6305785395d7a82f94b2e2b0d5e16cff8a0f44e1917beb1ee16c1f430a2"}
+{"pairs": 1671120, "exact": 2040, "broad": 2.314155051863054, "fast": 6.272568170388695, "exactTime": 0.29464698242372833, "work": 24953808, "axes": [25209856, 25176064, 24953808], "triangleChecks": 6987008, "groupCandidates": 122996, "N": 196608, "total": 8.911592301999917}
+{"pairs": 1669308, "exact": 2196, "broad": 2.616859390895115, "fast": 6.427357441687491, "exactTime": 0.3388988826482091, "work": 25988735, "axes": [27368548, 26597794, 25988735], "triangleChecks": 10409443, "groupCandidates": 176447, "N": 196190, "total": 9.415946826018626}
+{"passed": true, "time": 24.75337871699594, "phaseTimes": {"topology": 4.5219216069963295, "connected": 0.8837739360169508, "source_total": 12.070735264016548, "native_boolean": 0.11477215299964882, "batch_attrs": 0.310017779993359, "output_encoding": 0.3659321680024732, "postcheck": 12.092623256001389}, "peakRssBytes": 556105728, "processCpuSeconds": 24.665887, "sourceFaces": 196608, "resultFaces": 196190, "wallFaces": 228, "sourceFaceProvenanceChecked": 195962, "sourceVolumeM3": 3.840000209808352, "removedM3": 0.03205811418073062, "resultVolumeM3": 3.807942095665794, "profileAreaM2": 0.08014528625155083, "deterministicSha": "89031fe977e97677008b232be299c6d09659cd7e7773148dba08518ada4b0bdd", "anchorDeltaM": [0.0, 0.0, 0.0], "sourcePairs": 1671120, "resultPairs": 1669308, "sourceSweep": 6987008, "resultSweep": 10409443, "elapsedSeconds": 24.749976901017362, "imageShaPreserved": true, "materialPreserved": true}
+exit=0
+534765568
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+usage_usec 25117164
+user_usec 24589559
+system_usec 527604
+nice_usec 0
+nr_periods 254
+nr_throttled 17
+throttled_usec 694164
+nr_bursts 0
+burst_usec 0

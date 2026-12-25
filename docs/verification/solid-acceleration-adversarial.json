@@ -1,0 +1,1 @@
+{"pairCases":4002,"legal":2777,"illegal":1225,"certifiedLegal":2673,"falseAccept":0,"broadPhaseCases":40,"candidateMatches":8962,"missing":0,"duplicates":0,"provenanceCases":300,"scalarBatchMismatches":0,"existingRegressionPassed":23,"existingRegressionSkipped":0,"regressionSeconds":0.83}
