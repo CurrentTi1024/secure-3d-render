@@ -28,3 +28,8 @@ fix/workshop-company-regressions：私有七向 catalogQuality 抗鋸齒與 768�
 ## 2026-12-26：私有服務 API Key
 
 fix/workshop-company-regressions：Render 單一 X-API-Key（WORKSHOP_INTERNAL_API_KEY、WORKSHOP_ENV）取代私有 Bearer；開發明確 development 可用 test-internal，正式強金鑰由 Vault/K8s Secret 注入。跨倉 API client、Gateway 與上游驗證須同步切換。Linux CPU Render 完整回歸 346/346、Ruff 通過。獨立真實 Docker HTTP 正式/開發兩模式驗證完成，正式現場 Vault/K8s 不在本次本機測試。
+
+
+## 2026-12-26，公司聯調 Render 發布審核
+
+fix/workshop-company-regressions runtime b3cce78，Windows 原生 Render 完整 347/347（含 7z、MinIO client config，無 skip）；實際 24 個 ZIP／168 張七視角逐張驗證透明抗鋸齒及原始面數不變。DAE diffuse 顏色修正已推修正分支，未合併 main。功能／證據／限制見[發布審核](verification/render-company-release-audit-20261226.md)。
