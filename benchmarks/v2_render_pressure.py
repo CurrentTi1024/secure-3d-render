@@ -134,7 +134,7 @@ def main():
     with subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "workshop_render.main:app", "--host", "127.0.0.1",
          "--port", str(port), "--no-access-log"],
-        env=dict(os.environ, RENDER_API_KEY=token, RENDER_DEVICE="cpu", WORKER_MAX_INFLIGHT="3"),
+        env=dict(os.environ, WORKSHOP_INTERNAL_API_KEY=token, RENDER_DEVICE="cpu", WORKER_MAX_INFLIGHT="3"),
     ) as process:
         try:
             asyncio.run(probe(port, token, process, args.burst))

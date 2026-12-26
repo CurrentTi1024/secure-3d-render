@@ -16,7 +16,7 @@ from workshop_render.samples import fixture
 
 
 def module(monkeypatch):
-    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-worker-tests")
+    monkeypatch.setenv("WORKSHOP_INTERNAL_API_KEY", "local-synthetic-token-for-worker-tests")
     from workshop_render import main
 
     return main

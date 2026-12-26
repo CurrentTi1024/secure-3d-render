@@ -249,7 +249,7 @@ def main():
     rejects = []
     env = dict(
         os.environ,
-        RENDER_API_KEY=TOKEN,
+        WORKSHOP_INTERNAL_API_KEY=TOKEN,
         GLB_SURFACE_EDIT="1",
         GLB_SURFACE_MAX_FACES="1000000",
         RENDER_REQUIRE_ASSET_INTEGRITY="1",

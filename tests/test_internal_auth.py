@@ -17,8 +17,15 @@ STRONG_KEY = "synthetic-key-for-render-test-only-123"
         (None, STRONG_KEY, True),
         ("production", STRONG_KEY, True),
         ("production", "test", False),
+        ("production", "test-internal", False),
         (None, "test", False),
-        ("development", "test", True),
+        (None, "test-internal", False),
+        ("development", "test-internal", True),
+        ("development", "test", False),
+        ("development", "test-image", False),
+        ("development", "test-text", False),
+        ("development", "test-render", False),
+        ("development", "test-browser", False),
         ("development", STRONG_KEY, True),
         ("development", None, False),
         ("production", None, False),
@@ -31,7 +38,8 @@ STRONG_KEY = "synthetic-key-for-render-test-only-123"
 )
 def test_environment_key_contract(monkeypatch, environment, key, valid):
     monkeypatch.setenv("WORKER_TOKEN", STRONG_KEY)
-    for name, value in (("WORKSHOP_ENV", environment), ("RENDER_API_KEY", key)):
+    monkeypatch.setenv("RENDER_API_KEY", STRONG_KEY)
+    for name, value in (("WORKSHOP_ENV", environment), ("WORKSHOP_INTERNAL_API_KEY", key)):
         monkeypatch.delenv(name, raising=False)
         if value is not None:
             monkeypatch.setenv(name, value)
@@ -44,16 +52,16 @@ def test_environment_key_contract(monkeypatch, environment, key, valid):
 
 @pytest.mark.parametrize(
     "headers",
-    [[], ["wrong"], ["test"], ["a" * 513], ["한글"], ["test,test"], [STRONG_KEY, STRONG_KEY]],
+    [[], ["wrong"], ["test"], ["test-internal"], ["test-image"], ["test-text"], ["test-render"], ["test-browser"], ["a" * 513], ["한글"], ["test,test"], [STRONG_KEY, STRONG_KEY]],
 )
 def test_invalid_credentials(headers):
     assert not key_matches(headers, STRONG_KEY)
 
 
-@pytest.mark.parametrize("key", [STRONG_KEY, "test"])
+@pytest.mark.parametrize("key", [STRONG_KEY, "test-internal"])
 def test_http_auth_and_private_health(monkeypatch, key):
-    monkeypatch.setenv("WORKSHOP_ENV", "development" if key == "test" else "production")
-    monkeypatch.setenv("RENDER_API_KEY", key)
+    monkeypatch.setenv("WORKSHOP_ENV", "development" if key == "test-internal" else "production")
+    monkeypatch.setenv("WORKSHOP_INTERNAL_API_KEY", key)
     from workshop_render import main
 
     monkeypatch.setattr(main, "API_KEY", configured_api_key())
@@ -67,6 +75,11 @@ def test_http_auth_and_private_health(monkeypatch, key):
             for headers in (
                 {},
                 {"X-API-Key": "wrong"},
+                {"X-API-Key": "test"},
+                {"X-API-Key": "test-image"},
+                {"X-API-Key": "test-text"},
+                {"X-API-Key": "test-render"},
+                {"X-API-Key": "test-browser"},
                 {"Authorization": "Bearer " + key},
                 [("X-API-Key", key), ("X-API-Key", key)],
                 {"X-API-Key": key + "," + key},

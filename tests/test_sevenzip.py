@@ -65,7 +65,7 @@ def test_size_guard_cancels_the_private_helper(monkeypatch):
     data = make_bundle({"arm.urdf": XML, "one": b"x"})
 
     def simulate_timeout(command, **kwargs):
-        assert "RENDER_API_KEY" not in kwargs["env"]
+        assert "WORKSHOP_INTERNAL_API_KEY" not in kwargs["env"]
         raise OSError("simulated private helper unavailable")
 
     monkeypatch.setattr(urdf.subprocess, "Popen", simulate_timeout)

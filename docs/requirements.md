@@ -24,7 +24,7 @@
 - 生成提供來源/狀態/搜尋、分頁，失敗重試同 job。輪詢與待儲存計數見現行 API/Web 契約，不要求使用者手動刷新、不編造進度。生成者回七 PNG，Render 只服務使用者操作、入庫及組裝預覽。
 - 使用者名稱補 suffix，服務端加 SINGLE-/ASSEMBLY-；刪除按鈕需可發現、與普通操作區分。示範不預設播放，支援前後步與退出，使用最新頁面和清楚的驗收旁白。
 
-私有 Render 的 POST 只由 Workshop API 以 `X-API-Key` 認證；正式使用 Vault/K8s 注入強金鑰，開發可明確設 `test`，不暴露到瀏覽器。私有健康探針保留。
+私有 Render 的 POST 只由 Workshop API 以 `X-API-Key` 認證；正式使用 Vault/K8s 注入強金鑰，開發可明確設 `test-internal`，不暴露到瀏覽器。私有健康探針保留。
 
 ## 不在正式範圍及待確認
 

@@ -27,7 +27,7 @@ def files():
 
 
 def worker_module(monkeypatch):
-    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-worker-tests")
+    monkeypatch.setenv("WORKSHOP_INTERNAL_API_KEY", "local-synthetic-token-for-worker-tests")
     from workshop_render import main
 
     return main

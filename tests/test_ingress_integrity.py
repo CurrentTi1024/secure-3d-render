@@ -12,7 +12,7 @@ SHA = hashlib.sha256(RAW).hexdigest()
 
 
 def run(monkeypatch, scenario):
-    monkeypatch.setenv("RENDER_API_KEY", TOKEN)
+    monkeypatch.setenv("WORKSHOP_INTERNAL_API_KEY", TOKEN)
     from workshop_render import main
 
     calls = []

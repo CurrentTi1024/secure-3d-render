@@ -102,7 +102,7 @@ def main():
             name = "wk-v24-g5-" + secrets.token_hex(5)
             ident = docker("run", "-d", "--name", name, "--cpus=1",
                            "--memory=1g", "--memory-swap=1g", "-p", "127.0.0.1::8921",
-                           "-e", "RENDER_API_KEY=" + token,
+                           "-e", "WORKSHOP_INTERNAL_API_KEY=" + token,
                            "-e", "WORKER_MAX_INFLIGHT=1",
                            "-e", "RENDER_REQUIRE_ASSET_INTEGRITY=1", args.image)
             items.append((ident, name))

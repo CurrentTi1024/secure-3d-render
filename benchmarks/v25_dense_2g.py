@@ -129,7 +129,7 @@ def main():
                 "-p",
                 "127.0.0.1::8921",
                 "-e",
-                "RENDER_API_KEY=" + token,
+                "WORKSHOP_INTERNAL_API_KEY=" + token,
                 "-e",
                 "WORKER_MAX_INFLIGHT=1",
                 "-e",

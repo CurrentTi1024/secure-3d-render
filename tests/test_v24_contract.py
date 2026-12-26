@@ -32,7 +32,7 @@ def test_pixel_edge_coordinates():
 
 
 def test_raw_transport_and_exact_frame(monkeypatch):
-    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-worker-tests")
+    monkeypatch.setenv("WORKSHOP_INTERNAL_API_KEY", "local-synthetic-token-for-worker-tests")
     from workshop_render import main
     raw = fixture("block")
     options = {"nodes": [{"id": "box", "asset": "a", "position": [0, 0, 0],

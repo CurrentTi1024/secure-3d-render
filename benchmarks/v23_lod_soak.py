@@ -17,7 +17,7 @@ def main():
         for i in range(4):
             name="wk-v23-lod-soak-"+secrets.token_hex(4)
             ident=docker("run","-d","--name",name,"--cpus=1","--memory=1g","--memory-swap=1g",
-                "-p","127.0.0.1::8921","-e","RENDER_API_KEY="+token,"-e","WORKER_MAX_INFLIGHT=1",
+                "-p","127.0.0.1::8921","-e","WORKSHOP_INTERNAL_API_KEY="+token,"-e","WORKER_MAX_INFLIGHT=1",
                 "-e","OPENBLAS_NUM_THREADS=1",IMAGE)
             items.append((ident,name))
         ports=[int(docker("port",ident,"8921/tcp").rsplit(":",1)[-1]) for ident,_ in items]

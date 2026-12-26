@@ -27,4 +27,4 @@ fix/workshop-company-regressions：私有七向 catalogQuality 抗鋸齒與 768�
 
 ## 2026-12-26：私有服務 API Key
 
-fix/workshop-company-regressions：Render 單一 X-API-Key（RENDER_API_KEY、WORKSHOP_ENV）取代私有 Bearer；開發明確 development 可用 test，正式強金鑰由 Vault/K8s Secret 注入。跨倉 API client、Gateway 與上游驗證須同步切換。Linux CPU Render 完整回歸 334/334、Ruff 通過。獨立真實 Docker HTTP 正式/開發兩模式驗證完成，正式現場 Vault/K8s 不在本次本機測試。
+fix/workshop-company-regressions：Render 單一 X-API-Key（WORKSHOP_INTERNAL_API_KEY、WORKSHOP_ENV）取代私有 Bearer；開發明確 development 可用 test-internal，正式強金鑰由 Vault/K8s Secret 注入。跨倉 API client、Gateway 與上游驗證須同步切換。Linux CPU Render 完整回歸 346/346、Ruff 通過。獨立真實 Docker HTTP 正式/開發兩模式驗證完成，正式現場 Vault/K8s 不在本次本機測試。

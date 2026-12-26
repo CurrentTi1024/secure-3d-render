@@ -99,7 +99,7 @@ def main():
         == "d28ef53886117a85f15eb249e72a314d61acf8ce80dbd54f2bc37a92e6638504"
     )
     os.environ.update(
-        RENDER_API_KEY=TOKEN,
+        WORKSHOP_INTERNAL_API_KEY=TOKEN,
         RENDER_DEVICE="cpu",
         RENDER_PROXY_CACHE_ENABLED="0",
         RENDER_INGRESS_DIAGNOSTICS="1",

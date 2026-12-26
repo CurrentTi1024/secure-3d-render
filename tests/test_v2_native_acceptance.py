@@ -76,7 +76,7 @@ def request_one(module):
 
 @pytest.fixture()
 def module(monkeypatch):
-    monkeypatch.setenv("RENDER_API_KEY", "synthetic-acceptance-render-worker-token")
+    monkeypatch.setenv("WORKSHOP_INTERNAL_API_KEY", "synthetic-acceptance-render-worker-token")
     return importlib.import_module("workshop_render.main")
 
 

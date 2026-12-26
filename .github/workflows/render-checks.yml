@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           docker build -t workshop-render-ci .
           token="$(openssl rand -hex 24)"
-          id="$(docker run -d --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges --cpus=1 --memory=1536m --memory-swap=1536m -p 127.0.0.1::8921 -e RENDER_API_KEY="$token" -e OPENBLAS_NUM_THREADS=1 workshop-render-ci)"
+          id="$(docker run -d --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges --cpus=1 --memory=1536m --memory-swap=1536m -p 127.0.0.1::8921 -e WORKSHOP_INTERNAL_API_KEY="$token" -e OPENBLAS_NUM_THREADS=1 workshop-render-ci)"
           trap 'docker rm -f "$id" >/dev/null 2>&1 || true' EXIT
           port="$(docker port "$id" 8921/tcp | sed 's/.*://')"
           ready=0

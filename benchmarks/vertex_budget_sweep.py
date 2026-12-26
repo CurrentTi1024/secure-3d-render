@@ -168,7 +168,7 @@ def main():
     }
     env = dict(
         os.environ,
-        RENDER_API_KEY=token,
+        WORKSHOP_INTERNAL_API_KEY=token,
         RENDER_DEVICE="cpu",
         GLB_SURFACE_EDIT="0",
         RENDER_REQUIRE_ASSET_INTEGRITY="1",

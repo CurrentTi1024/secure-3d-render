@@ -116,7 +116,7 @@ def main():
             LOCAL_DEMO="1",
             RENDER_DEVICE="cpu",
             DATA_ROOT=temp,
-            RENDER_API_KEY=secrets.token_hex(32),
+            WORKSHOP_INTERNAL_API_KEY=secrets.token_hex(32),
             AI_TOKEN=secrets.token_hex(32),
             AI_URL=f"http://127.0.0.1:{server.server_port}",
             MODEL_FIXTURES=str(folder),
@@ -137,7 +137,7 @@ def main():
                 expected_assets=2,
             )
         )
-        for name in ("RENDER_API_KEY", "AI_TOKEN"):
+        for name in ("WORKSHOP_INTERNAL_API_KEY", "AI_TOKEN"):
             env.pop(name)
         subprocess.run(
             ["node", "tests/e2e/vendor.test.mjs"],

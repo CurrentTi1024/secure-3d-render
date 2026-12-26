@@ -13,11 +13,11 @@ def configured_api_key() -> str:
     environment = os.getenv("WORKSHOP_ENV", "production")
     if environment not in {"development", "production"}:
         raise RuntimeError("WORKSHOP_ENV must be development or production")
-    key = os.getenv("RENDER_API_KEY", "")
-    if environment == "development" and key == "test":
+    key = os.getenv("WORKSHOP_INTERNAL_API_KEY", "")
+    if environment == "development" and key == "test-internal":
         return key
     if not _STRONG_KEY.fullmatch(key):
-        raise RuntimeError("Set RENDER_API_KEY (32–512 URL-safe ASCII characters)")
+        raise RuntimeError("Set WORKSHOP_INTERNAL_API_KEY (32–512 URL-safe ASCII characters)")
     return key
 
 
@@ -28,6 +28,6 @@ def key_matches(supplied: Sequence[str], expected: str) -> bool:
     key = supplied[0]
     return (
         len(key) <= 512
-        and (key == "test" or _STRONG_KEY.fullmatch(key) is not None)
+        and (key == "test-internal" or _STRONG_KEY.fullmatch(key) is not None)
         and secrets.compare_digest(key, expected)
     )

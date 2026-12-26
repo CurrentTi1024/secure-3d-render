@@ -45,7 +45,7 @@ def exercise(name, grids, aliases, core, samples):
     ]
     token = secrets.token_hex(24)
     env = dict(
-        os.environ, RENDER_API_KEY=token, RENDER_DEVICE="auto",
+        os.environ, WORKSHOP_INTERNAL_API_KEY=token, RENDER_DEVICE="auto",
         VTK_DEFAULT_OPENGL_WINDOW="vtkEGLRenderWindow",
         LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe",
         LP_NUM_THREADS="1", VTK_SMP_MAX_THREADS="1", OMP_NUM_THREADS="1",

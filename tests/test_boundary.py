@@ -12,7 +12,7 @@ import pytest
 def endpoint():
     import os
 
-    os.environ.setdefault("RENDER_API_KEY", secrets.token_hex(32))
+    os.environ.setdefault("WORKSHOP_INTERNAL_API_KEY", secrets.token_hex(32))
     from workshop_render.main import API_KEY, app
     from workshop_render.samples import fixture
 

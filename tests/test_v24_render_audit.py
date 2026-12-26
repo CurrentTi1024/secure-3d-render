@@ -224,7 +224,7 @@ def test_ply_valid_geometry_and_bounded_header(monkeypatch):
 
 
 def test_oversized_json_integer_is_not_a_worker_failure(monkeypatch):
-    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-worker-tests")
+    monkeypatch.setenv("WORKSHOP_INTERNAL_API_KEY", "local-synthetic-token-for-worker-tests")
     from workshop_render import main
 
     async def exercise():

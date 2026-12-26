@@ -53,7 +53,7 @@ def req(port,token,payload,boundary,action):
 def case(name,assets,aliases,expected,action="frame"):
     token=secrets.token_hex(24); cn="wk-v23-lod-"+secrets.token_hex(6)
     ident=docker("run","-d","--name",cn,"--cpus=1","--memory=1g","--memory-swap=1g",
-                 "-p","127.0.0.1::8921","-e","RENDER_API_KEY="+token,"-e","WORKER_MAX_INFLIGHT=1",
+                 "-p","127.0.0.1::8921","-e","WORKSHOP_INTERNAL_API_KEY="+token,"-e","WORKER_MAX_INFLIGHT=1",
                  "-e","OPENBLAS_NUM_THREADS=1",IMAGE)
     report={"case":name,"mesh_bytes":sum(map(len,assets.values())),"instances":len(aliases),"samples":[]}
     try:

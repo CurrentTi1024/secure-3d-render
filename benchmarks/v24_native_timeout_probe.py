@@ -19,7 +19,7 @@ def main():
     token, name = secrets.token_hex(24), "wk-v24-stall-" + secrets.token_hex(5)
     ident = docker("run", "-d", "--name", name, "--cpus=1", "--memory=1g",
                    "--memory-swap=1g", "-p", "127.0.0.1::8921",
-                   "-e", "RENDER_API_KEY=" + token, "-e", "WORKER_COMPUTE_TIMEOUT=0.05",
+                   "-e", "WORKSHOP_INTERNAL_API_KEY=" + token, "-e", "WORKER_COMPUTE_TIMEOUT=0.05",
                    "-e", "WORKER_STALL_TIMEOUT=0.2", args.image)
     report = {"image": docker("image", "inspect", args.image, "--format", "{{.Id}}")}
     try:

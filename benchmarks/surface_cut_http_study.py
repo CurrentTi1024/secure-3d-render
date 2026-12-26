@@ -67,7 +67,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     env = dict(
         os.environ,
-        RENDER_API_KEY=TOKEN,
+        WORKSHOP_INTERNAL_API_KEY=TOKEN,
         RENDER_REQUIRE_ASSET_INTEGRITY="1",
         GLB_SURFACE_EDIT="0" if args.disabled else "1",
     )

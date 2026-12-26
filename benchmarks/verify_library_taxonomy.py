@@ -47,7 +47,7 @@ def run() -> None:
             "GATEWAY_TOKEN": token,
             "DATA_ROOT": data_root,
             "RENDER_DEVICE": "cpu",
-            "RENDER_API_KEY": secrets.token_hex(32),
+            "WORKSHOP_INTERNAL_API_KEY": secrets.token_hex(32),
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONPATH": os.pathsep.join(
                 [str(ROOT / "src"), str(api_root / "src"), os.getenv("PYTHONPATH", "")]

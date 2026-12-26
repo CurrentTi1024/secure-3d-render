@@ -107,7 +107,7 @@ async def run(args):
                     "--serve",
                     str(cpu),
                     str(port),
-                    env=dict(os.environ, RENDER_API_KEY=token),
+                    env=dict(os.environ, WORKSHOP_INTERNAL_API_KEY=token),
                 )
             )
         async with httpx.AsyncClient(

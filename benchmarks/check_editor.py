@@ -78,7 +78,7 @@ def main():
             os.environ,
             LOCAL_DEMO="1",
             RENDER_DEVICE="cpu",
-            RENDER_API_KEY=secrets.token_hex(32),
+            WORKSHOP_INTERNAL_API_KEY=secrets.token_hex(32),
             DATA_ROOT=temp,
             PYTHONDONTWRITEBYTECODE="1",
         )
@@ -106,7 +106,7 @@ def main():
             cwd=API,
             check=True,
         )
-        env.pop("RENDER_API_KEY")
+        env.pop("WORKSHOP_INTERNAL_API_KEY")
         subprocess.run(["node", "benchmarks/host_compat.mjs"], env=env, cwd=ROOT, check=True)
         frontend = ROOT.with_name("secure-3d-render-frontend")
         env["WORKSHOP_API_PORT"] = env["DEMO_API_PORT"]
