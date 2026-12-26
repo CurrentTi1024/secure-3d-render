@@ -158,3 +158,51 @@ def test_negative_mimic_intersection():
     assert frames["right"][0, 3] == pytest.approx(-0.03)
     with pytest.raises(ValueError):
         articulate(xml, {"drive": 0.03})
+
+
+
+def test_collada_local_primitive_diffuse_colors_and_urdf_override():
+    from workshop_render.geometry.surfaces import dae_surface
+    from workshop_render.geometry.urdf import articulate
+
+    data = b"""<COLLADA><asset><up_axis>Z_UP</up_axis></asset>
+    <library_effects>
+      <effect id="red"><profile_COMMON><technique><lambert>
+      <diffuse><color>1 0 0 1</color></diffuse>
+      </lambert></technique></profile_COMMON></effect>
+      <effect id="blue"><profile_COMMON><technique><phong>
+      <diffuse><color>0 0 1 1</color></diffuse>
+      </phong></technique></profile_COMMON></effect>
+    </library_effects>
+    <library_materials><material id="red-mat"><instance_effect url="#red"/></material>
+        <material id="blue-mat"><instance_effect url="#blue"/></material></library_materials>
+    <library_geometries><geometry id="g"><mesh>
+      <source id="p"><float_array>0 0 0 1 0 0 1 1 1 0 1 0</float_array>
+      <technique_common><accessor count="4" stride="3"/></technique_common></source>
+      <vertices id="v"><input semantic="POSITION" source="#p"/></vertices>
+      <triangles material="r"><input semantic="VERTEX" source="#v"/><p>0 1 2</p></triangles>
+      <triangles material="b"><input semantic="VERTEX" source="#v"/><p>0 2 3</p></triangles>
+    </mesh></geometry></library_geometries>
+    <library_visual_scenes><visual_scene id="s"><node>
+      <instance_geometry url="#g"><bind_material><technique_common>
+        <instance_material symbol="r" target="#red-mat"/>
+        <instance_material symbol="b" target="#blue-mat"/>
+      </technique_common></bind_material></instance_geometry>
+    </node></visual_scene></library_visual_scenes>
+    <scene><instance_visual_scene url="#s"/></scene></COLLADA>"""
+    mesh = dae_surface(data)
+    assert len(mesh.faces) == 2
+    expected = {(255, 0, 0, 255), (0, 0, 255, 255)}
+    assert {tuple(color) for color in mesh.visual.vertex_colors} == expected
+    # An unsupported external material reference never gets resolved or fetched.
+    external = dae_surface(data.replace(b'url="#blue"', b'url="https://example.invalid/blue"'))
+    assert len(external.faces) == 2
+    assert (0, 0, 255, 255) not in {tuple(color) for color in external.visual.vertex_colors}
+
+    xml = robot('<mesh filename="local.dae"/>')
+    xml = xml.replace(
+        b"</visual>", b'<material name="override"><color rgba="0 1 0 1"/></material></visual>'
+    )
+    scene, _, _ = articulate(package(xml, "kit/local.dae", data))
+    model = next(iter(scene.geometry.values()))
+    assert {tuple(color) for color in model.visual.vertex_colors} == {(0, 255, 0, 255)}

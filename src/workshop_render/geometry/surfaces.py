@@ -152,9 +152,37 @@ def dae_geometry(mesh):
             and faces.max() < len(coords)
         )
         keys, remap = np.unique(faces.ravel(), return_inverse=True)
-        parts.append(tm.Trimesh(coords[keys], remap.reshape(-1, 3), process=False))
-    return tm.util.concatenate(parts) if parts else None
+        parts.append((primitive.get("material"), tm.Trimesh(coords[keys], remap.reshape(-1, 3), process=False)))
+    return parts
 
+
+
+def dae_diffuse_colors(root):
+    """Resolve optional local, opaque Collada diffuse colors only; never fetch images."""
+    effects = {}
+    for effect in root.findall("library_effects/effect"):
+        identifier = effect.get("id")
+        technique = effect.find("profile_COMMON/technique")
+        if not identifier or technique is None:
+            continue
+        for shader in technique:
+            if shader.tag not in ("constant", "lambert", "phong", "blinn"):
+                continue
+            color = shader.findtext("diffuse/color")
+            if color and len(color) <= 256:
+                try:
+                    values = [float(value) for value in color.split()]
+                except (ValueError, OverflowError):
+                    continue
+                if len(values) == 4 and all(0 <= value <= 1 for value in values):
+                    effects["#" + identifier] = np.rint(np.array([*values[:3], 1]) * 255).astype(np.uint8)
+            break
+    colors = {}
+    for material in root.findall("library_materials/material"):
+        ref = material.find("instance_effect")
+        if material.get("id") and ref is not None and ref.get("url") in effects:
+            colors["#" + material.get("id")] = effects[ref.get("url")]
+    return colors
 
 def dae_surface(data):
     root = fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
@@ -184,7 +212,8 @@ def dae_surface(data):
         raise ImportIssue("DAE requires a local static scene.")
     parts = []
     cache = {}
-    total = 0
+    total = vertices = 0
+    materials = dae_diffuse_colors(root)
     stack = [(scenes[active.get("url")], base)]
     while stack:
         node, parent = stack.pop()
@@ -210,9 +239,21 @@ def dae_surface(data):
             require(key in meshes and meshes[key] is not None)
             if key not in cache:
                 cache[key] = dae_geometry(meshes[key])
-            model = cache[key]
-            if model is not None:
-                total += len(model.faces)
-                require(total <= FACE_LIMIT and len(parts) < 512)
-                parts.append(model.copy().apply_transform(mat))
+            source_parts = cache[key]
+            if source_parts:
+                total += sum(len(mesh.faces) for _, mesh in source_parts)
+                vertices += sum(len(mesh.vertices) for _, mesh in source_parts)
+                require(total <= FACE_LIMIT and vertices <= 1_500_000 and len(parts) < 512)
+                bindings = {
+                    binding.get("symbol"): materials[binding.get("target")]
+                    for binding in item.findall("bind_material/technique_common/instance_material")
+                    if binding.get("symbol") and binding.get("target") in materials
+                }
+                colored = []
+                for symbol, source in source_parts:
+                    mesh = source.copy()
+                    if symbol in bindings:
+                        mesh.visual.vertex_colors = bindings[symbol]
+                    colored.append(mesh)
+                parts.append(tm.util.concatenate(colored).apply_transform(mat))
     return tm.util.concatenate(parts) if parts else None

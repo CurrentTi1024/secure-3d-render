@@ -41,3 +41,10 @@ Windows 原生 Python 3.14.2、VTK 9.7.2，同機已下載公開 ZIP：16 個公
 Windows native 27/27 private transport、URDF GLB visual、worker 回歸測試通過；新增強制 fallback、部分 alpha、非 catalog route 拒絕 option、editor 1000×700 不變。原生 GLB visual 測試是合成模型；上述供應商包沒有 GLB visual 參照。目視 24 個 ISO contact sheet 未發現整條手臂遺失或大段懸空；少數關節分界、零位姿態源於原 URDF。不能據此確認公司實際異常檔已解決。需要該問題 URDF ZIP；保留原始資料檢查 visual geometry、各 joint origin、mesh scale、實際投影以及供應商原始顯示。不可猜測更改座標轉換。Linux CPU-specific 峰值、實際公司 GPU/CPU 驗收尚未執行。此次 raster buffer 上限約 6.33 MiB RGBA（1536×1080，不含 GL 其他 buffer）。
 
 本機截圖位於 worktree .local/baseline-sheet.png、hq-sheet.png；TM12S、OnRobot、Wonik、XArm 各七向實際 PNG 位於 .local/hq-*.png。
+
+
+### 材質與連桿補充（公司聯調修正分支）
+
+- DAE 支援經 `instance_material` 綁定的本地 `profile_COMMON` 純色 diffuse RGB；拆分同一網格的材質區域，但不改動三角形、場景節點和關節。URDF 的顏色（內嵌或具名定義）仍優先。忽略外部 URI，不讀網路或工作站路徑。DAE 貼圖、OBJ/MTL 貼圖、透明材質及完整 PBR 不在這次修正範圍。需要貼圖的連桿建議將 Visual 匯出為內含貼圖的 GLB，Collision STL 可照舊；目前 GLB 以底色／不透明 RGB 貼圖渲染，尚不保證貼圖 alpha、金屬度和粗糙度等效果。
+- Windows VTK 用五個實體模型（TM12S、OnRobot 3FG15、Wonik Allegro、Panda、Go2）及兩個合成貼圖樣本（直接 GLB、URDF 引用內含貼圖 GLB）重跑 49 張 768×540 七視角，全部有不透明表面和部分透明抗鋸齒像素。五個實體模型第一個關節均造成至少四個可視網格變換；合成 URDF 的兩個 GLB 子網格隨關節移動且保留可見頂點紅色和紋理藍色。
+- TM12S 原包的 URDF 明確覆蓋 DAE 顏色，修改前後均為同一綠色，保留了來源語意。在測試記憶體副本移除該覆蓋（不改原檔），從舊版無 DAE 原生色改為辨識 10 種顏色；前後一致為 76,862 面、7 個可視網格、11 links、6 控制關節。不能據此判定未提供的公司模型、全部材質格式或每個不可見連桿的外觀。
