@@ -5,7 +5,6 @@ import json
 import logging
 import os
 import re
-import secrets
 import threading
 from contextvars import ContextVar
 from time import perf_counter
@@ -25,19 +24,14 @@ from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import MAX_BYTES, require
 from .ingress_integrity import AssetIntegrityError, body_diagnostic, read_asset
+from .internal_auth import configured_api_key, key_matches
 from .protocol import PREVIEW_ACTIONS, alias, validate_options
 from .runtime import lifespan
 from .scene import compute
 from .scheduling import PinnedWorker
 from .strict_json import strict_loads
 
-TOKEN = os.environ["WORKER_TOKEN"]
-if (
-    not 24 <= len(TOKEN) <= 512
-    or not TOKEN.isascii()
-    or any(not 33 <= ord(char) <= 126 for char in TOKEN)
-):
-    raise RuntimeError("Set WORKER_TOKEN (24–512 visible ASCII characters)")
+API_KEY = configured_api_key()
 
 
 class BoundedEgress:
@@ -316,10 +310,8 @@ async def transport_error(_request, exc):
 
 @app.post("/api/v1/render/{action}")
 async def run(action: str, request: Request):
-    supplied = request.headers.getlist("authorization")
-    auth = supplied[0] if len(supplied) == 1 else ""
-    if not auth.isascii() or not secrets.compare_digest(auth, "Bearer " + TOKEN):
-        raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
+    if not key_matches(request.headers.getlist("x-api-key"), API_KEY):
+        raise HTTPException(401)
     if action not in ACTIONS or (
         action == "demo" and os.getenv("LOCAL_DEMO") != "1"
     ) or (action in surface_edit.ACTIONS and not surface_edit.enabled()):

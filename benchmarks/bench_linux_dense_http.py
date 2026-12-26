@@ -45,7 +45,7 @@ def exercise(name, grids, aliases, core, samples):
     ]
     token = secrets.token_hex(24)
     env = dict(
-        os.environ, WORKER_TOKEN=token, RENDER_DEVICE="auto",
+        os.environ, RENDER_API_KEY=token, RENDER_DEVICE="auto",
         VTK_DEFAULT_OPENGL_WINDOW="vtkEGLRenderWindow",
         LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe",
         LP_NUM_THREADS="1", VTK_SMP_MAX_THREADS="1", OMP_NUM_THREADS="1",
@@ -63,7 +63,7 @@ def exercise(name, grids, aliases, core, samples):
             try:
                 with httpx.Client(
                     base_url=f"http://127.0.0.1:{port}/api/v1/render/",
-                    timeout=30, trust_env=False, headers={"Authorization": "Bearer " + token},
+                    timeout=30, trust_env=False, headers={"X-API-Key": token},
                 ) as client:
                     for _ in range(100):
                         if proc.poll() is not None:

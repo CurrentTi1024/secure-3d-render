@@ -2,7 +2,7 @@
 
 私有同步算圖服務：FastAPI、Trimesh/NumPy、VTK、Mesa OSMesa/llvmpipe（CPU）。
 Render 接受 API 伺服器授權的模型與操作，回傳 PNG 或私有處理結果；
-瀏覽器不取得可重建模型的 GLB/URDF、Render bearer 或私有儲存 URL。
+瀏覽器不取得可重建模型的 GLB/URDF、Render API key 或私有儲存 URL。
 
 ## 唯一有效契約
 
@@ -33,7 +33,8 @@ Windows 的 CPU 模式需要 .local/mesa 內受信任的 osmesa.dll、zlib.dll�
 
 ```powershell
 docker build -t workshop-render:v2.4-local .
-# 將強 WORKER_TOKEN 透過部署 runtime Secret 注入，僅供 API 服務。
+# 開發環境（僅隔離本機）：WORKSHOP_ENV=development、RENDER_API_KEY=test。
+# 正式環境：WORKSHOP_ENV=production，RENDER_API_KEY 由 Vault/K8s Secret 注入，與 API 一致。
 ```
 
 Dockerfile：Python 3.12 Bookworm slim、Mesa OSMesa/llvmpipe、釘定直接依賴、單 native context、OpenBLAS/OMP/VTK 單執行緒、non-root UID/GID 10001。禁止將 secret 打包；正式環境 LOCAL_DEMO 不啟用，GET /health 是私有 readiness，業務請求 POST /api/v1/render/{action}。部署需核准 base digest、transitive lock/hash 與供應鏈掃描、目標 CPU/RSS 資源、private network policy、正式 SSO/生成服務聯調。參考 [部署設計](docs/design.md) 與放行門檻。
@@ -41,9 +42,9 @@ Dockerfile：Python 3.12 Bookworm slim、Mesa OSMesa/llvmpipe、釘定直接依�
 
 ### 整站 Docker Compose（V2.4）
 
-統一編排位於 API 倉庫；使用三倉同一 `feat/workshop-v24-compose` 候選分支，待合併後以公司 main 為基準。不要分別開放 Render port 或將 private Bearer 放入前端。Compose 中 Render 監聽容器 `0.0.0.0:8921`，僅由 API 透過 Docker DNS `RENDER_URL=http://render:8921` 存取；正式公司 TLS 與 NetworkPolicy 依實際部署設定。唯一 LAN 公開入口為同源 Web gateway，IP/hostname 在編排環境指定，而非寫死在程式中。
+統一編排位於 API 倉庫；使用三倉同一 `feat/workshop-v24-compose` 候選分支，待合併後以公司 main 為基準。不要分別開放 Render port 或將 private X-API-Key 放入前端。Compose 中 Render 監聽容器 `0.0.0.0:8921`，僅由 API 透過 Docker DNS `RENDER_URL=http://render:8921` 存取；正式公司 TLS 與 NetworkPolicy 依實際部署設定。唯一 LAN 公開入口為同源 Web gateway，IP/hostname 在編排環境指定，而非寫死在程式中。
 
-Render 不連 PG、MinIO 主資產桶與生成服務，不需要隨內外網資料庫切換而重配。私有 `WORKER_TOKEN` 與 API 一致，`RENDER_REQUIRE_ASSET_INTEGRITY=1`；`WORKER_MAX_INFLIGHT=1`、1 CPU/2GiB，不發布 8921。read-only root + 有界 `/tmp`、`stop_grace_period` 至少 30 秒；只有 container 內 GET `/health` 探針使用 loopback，與 Web 分享連結無關。Compose restart policy 僅重啟退出程序，單純 unhealthy 仍由營運監控處理，正式生產須由 orchestrator 管理 liveness。
+Render 不連 PG、MinIO 主資產桶與生成服務，不需要隨內外網資料庫切換而重配。私有 `RENDER_API_KEY` 與 API 一致，API 以單一 `X-API-Key` header 呼叫。正式須 32–512 個 URL-safe ASCII（A–Z/a–z/0–9/_/-），拒絕缺少、錯誤或重複 header，不再使用 Bearer；預設 production，只有明確 development 才接受 test，`RENDER_REQUIRE_ASSET_INTEGRITY=1`；`WORKER_MAX_INFLIGHT=1`、1 CPU/2GiB，不發布 8921。read-only root + 有界 `/tmp`、`stop_grace_period` 至少 30 秒；只有 container 內 GET `/health` 探針使用 loopback，與 Web 分享連結無關。Compose restart policy 僅重啟退出程序，單純 unhealthy 仍由營運監控處理，正式生產須由 orchestrator 管理 liveness。
 
 目錄：src/workshop_render/ 為正式後端，geometry/ 負責 GLB、URDF 與場景，renderer.py 算圖，runtime.py/scheduling.py 管理 native 資源；tests/ 為回歸，[benchmarks/](benchmarks/README.md) 為離線工具與可重現測量。舊版 UI 測量工具只供歷史驗證，不當作正式 API 合約。前端整合驗收由現行 Frontend/API 各自的入口測試負責。
 

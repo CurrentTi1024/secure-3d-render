@@ -64,7 +64,7 @@ def request(port, token, body, boundary):
             "/api/v1/render/frame",
             body=body,
             headers={
-                "Authorization": "Bearer " + token,
+                "X-API-Key": token,
                 "Content-Type": "multipart/form-data; boundary=" + boundary,
             },
         )
@@ -129,7 +129,7 @@ def main():
                 "-p",
                 "127.0.0.1::8921",
                 "-e",
-                "WORKER_TOKEN=" + token,
+                "RENDER_API_KEY=" + token,
                 "-e",
                 "WORKER_MAX_INFLIGHT=1",
                 "-e",

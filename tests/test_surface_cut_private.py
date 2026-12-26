@@ -50,14 +50,14 @@ def test_options_fail_closed(change):
 
 def test_child_timeout_cleans_temp_and_does_not_inherit_secret(monkeypatch):
     monkeypatch.setattr(surface_edit, "enabled", lambda: True)
-    monkeypatch.setenv("WORKER_TOKEN", "must-not-leave-parent")
+    monkeypatch.setenv("RENDER_API_KEY", "must-not-leave-parent")
     dirs = []
 
     def timeout(args, **kw):
         directory = Path(args[-1])
         dirs.append(directory)
         assert directory.is_dir() and (directory / "source.glb").read_bytes() == b"input"
-        assert "WORKER_TOKEN" not in kw["env"] and kw["close_fds"]
+        assert "RENDER_API_KEY" not in kw["env"] and kw["close_fds"]
         assert kw["timeout"] == surface_edit.HARD_TIMEOUT_S
         raise subprocess.TimeoutExpired(args, kw["timeout"])
 
@@ -140,7 +140,7 @@ def test_cancelled_request_never_releases_native_admission_early():
 
 
 def test_http_gate_auth_before_payload_and_invalid_fields(monkeypatch):
-    monkeypatch.setenv("WORKER_TOKEN", "local-synthetic-token-for-surface-tests")
+    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-surface-tests")
     from workshop_render import main
 
     async def scenario():
@@ -149,7 +149,7 @@ def test_http_gate_auth_before_payload_and_invalid_fields(monkeypatch):
         ) as c:
             path = "/api/v1/render/surface-cut-preview"
             assert (await c.post(path, json={})).status_code == 401
-            auth = {"Authorization": "Bearer " + main.TOKEN}
+            auth = {"X-API-Key": main.API_KEY}
             monkeypatch.setattr(surface_edit, "enabled", lambda: False)
             assert (await c.post(path, json={}, headers=auth)).status_code == 404
             monkeypatch.setattr(surface_edit, "enabled", lambda: True)
@@ -311,7 +311,7 @@ def test_invalid_derived_binary_rejected_even_with_matching_digest(monkeypatch):
 
 def test_surface_routes_enforce_existing_part_integrity_and_no_retry_on_business(monkeypatch):
     monkeypatch.setenv("RENDER_REQUIRE_ASSET_INTEGRITY", "1")
-    monkeypatch.setenv("WORKER_TOKEN", "local-synthetic-token-for-surface-tests")
+    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-surface-tests")
     monkeypatch.setattr(surface_edit, "enabled", lambda: True)
     from workshop_render import main
 
@@ -329,7 +329,7 @@ def test_surface_routes_enforce_existing_part_integrity_and_no_retry_on_business
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=main.app), base_url="http://render"
         ) as client:
-            auth = {"Authorization": "Bearer " + main.TOKEN}
+            auth = {"X-API-Key": main.API_KEY}
             path = "/api/v1/render/surface-cut-preview"
             common = dict(data={"options": json.dumps(opts)}, headers=auth)
             missing = await client.post(path, files={"file": ("source.glb", data)}, **common)

@@ -622,7 +622,7 @@ def run(args):
             os.environ,
             DATA_ROOT=temp,
             RENDER_DEVICE=args.render_device,
-            WORKER_TOKEN=secrets.token_hex(32),
+            RENDER_API_KEY=secrets.token_hex(32),
             AI_URL=endpoint,
             AI_TOKEN=token,
             PYTHONDONTWRITEBYTECODE="1",

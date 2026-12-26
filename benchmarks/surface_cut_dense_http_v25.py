@@ -83,7 +83,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     env = dict(
         os.environ,
-        WORKER_TOKEN=TOKEN,
+        RENDER_API_KEY=TOKEN,
         GLB_SURFACE_EDIT="1",
         GLB_SURFACE_MAX_FACES=str(args.cap),
         RENDER_REQUIRE_ASSET_INTEGRITY="1",

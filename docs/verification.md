@@ -30,3 +30,7 @@ Runtime d0718e3：Windows Python3.12 + VTK/MinIO/7z 完整回歸 310/310，0 ski
 ### 2026-12-25 Catalog 七向品質
 
 見 [24 組實際 URDF／168 圖驗證](verification/catalog-seven-view-quality-20261225.md)，Windows 27 項相關回歸全通過；公司異常原檔及 Linux 生產資源驗收待補。
+
+## 2026-12-26：私有 Render API Key
+
+fix/workshop-company-regressions：實際 Linux CPU image（原有 VTK runtime）掛載候選程式，安裝與 CI 相同測試依賴；python -m pytest -q -rs -p no:cacheprovider 為 **334 passed in 11.04s，0 skip**；python -m ruff check --no-cache src tests 通過。從候選 Dockerfile 實際建置，兩組隔離 --network none --read-only --cpus=1 --memory=2g 容器內真實 Uvicorn HTTP，各驗證 missing/wrong/duplicate/comma-joined/legacy Bearer 五種 401，合法 X-API-Key 各回七張解碼可用 512×360 PNG；健康探針 ready，OOM=false、restart=0；實際 production + test 啟動失敗。清理本次容器；無公開埠、未推 image。公司 Vault、K8s 及外部 AI provider 尚需實際切換。

@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           docker build -t workshop-render-ci .
           token="$(openssl rand -hex 24)"
-          id="$(docker run -d --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges --cpus=1 --memory=1536m --memory-swap=1536m -p 127.0.0.1::8921 -e WORKER_TOKEN="$token" -e OPENBLAS_NUM_THREADS=1 workshop-render-ci)"
+          id="$(docker run -d --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges --cpus=1 --memory=1536m --memory-swap=1536m -p 127.0.0.1::8921 -e RENDER_API_KEY="$token" -e OPENBLAS_NUM_THREADS=1 workshop-render-ci)"
           trap 'docker rm -f "$id" >/dev/null 2>&1 || true' EXIT
           port="$(docker port "$id" 8921/tcp | sed 's/.*://')"
           ready=0
@@ -64,6 +64,11 @@ jobs:
             sleep 1
           done
           test "$ready" = 1
+          path="http://127.0.0.1:$port/api/v1/render/unknown-action"
+          test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST "$path")" = 401
+          test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $token" "$path")" = 401
+          test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H "X-API-Key: $token" -H "X-API-Key: $token" "$path")" = 401
+          test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H "X-API-Key: $token" "$path")" = 404
           test "$(docker inspect --format '{{.Config.User}}' "$id")" = '10001:10001'
           test "$(docker inspect --format '{{.State.OOMKilled}}' "$id")" = false
       - name: Actual isolated protected surface-cut density gates

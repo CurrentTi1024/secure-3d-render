@@ -144,7 +144,7 @@ def main():
                 "-p",
                 "127.0.0.1::8921",
                 "-e",
-                "WORKER_TOKEN=" + token,
+                "RENDER_API_KEY=" + token,
                 "-e",
                 "WORKER_MAX_INFLIGHT=1",
                 "-e",

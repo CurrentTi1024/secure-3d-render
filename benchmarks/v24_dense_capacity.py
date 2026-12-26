@@ -55,7 +55,7 @@ def request(port, token, body, boundary):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=25)
     try:
         conn.request("POST", "/api/v1/render/frame", body=body, headers={
-            "Authorization": "Bearer " + token,
+            "X-API-Key": token,
             "Content-Type": "multipart/form-data; boundary=" + boundary,
         })
         resp = conn.getresponse()
@@ -102,7 +102,7 @@ def main():
             name = "wk-v24-g5-" + secrets.token_hex(5)
             ident = docker("run", "-d", "--name", name, "--cpus=1",
                            "--memory=1g", "--memory-swap=1g", "-p", "127.0.0.1::8921",
-                           "-e", "WORKER_TOKEN=" + token,
+                           "-e", "RENDER_API_KEY=" + token,
                            "-e", "WORKER_MAX_INFLIGHT=1",
                            "-e", "RENDER_REQUIRE_ASSET_INTEGRITY=1", args.image)
             items.append((ident, name))

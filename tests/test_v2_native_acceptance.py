@@ -70,13 +70,13 @@ def request_one(module):
     return httpx.AsyncClient(
         transport=httpx.ASGITransport(app=module.app),
         base_url="http://local",
-        headers={"Authorization": "Bearer " + module.TOKEN},
+        headers={"X-API-Key": module.API_KEY},
     )
 
 
 @pytest.fixture()
 def module(monkeypatch):
-    monkeypatch.setenv("WORKER_TOKEN", "synthetic-acceptance-render-worker-token")
+    monkeypatch.setenv("RENDER_API_KEY", "synthetic-acceptance-render-worker-token")
     return importlib.import_module("workshop_render.main")
 
 

@@ -16,7 +16,7 @@ from workshop_render.samples import fixture
 
 
 def module(monkeypatch):
-    monkeypatch.setenv("WORKER_TOKEN", "local-synthetic-token-for-worker-tests")
+    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-worker-tests")
     from workshop_render import main
 
     return main
@@ -29,7 +29,7 @@ def execute(monkeypatch, scenario):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app.app),
             base_url="http://renderer",
-            headers={"Authorization": "Bearer " + app.TOKEN},
+            headers={"X-API-Key": app.API_KEY},
         ) as client:
             await scenario(app, client)
 
@@ -48,7 +48,7 @@ def test_canonical_path_and_demo_disabled_outside_local(monkeypatch):
         assert (await client.post("/api/v1/render/demo", json={"name": "block"})).status_code == 404
         ambiguous = await client.post(
             "/api/v1/render/inspect",
-            headers=[("Authorization", "Bearer " + app.TOKEN), ("Authorization", "Bearer bad")],
+            headers=[("X-API-Key", app.API_KEY), ("X-API-Key", "bad")],
             json={},
         )
         assert ambiguous.status_code == 401

@@ -113,7 +113,7 @@ def measure(proc, port, token, body, boundary):
         "POST",
         "/api/v1/render/frame",
         {
-            "Authorization": "Bearer " + token,
+            "X-API-Key": token,
             "Content-Type": "multipart/form-data; boundary=" + boundary,
         },
         body,
@@ -168,7 +168,7 @@ def main():
     }
     env = dict(
         os.environ,
-        WORKER_TOKEN=token,
+        RENDER_API_KEY=token,
         RENDER_DEVICE="cpu",
         GLB_SURFACE_EDIT="0",
         RENDER_REQUIRE_ASSET_INTEGRITY="1",

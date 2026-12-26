@@ -27,7 +27,7 @@ def files():
 
 
 def worker_module(monkeypatch):
-    monkeypatch.setenv("WORKER_TOKEN", "local-synthetic-token-for-worker-tests")
+    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-worker-tests")
     from workshop_render import main
 
     return main
@@ -46,7 +46,7 @@ def test_preview_set_is_image_only(monkeypatch, action, expected_views):
         ) as client:
             denied = await client.post(f"/api/v1/render/{action}", json={})
             assert denied.status_code == 401
-            headers = {"Authorization": "Bearer " + module.TOKEN}
+            headers = {"X-API-Key": module.API_KEY}
             other = {**NODE, "id": "scene_0", "position": [650, 400, 460]}
             response = await client.post(
                 f"/api/v1/render/{action}", files=files(), headers=headers,
@@ -99,7 +99,7 @@ def test_reject_invalid_view_options(monkeypatch, options):
         ) as client:
             response = await client.post(
                 "/api/v1/render/frame", files=files(), data=encoded([NODE], **options),
-                headers={"Authorization": "Bearer " + module.TOKEN},
+                headers={"X-API-Key": module.API_KEY},
             )
             assert response.json()["code"] == 422
             assert response.json()["data"] is None
@@ -139,7 +139,7 @@ def test_admission_rejects_parallel_preview_and_keeps_health_available(monkeypat
     async def scenario():
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=module.app), base_url="http://local",
-            headers={"Authorization": "Bearer " + module.TOKEN},
+            headers={"X-API-Key": module.API_KEY},
         ) as client:
             pending = asyncio.create_task(
                 client.post("/api/v1/render/preview-six", files=fixture_files, data=encoded([NODE]))

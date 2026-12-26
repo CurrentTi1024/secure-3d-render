@@ -54,7 +54,7 @@ def post(action, opts, data, token=TOKEN, extra=False):
     return request(
         "/api/v1/render/" + action,
         body,
-        {"Content-Type": ct, "Authorization": "Bearer " + token},
+        {"Content-Type": ct, "X-API-Key": token},
     )
 
 
@@ -67,7 +67,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     env = dict(
         os.environ,
-        WORKER_TOKEN=TOKEN,
+        RENDER_API_KEY=TOKEN,
         RENDER_REQUIRE_ASSET_INTEGRITY="1",
         GLB_SURFACE_EDIT="0" if args.disabled else "1",
     )

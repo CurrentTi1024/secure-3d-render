@@ -70,7 +70,7 @@ def test_shared_preview_limit_does_not_require_global_pool_exhaustion(monkeypatc
     async def scenario():
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=module.app), base_url="http://local",
-            headers={"Authorization": "Bearer " + module.TOKEN},
+            headers={"X-API-Key": module.API_KEY},
         ) as client:
             monkeypatch.setattr(module, "compute", slow)
             request = asyncio.create_task(client.post(
@@ -108,7 +108,7 @@ def test_seven_preview_keeps_integrity_and_response_bounds(monkeypatch):
     async def scenario():
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=module.app), base_url="http://local",
-            headers={"Authorization": "Bearer " + module.TOKEN},
+            headers={"X-API-Key": module.API_KEY},
         ) as client:
             data = encoded(
                 [NODE], interactionProxy=True, cacheScope="11111111-1111-4111-8111-111111111111",

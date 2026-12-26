@@ -19,7 +19,7 @@ def main():
     token, name = secrets.token_hex(24), "wk-v24-stall-" + secrets.token_hex(5)
     ident = docker("run", "-d", "--name", name, "--cpus=1", "--memory=1g",
                    "--memory-swap=1g", "-p", "127.0.0.1::8921",
-                   "-e", "WORKER_TOKEN=" + token, "-e", "WORKER_COMPUTE_TIMEOUT=0.05",
+                   "-e", "RENDER_API_KEY=" + token, "-e", "WORKER_COMPUTE_TIMEOUT=0.05",
                    "-e", "WORKER_STALL_TIMEOUT=0.2", args.image)
     report = {"image": docker("image", "inspect", args.image, "--format", "{{.Id}}")}
     try:
@@ -37,7 +37,7 @@ def main():
 
         def call(method, path, data=None, content_type=None):
             conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-            headers = {"Authorization": "Bearer " + token}
+            headers = {"X-API-Key": token}
             if content_type:
                 headers["Content-Type"] = content_type
             start = time.perf_counter()

@@ -33,7 +33,7 @@ def run(raw,override):
     name="wk-v23-textured-"+secrets.token_hex(5);token=secrets.token_hex(24)
     extra=["python","-c","import workshop_render.geometry.glb as g; g.MAX_BYTES=48*1024**2; import uvicorn; uvicorn.run('workshop_render.main:app',host='0.0.0.0',port=8921)"] if override else []
     ident=docker("run","-d","--name",name,"--cpus=1","--memory=1g","--memory-swap=1g",
-        "-p","127.0.0.1::8921","-e","WORKER_TOKEN="+token,"-e","WORKER_MAX_INFLIGHT=1","-e","OPENBLAS_NUM_THREADS=1",IMAGE,*extra)
+        "-p","127.0.0.1::8921","-e","RENDER_API_KEY="+token,"-e","WORKER_MAX_INFLIGHT=1","-e","OPENBLAS_NUM_THREADS=1",IMAGE,*extra)
     report={"override48MiB":override,"bytes":len(raw),"triangles":2*800**2,"samples":[]}
     try:
         port=int(docker("port",ident,"8921/tcp").rsplit(":",1)[-1])

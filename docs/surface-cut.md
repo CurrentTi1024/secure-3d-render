@@ -21,11 +21,11 @@ flowchart LR
   H --> J["API 私有 bytes → PG/MinIO CAS 保存"]
 ```
 
-只有 API 有權依使用者、team、asset、revision 與來源類型判斷 eligibility，禁止 URDF、Robot Library、他隊 asset、非 Image/Video→CAD GLB；Render 私有執行服務不具該資料庫權限。瀏覽器不取得 GLB bytes、Render bearer、MinIO URL；必須經 API 完成短效 preview intent、apply 權限重驗與 revision CAS，原始資產直到原子保存成功前保持不變。保存後無使用者可見多版本歷史。
+只有 API 有權依使用者、team、asset、revision 與來源類型判斷 eligibility，禁止 URDF、Robot Library、他隊 asset、非 Image/Video→CAD GLB；Render 私有執行服務不具該資料庫權限。瀏覽器不取得 GLB bytes、Render API key、MinIO URL；必須經 API 完成短效 preview intent、apply 權限重驗與 revision CAS，原始資產直到原子保存成功前保持不變。保存後無使用者可見多版本歷史。
 
 ## 2. 私有 HTTP 合約（不新增公網路由）
 
-所有 action 使用 `POST /api/v1/render/{action}`、private Bearer、僅 multipart `file`（一個 GLB）與 `options`（一個 JSON string）。啟用現有 `RENDER_REQUIRE_ASSET_INTEGRITY=1` 時，每個檔案 part 必須有 `X-Render-Asset-Bytes`（十進整數）及 `X-Render-Asset-SHA256`（小寫十六進制），與實際 payload 相符；`sourceSha256` 另須與 actual source SHA 相符。保留 V2.4 strict multipart、Content-Length、UTF-8、duplicate key、admission、egress、no-store 與 timeout 規則。傳輸 integrity error 503 必有 `X-Render-Reject-Reason: asset-integrity`；其他失敗不假造該標記。
+所有 action 使用 `POST /api/v1/render/{action}`、私有單一 `X-API-Key`、僅 multipart `file`（一個 GLB）與 `options`（一個 JSON string）。啟用現有 `RENDER_REQUIRE_ASSET_INTEGRITY=1` 時，每個檔案 part 必須有 `X-Render-Asset-Bytes`（十進整數）及 `X-Render-Asset-SHA256`（小寫十六進制），與實際 payload 相符；`sourceSha256` 另須與 actual source SHA 相符。保留 V2.4 strict multipart、Content-Length、UTF-8、duplicate key、admission、egress、no-store 與 timeout 規則。傳輸 integrity error 503 必有 `X-Render-Reject-Reason: asset-integrity`；其他失敗不假造該標記。
 
 | Action | options 額外欄位 | 回傳 |
 |---|---|---|

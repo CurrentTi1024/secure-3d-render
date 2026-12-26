@@ -51,7 +51,7 @@ def memory_reading(pid):
 async def probe(port, token, process, burst):
     async with httpx.AsyncClient(
         base_url=f"http://127.0.0.1:{port}",
-        headers={"Authorization": f"Bearer {token}"},
+        headers={"X-API-Key": token},
         limits=httpx.Limits(max_connections=burst + 10),
         timeout=30,
         trust_env=False,
@@ -134,7 +134,7 @@ def main():
     with subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "workshop_render.main:app", "--host", "127.0.0.1",
          "--port", str(port), "--no-access-log"],
-        env=dict(os.environ, WORKER_TOKEN=token, RENDER_DEVICE="cpu", WORKER_MAX_INFLIGHT="3"),
+        env=dict(os.environ, RENDER_API_KEY=token, RENDER_DEVICE="cpu", WORKER_MAX_INFLIGHT="3"),
     ) as process:
         try:
             asyncio.run(probe(port, token, process, args.burst))

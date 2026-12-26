@@ -12,7 +12,7 @@ SHA = hashlib.sha256(RAW).hexdigest()
 
 
 def run(monkeypatch, scenario):
-    monkeypatch.setenv("WORKER_TOKEN", TOKEN)
+    monkeypatch.setenv("RENDER_API_KEY", TOKEN)
     from workshop_render import main
 
     calls = []
@@ -27,7 +27,7 @@ def run(monkeypatch, scenario):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=main.app),
             base_url="http://render",
-            headers={"Authorization": "Bearer " + main.TOKEN},
+            headers={"X-API-Key": main.API_KEY},
         ) as client:
             await scenario(main, client, calls)
 
@@ -334,7 +334,7 @@ def test_integrity_retry_marker_not_on_other_errors(monkeypatch):
         finally:
             worker.close(lambda: None)
         unauthorized = await client.post(
-            "/api/v1/render/rig", headers={"Authorization": "Bearer wrong"}
+            "/api/v1/render/rig", headers={"X-API-Key": "wrong"}
         )
         assert unauthorized.status_code == 401
         assert "X-Render-Reject-Reason" not in unauthorized.headers

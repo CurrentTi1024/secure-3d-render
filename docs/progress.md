@@ -24,3 +24,7 @@ Runtime d0718e3：Render 310/310 本機回歸；1CPU/2GiB 真實私有 HTTP 12/1
 ## 2026-12-25：公司聯調 Robot Library 預覽品質
 
 fix/workshop-company-regressions：私有七向 catalogQuality 抗鋸齒與 768×540 圖；24 個真實本機供應商 ZIP 全通過。未推 main，詳細 [驗證](verification/catalog-seven-view-quality-20261225.md)。公司異常 URDF 原始檔待提供。
+
+## 2026-12-26：私有服務 API Key
+
+fix/workshop-company-regressions：Render 單一 X-API-Key（RENDER_API_KEY、WORKSHOP_ENV）取代私有 Bearer；開發明確 development 可用 test，正式強金鑰由 Vault/K8s Secret 注入。跨倉 API client、Gateway 與上游驗證須同步切換。Linux CPU Render 完整回歸 334/334、Ruff 通過。獨立真實 Docker HTTP 正式/開發兩模式驗證完成，正式現場 Vault/K8s 不在本次本機測試。

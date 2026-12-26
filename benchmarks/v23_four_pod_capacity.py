@@ -48,7 +48,7 @@ def request(port, token, payload, boundary):
     conn=http.client.HTTPConnection("127.0.0.1",port,timeout=40)
     try:
         conn.request("POST","/api/v1/render/frame",body=payload,headers={
-            "Authorization":"Bearer "+token, "Content-Type":"multipart/form-data; boundary="+boundary})
+            "X-API-Key":token, "Content-Type":"multipart/form-data; boundary="+boundary})
         r=conn.getresponse()
         body=r.read(12*1024**2+1024)
         obj=json.loads(body)
@@ -137,7 +137,7 @@ def main():
         for i in range(4):
             name=f"wk-v23-dense-{secrets.token_hex(5)}-{i}"
             ident=docker("run","-d","--name",name,"--cpus=1","--memory=1g","--memory-swap=1g",
-                         "-p","127.0.0.1::8921","-e","WORKER_TOKEN="+token,
+                         "-p","127.0.0.1::8921","-e","RENDER_API_KEY="+token,
                          "-e","OPENBLAS_NUM_THREADS=1","-e",f"WORKER_MAX_INFLIGHT={inflight}","workshop-render:v2.3-local")
             ids.append(ident); names.append(name)
             port=int(docker("port",ident,"8921/tcp").rsplit(":",1)[-1]);ports.append(port)

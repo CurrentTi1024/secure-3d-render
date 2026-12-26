@@ -224,13 +224,13 @@ def test_ply_valid_geometry_and_bounded_header(monkeypatch):
 
 
 def test_oversized_json_integer_is_not_a_worker_failure(monkeypatch):
-    monkeypatch.setenv("WORKER_TOKEN", "local-synthetic-token-for-worker-tests")
+    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-worker-tests")
     from workshop_render import main
 
     async def exercise():
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=main.app), base_url="http://local",
-            headers={"Authorization": "Bearer " + main.TOKEN},
+            headers={"X-API-Key": main.API_KEY},
         ) as client:
             response = await client.post(
                 "/api/v1/render/inspect",

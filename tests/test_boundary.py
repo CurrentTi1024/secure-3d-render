@@ -12,12 +12,12 @@ import pytest
 def endpoint():
     import os
 
-    os.environ.setdefault("WORKER_TOKEN", secrets.token_hex(32))
-    from workshop_render.main import TOKEN, app
+    os.environ.setdefault("RENDER_API_KEY", secrets.token_hex(32))
+    from workshop_render.main import API_KEY, app
     from workshop_render.samples import fixture
 
     # Keep all GL calls on the same thread as the other render tests.
-    return app, {"Authorization": "Bearer " + TOKEN}, fixture("block")
+    return app, {"X-API-Key": API_KEY}, fixture("block")
 
 
 def send(endpoint, op, **kwargs):

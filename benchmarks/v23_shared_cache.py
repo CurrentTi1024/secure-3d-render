@@ -97,7 +97,7 @@ def main():
             ident=docker("run","-d","--name","wk-proxy-"+name+"-"+suffix,"--network",network,
                          "--cpus=1","--memory=1g","--memory-swap=1g","--read-only","--tmpfs","/tmp:size=256m",
                          "--cap-drop","ALL","--security-opt","no-new-privileges","-p","127.0.0.1::8921",
-                         "-e","WORKER_TOKEN="+token,"-e","RENDER_PROXY_CACHE_ENABLED=1",
+                         "-e","RENDER_API_KEY="+token,"-e","RENDER_PROXY_CACHE_ENABLED=1",
                          "-e","RENDER_PROXY_CACHE_ENDPOINT="+endpoint,
                          "-e","RENDER_PROXY_CACHE_BUCKET="+bucket,
                          "-e","RENDER_PROXY_CACHE_ACCESS_KEY="+cache_access,

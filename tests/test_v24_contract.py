@@ -32,14 +32,14 @@ def test_pixel_edge_coordinates():
 
 
 def test_raw_transport_and_exact_frame(monkeypatch):
-    monkeypatch.setenv("WORKER_TOKEN", "local-synthetic-token-for-worker-tests")
+    monkeypatch.setenv("RENDER_API_KEY", "local-synthetic-token-for-worker-tests")
     from workshop_render import main
     raw = fixture("block")
     options = {"nodes": [{"id": "box", "asset": "a", "position": [0, 0, 0],
                            "rotation": [0, 0, 0]}], "view": "front"}
     async def exercise():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app),
-            base_url="http://local", headers={"Authorization": "Bearer " + main.TOKEN}) as c:
+            base_url="http://local", headers={"X-API-Key": main.API_KEY}) as c:
             path = "/api/v1/render/frame"
             def body(metadata):
                 return (b'--x\r\nContent-Disposition: form-data; name="options"\r\n\r\n'

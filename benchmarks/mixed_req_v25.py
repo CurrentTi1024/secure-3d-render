@@ -16,7 +16,7 @@ def req(port, token, body, boundary, action):
             "/api/v1/render/" + action,
             body=body,
             headers={
-                "Authorization": "Bearer " + token,
+                "X-API-Key": token,
                 "Content-Type": "multipart/form-data; boundary=" + boundary,
             },
         )

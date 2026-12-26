@@ -107,11 +107,11 @@ async def run(args):
                     "--serve",
                     str(cpu),
                     str(port),
-                    env=dict(os.environ, WORKER_TOKEN=token),
+                    env=dict(os.environ, RENDER_API_KEY=token),
                 )
             )
         async with httpx.AsyncClient(
-            trust_env=False, timeout=45, headers={"Authorization": "Bearer " + token}
+            trust_env=False, timeout=45, headers={"X-API-Key": token}
         ) as client:
             for url, proc in zip(urls, procs):
                 for _ in range(150):

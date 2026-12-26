@@ -8,7 +8,7 @@
 | D02–D08 | 原生 FK 與附件連桿保真；庫件鎖尺寸、可動模型等比校準、靜態可獨立 XYZ；只提供手動姿態與目視/表面量測，不做碰撞/實機控制。正式 Web 只由服務端算圖，離線原型例外。display LOD 不改原始 Source，不用於精確 pick/measure/export。 |
 | D09–D15 | 結果先驗收再保存；重試同 job；頁面分頁 9/18/36，組裝工作副本只在保存時更新。拖曳暫時 2D layer、鬆手提交、PNG 原子換幀；新 Text 固定 URDF ZIP，Prompt Check 過關自動建立 job；Image/Video GLB。公共 JSON code/message/data、業務 HTTP200 非0 warning，真正 HTTP error error；成功 PNG 為 binary。 |
 | D16–D20 | 四步指引非順序限制，可反覆新增模型；六張舊圖片相容可讀；軟刪除隱藏新選擇；資產覆蓋同一ID，組裝保留 pins；穩定路由與離開保護。 |
-| D21 | 私有 POST /api/v1/render/{action}，GET /health 僅內部探針。token/asset integrity/strict body/admission 分離，Render 不持有生成 quota、PG 或公開身分。 |
+| D21 | 私有 POST /api/v1/render/{action}，GET /health 僅內部探針。X-API-Key/asset integrity/strict body/admission 分離；production 由 Vault 注入 RENDER_API_KEY，development 可設 test，無 Bearer fallback，Render 不持有生成 quota、PG 或公開身分。 |
 | D22 | 顯示 3M original／1M render、exact source1M scene1.5M；依場景分配，保護 native，scoped 小型 cache；2GiB 是記憶體餘裕，非 CPU 加速，禁止未驗收提限。 |
 | D23 | 新模型七真 PNG，舊六圖不重建；等角只新增 preview-views，interactive camera 保持。生成服務自己生成七張；Render 處理匯入與編輯。 |
 | D24 | GLB surface-window 裁切只對已授權 Image/Video 生成的 GLB，preview/apply 配對PNG+SHA/revision fence；Linux 2GiB/1CPU/單 native admission、預設關閉。Solid cavity 不提供 production API。 |
