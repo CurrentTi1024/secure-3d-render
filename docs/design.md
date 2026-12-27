@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-  UI["React：工作副本、PNG、量測"] <-->|"公開 POST /api/robotic-3d-workbench/v1/{feature}/{function}"| API["Workshop API：授權、原子保存"]
+  UI["React：工作副本、PNG、量測"] <-->|"公開 POST /api/workbench/v1/{feature}/{function}"| API["Workshop API：授權、原子保存"]
   API <--> PG[("PG 中繼資料")]
   API <--> MinIO[("私有來源／PNG")]
   API <-->|"私有 POST：來源 bytes、options / PNG 或私有 binary"| Render["FastAPI：邊界、admission"]
