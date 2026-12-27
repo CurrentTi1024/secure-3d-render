@@ -37,3 +37,7 @@ fix/workshop-company-regressions runtime b3cce78，Windows 原生 Render 完整 
 ## 2026-12-27：AP API 前綴統一（候選分支）
 
 Render `feat/workbench-20261227-ap-prefix-rbac` 自 main `132a921` 建立。所有私有業務 POST 統一為 `/api/render/v1/{action}`，舊 `/api/v1/render/{action}` 無 alias，回 404；egress、HTTP action 紀錄、回歸、實際 CI smoke 及 benchmark client 同步更新。GET /health 為私有基礎設施探針例外，不開放公開代理；X-API-Key、來源 integrity、feature gate、原生資源保護及幾何處理未變。API/Frontend 由同名候選分支協作；新舊 API / Render 不可混合部署。正式跨倉契約以 [API 同名候選分支](https://github.com/CurrentTi1024/secure-3d-render-api/tree/feat/workbench-20261227-ap-prefix-rbac/docs/v2.4) 為準。驗收見 [驗證](verification.md)。
+
+## 2026-12-28：公司聯調 GLB 匯入相容性修正（候選分支）
+
+在隔離 Linux 以合成 GLB 與 URDF+GLB+STL 重現：已支援的 static binary GLB 因可選 KHR_materials_specular 一律被拒絕，修正為允許已知、僅限材質的非必需 extension，VTK 渲染核心 fallback；保留原始檔、貼圖／幾何預算及安全限制，不開放 required／未知／幾何壓縮／外部 URI。回傳安全且可操作的原因。精確公司 GLB 及 UR5.zip 未提供，實際檔案仍須交叉驗證。詳見 [驗證](verification.md)。

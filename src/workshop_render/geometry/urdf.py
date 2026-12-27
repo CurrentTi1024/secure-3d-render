@@ -18,9 +18,16 @@ import numpy as np
 import trimesh as tm
 from defusedxml.ElementTree import fromstring
 
-from ..errors import decode_input
+from ..errors import InvalidInput, decode_input
 from . import sevenzip_decode as sevenzip
-from .glb import MAX_BYTES, binary, read_visual_mesh, require, require_triangle_mesh
+from .glb import (
+    GLB_SAFE_DIAGNOSTICS,
+    MAX_BYTES,
+    binary,
+    read_visual_mesh,
+    require,
+    require_triangle_mesh,
+)
 from .surfaces import FACE_LIMIT, ImportIssue, dae_surface, obj_surface
 
 XML_LIMIT = 2 * 1024**2
@@ -384,9 +391,11 @@ def decode_glb_visual(data):
             parts.append((mesh, matrix))
         return VisualMesh(tuple(parts), max(rendered_pixels, pixels))
     except (ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError, OSError) as exc:
-        raise ImportIssue(
-            "Use a valid static GLB visual mesh with embedded resources within texture limits."
-        ) from exc
+        message = "Use a valid static GLB visual mesh with embedded resources within texture limits."
+        # Only stable diagnostics owned by our validation boundary are exposed.
+        if isinstance(exc, InvalidInput) and str(exc) in GLB_SAFE_DIAGNOSTICS:
+            message += " " + str(exc)
+        raise ImportIssue(message) from exc
 
 
 def preflight_ply(data):

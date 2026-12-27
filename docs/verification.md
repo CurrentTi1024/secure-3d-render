@@ -48,3 +48,12 @@ fix/workshop-company-regressions：實際 Linux CPU image（原有 VTK runtime�
 ## 2026-12-27：Kubernetes 私有健康探針
 
 GET /health/live 程序存活與 GET /health/ready native readiness 分開，舊 GET /health 保留 readiness 相容入口。測試覆蓋啟動未完成、正常、忙碌、卡住超過 stall timeout、drain；正常 native 工作持續中兩個新探針與相容入口仍各於 0.7s 內回應，未占用 native slot。POST 探針 405、業務缺 key 401、公開業務前綴探針 404。隔離 Linux CPU 依賴同上，Ruff PASS，全部 348 passed in 13.35s、0 skip；git diff --check PASS。最初新增測試的 Starlette State 清理錯誤已修正且全量重跑通過。獨立實際 production Uvicorn warm render 取得 llvmpipe（LLVM 19.1.7），GET /health/live=200 alive=true、GET /health/ready=200 ready=true/backend=llvmpipe、GET /health=200；Cache-Control private,no-store，POST 均 405，缺 key 業務 401，非實際探針路徑 404。隔離程序已停止。Docker readiness healthcheck 與 CI smoke 已更新；公司 K8s 真實 deployment 尚待現場驗證。
+
+## 2026-12-28：GLB 匯入候選修正
+
+隔離 Linux Python 3.12.16、trimesh 5.2.6、VTK 9.7.3、EGL/llvmpipe CPU（非公司部署、非 GPU）：
+- 基準：標準 GLB 可 inspect、混合 URDF 可 rig；僅加入 optional KHR_materials_specular 後二者皆回業務 422，確認原先 blanket extension rejection 可造成同類故障。
+- 修正：獨立回歸 6/6。嚴格 multipart SHA256/byte count、正確 X-API-Key；standalone GLB 與 ZIP 內 URDF 同時引用有材質 GLB、STL，成功取得原生 VTK 七向 512×360 RGBA PNG。含 optional extension 與無 extension 的 core fallback 原始面數、尺寸相同，所有十四張對照圖像素逐一相等；另比對原始 GLB 的 vertex color、UV、embedded baseColorTexture、頂點、三角形、bounds 與原始 bytes SHA256。required、未知／壓縮、primitive 上材質 extension、外部 URI 邊界拒絕；實際 standalone 及 URDF API required extension 錯誤 422 含可操作的固定訊息。這不是完整 extension PBR 渲染。
+- 既有八個廠商 fixture ZIP 實際 native URDF articulate 8/8：Go2 398632/42/12，KUKA 8942/8/7，model 14758/8/7，OMX-F 113976/10/6，OMY-3M 367708/9/6，OpenManipulatorX 81656/9/5，Panda 102759/13/8，xArm6 100890/15/7（triangle/link/control）。公司原檔未提供，不能宣稱 UR5.zip 已驗證。
+
+- 完整 Linux EGL/llvmpipe 回歸 354 passed in 22.77s、0 skip；Ruff 全 src/tests 及 git diff --check PASS。未重建正式 Docker image，也未接觸公司環境。

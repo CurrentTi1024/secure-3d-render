@@ -1,6 +1,7 @@
 """Static glTF ingestion. World coordinates use metres, Y up, centred base anchor."""
 
 import io
+import json
 import struct
 from dataclasses import dataclass
 
@@ -19,6 +20,33 @@ MAX_DECODED_VERTICES = 4_500_000
 MAX_DECODED_VISUALS = 1000
 # Conservative float64/int64 expansion of the existing 7M accessor budget.
 MAX_DECODED_ATTRIBUTE_BYTES = MAX_DECODED_ACCESSORS * 4 * 8
+
+# Stable, source-independent business diagnostics; no loader text or paths.
+GLB_FRAMING = "GLB is not a complete binary glTF 2.0 model."
+GLB_EXTENSION = (
+    "GLB uses unsupported extensions; export an uncompressed static GLB with standard materials."
+)
+GLB_EXTERNAL = "GLB has external resources; embed buffers and PNG/JPEG textures."
+GLB_STATIC = (
+    "GLB uses animation, skinning, morph targets or sparse accessors; export a static mesh."
+)
+GLB_GEOMETRY = "GLB contains unsupported geometry; export triangulated surface meshes."
+GLB_SAFE_DIAGNOSTICS = frozenset({
+    GLB_FRAMING, GLB_EXTENSION, GLB_EXTERNAL, GLB_STATIC, GLB_GEOMETRY,
+    "GLB texture budget exceeded", "Triangle budget exceeded",
+    "Scene vertex or visual budget exceeded", "Invalid triangle connectivity",
+})
+# These OPTIONAL material-only extensions may use glTF's standard core PBR
+# fallback. They are not implemented as full PBR shading by VTK. Never accept
+# a required extension, geometry compression, texture/UV transformation or an
+# unknown extension. Rendering uses a transient core-only GLB decode copy.
+OPTIONAL_MATERIAL_EXTENSIONS = frozenset({
+    "KHR_materials_unlit", "KHR_materials_specular", "KHR_materials_ior",
+    "KHR_materials_clearcoat", "KHR_materials_sheen", "KHR_materials_transmission",
+    "KHR_materials_volume", "KHR_materials_emissive_strength",
+    "KHR_materials_iridescence", "KHR_materials_anisotropy", "KHR_materials_dispersion",
+    "KHR_materials_pbrSpecularGlossiness",
+})
 
 
 @dataclass(frozen=True)
@@ -61,30 +89,37 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
     # same strict budget for both; isolated surface edit has a measured envelope.
     expanded_texture_limit = (max_texture_pixels if max_expanded_texture_pixels is None
                               else max_expanded_texture_pixels)
-    require(28 <= len(data) <= MAX_BYTES)
+    require(28 <= len(data) <= MAX_BYTES, GLB_FRAMING)
     magic, version, total, size, kind = struct.unpack_from("<4sIII4s", data)
-    require((magic, version, total, kind) == (b"glTF", 2, len(data), b"JSON"))
-    require(0 < size <= 4 * 1024**2 and size % 4 == 0 and size + 28 <= total)
+    require((magic, version, total, kind) == (b"glTF", 2, len(data), b"JSON"), GLB_FRAMING)
+    require(0 < size <= 4 * 1024**2 and size % 4 == 0 and size + 28 <= total, GLB_FRAMING)
     meta = strict_loads(data[20 : 20 + size])
     require(isinstance(meta, dict))
     for key in ("buffers", "nodes", "meshes", "accessors", "bufferViews"):
         require(isinstance(meta.get(key), list) and all(isinstance(item, dict) for item in meta[key]))
     require(isinstance(meta.get("asset"), dict))
     length, kind = struct.unpack_from("<I4s", data, size + 20)
-    require(kind == b"BIN\0" and length + size + 28 == total)
-    require(meta["asset"]["version"] == "2.0" and len(meta["buffers"]) == 1)
-    require(
-        not any(meta.get(k) for k in ("skins", "animations", "extensionsRequired")),
-        "Static, uncompressed meshes only",
-    )
+    require(kind == b"BIN\0" and length + size + 28 == total, GLB_FRAMING)
+    require(meta["asset"]["version"] == "2.0" and len(meta["buffers"]) == 1, GLB_FRAMING)
+    require(not any(meta.get(k) for k in ("skins", "animations")), GLB_STATIC)
+    used, required = meta.get("extensionsUsed", []), meta.get("extensionsRequired", [])
+    require(isinstance(used, list) and all(isinstance(v, str) for v in used)
+            and len(set(used)) == len(used) and set(used) <= OPTIONAL_MATERIAL_EXTENSIONS
+            and isinstance(required, list) and not required, GLB_EXTENSION)
     require(len(meta["nodes"]) <= 1000 and len(meta["meshes"]) <= 512)
+    material_defs = meta.get("materials", [])
+    require(isinstance(material_defs, list) and all(isinstance(v, dict) for v in material_defs))
+    material_ids = {id(material) for material in material_defs}
 
     def check(obj):
         if isinstance(obj, dict):
-            require(
-                not set(obj).intersection({"uri", "sparse", "targets", "extensions"}),
-                "External or extended resources forbidden",
-            )
+            require("uri" not in obj, GLB_EXTERNAL)
+            require(not set(obj).intersection({"sparse", "targets"}), GLB_STATIC)
+            if "extensions" in obj:
+                ext = obj["extensions"]
+                require(isinstance(ext, dict) and all(isinstance(v, dict) for v in ext.values())
+                        and (not ext or (id(obj) in material_ids
+                                         and set(ext) <= set(used))), GLB_EXTENSION)
             for v in obj.values():
                 check(v)
         elif isinstance(obj, list):
@@ -190,13 +225,13 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
         require(isinstance(mesh["primitives"], list) and mesh["primitives"]
                 and all(isinstance(prim, dict) for prim in mesh["primitives"]))
         for prim in mesh["primitives"]:
-            require(prim.get("mode", 4) == 4)
+            require(prim.get("mode", 4) == 4, GLB_GEOMETRY)
             attrs = prim["attributes"]
             require(isinstance(attrs, dict))
             position_id = attrs["POSITION"]
             require(type(position_id) is int and 0 <= position_id < len(accessors))
             position = accessors[position_id]
-            require(position["type"] == "VEC3" and position["componentType"] == 5126)
+            require(position["type"] == "VEC3" and position["componentType"] == 5126, GLB_GEOMETRY)
             primitive_elements = primitive_bytes = 0
             for aid in attrs.values():
                 require(type(aid) is int and 0 <= aid < len(accessors)
@@ -275,11 +310,36 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
     return (faces, pixels) if return_stats else pixels
 
 
+def _core_material_fallback(data):
+    """Decode only the already-validated core fallback, never invoke extension handlers.
+
+    The original GLB remains unchanged in object storage. Only the transient
+    decoder input drops optional material extension metadata. In particular,
+    a specular/glossiness handler cannot allocate extra extension textures
+    outside the core byte/pixel budget.
+    """
+    size = struct.unpack_from("<I", data, 12)[0]
+    meta = strict_loads(data[20:20 + size])
+    if not meta.get("extensionsUsed"):
+        return data
+    for material in meta.get("materials", []):
+        material.pop("extensions", None)
+    meta.pop("extensionsUsed", None)
+    meta.pop("extensionsRequired", None)
+    header = json.dumps(meta, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    header += b" " * (-len(header) % 4)
+    tail = data[20 + size:]
+    require(0 < len(header) <= 4 * 1024**2 and 20 + len(header) + len(tail) <= MAX_BYTES, GLB_FRAMING)
+    return (struct.pack("<4sIII4s", b"glTF", 2, 20 + len(header) + len(tail),
+                        len(header), b"JSON") + header + tail)
+
+
 def read_visual_mesh(data, *, max_texture_pixels, max_vertices=None):
     """Decode a URDF submesh without changing the authored local origin."""
     max_vertices = MAX_DECODED_VERTICES if max_vertices is None else max_vertices
     pixels = inspect_glb(data, max_texture_pixels=max_texture_pixels, max_vertices=max_vertices)
-    src = tm.load_scene(io.BytesIO(data), file_type="glb", process=False, allow_remote=False)
+    src = tm.load_scene(io.BytesIO(_core_material_fallback(data)), file_type="glb",
+                        process=False, allow_remote=False)
     require(0 < len(src.graph.nodes_geometry) <= 512)
     for mesh in src.geometry.values():
         require_triangle_mesh(mesh, vertex_limit=max_vertices, face_limit=EXACT_FACE_LIMIT)
@@ -297,7 +357,8 @@ def _read(data, max_faces, _validated_pixels):
         inspect_glb(data, max_faces=max_faces)
         if _validated_pixels is None else _validated_pixels
     )
-    src = tm.load_scene(io.BytesIO(data), file_type="glb", process=False, allow_remote=False)
+    src = tm.load_scene(io.BytesIO(_core_material_fallback(data)), file_type="glb",
+                        process=False, allow_remote=False)
     require(0 < len(src.graph.nodes_geometry) <= MAX_DECODED_VISUALS)
     for mesh in src.geometry.values():
         require_triangle_mesh(mesh, face_limit=max_faces)

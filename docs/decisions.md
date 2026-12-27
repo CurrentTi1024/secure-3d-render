@@ -19,3 +19,7 @@
 ## D26（2026-12-25，功能分支）
 
 GLB 視覺裁切採用 surface-prism-v2 canonical 投影 ID + 簡單閉合 2D 輪廓 + 深度，所有派生結果由同一份 recipe、revision 與 SHA 驗收。新輪廓工具共享原 writer，無新增 PG schema；保留 anchor 拒絕及子程序預算，正式服務預設 off，solid cavity 不開放。[技術驗證](surface-prism-v2.md)。
+
+## 2026-12-28：GLB 可選材質相容性
+
+只允許經明確 allowlist 的 optional material-only extensions，且須宣告在 extensionsUsed，僅附於 materials。保留原始檔，暫時解碼副本採標準 glTF core fallback；不執行 extension handler，以防未計入貼圖／解碼預算。原始 extension 外觀非 VTK 承諾，required/未知/幾何/UV/外部 URI 仍拒絕。禁止以 relax validation 或改檔名替代驗證。

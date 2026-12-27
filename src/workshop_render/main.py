@@ -22,7 +22,7 @@ from starlette.responses import JSONResponse, Response
 from . import renderer, surface_edit
 from .errors import InvalidInput, NoSurface
 from .geometry import urdf
-from .geometry.glb import MAX_BYTES, require
+from .geometry.glb import GLB_SAFE_DIAGNOSTICS, MAX_BYTES, require
 from .ingress_integrity import AssetIntegrityError, body_diagnostic, read_asset
 from .internal_auth import configured_api_key, key_matches
 from .protocol import PREVIEW_ACTIONS, alias, validate_options
@@ -418,7 +418,7 @@ async def run(action: str, request: Request):
                 ",".join(locations),
             )
             detail = str(exc)
-            if detail in {
+            if detail in GLB_SAFE_DIAGNOSTICS or detail in {
                 "Scene triangle budget exceeded",
                 "Scene texture pixel budget exceeded",
                 "Scene vertex or visual budget exceeded",
