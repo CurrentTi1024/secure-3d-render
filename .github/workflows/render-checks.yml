@@ -57,13 +57,15 @@ jobs:
           port="$(docker port "$id" 8921/tcp | sed 's/.*://')"
           ready=0
           for i in $(seq 1 60); do
-            if curl --fail --silent --max-time 3 "http://127.0.0.1:$port/health" | python -c 'import json, sys; x=json.load(sys.stdin); assert x["code"] == 0 and x["data"]["ready"] is True' 2>/dev/null; then
+            if curl --fail --silent --max-time 3 "http://127.0.0.1:$port/health/ready" | python -c 'import json, sys; x=json.load(sys.stdin); assert x["code"] == 0 and x["data"]["ready"] is True' 2>/dev/null; then
               ready=1
               break
             fi
             sleep 1
           done
           test "$ready" = 1
+          curl --fail --silent --max-time 3 "http://127.0.0.1:$port/health/live" | python -c 'import json, sys; x=json.load(sys.stdin); assert x["code"] == 0 and x["data"]["alive"] is True'
+          curl --fail --silent --max-time 3 "http://127.0.0.1:$port/health" | python -c 'import json, sys; x=json.load(sys.stdin); assert x["code"] == 0 and x["data"]["ready"] is True'
           path="http://127.0.0.1:$port/api/render/v1/unknown-action"
           test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H "X-API-Key: $token" "http://127.0.0.1:$port/api/v1/render/unknown-action")" = 404
           test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST "$path")" = 401

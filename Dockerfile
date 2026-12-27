@@ -14,5 +14,5 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src \
 COPY src ./src
 USER 10001:10001
 EXPOSE 8921
-HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 CMD ["python", "-c", "import json,urllib.request; r=json.load(urllib.request.urlopen('http://127.0.0.1:8921/health',timeout=2)); assert r['code']==0 and r['data']['ready'] is True"]
+HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 CMD ["python", "-c", "import json,urllib.request; r=json.load(urllib.request.urlopen('http://127.0.0.1:8921/health/ready',timeout=2)); assert r['code']==0 and r['data']['ready'] is True"]
 CMD ["python", "-m", "uvicorn", "workshop_render.main:app", "--host", "0.0.0.0", "--port", "8921", "--no-proxy-headers", "--timeout-graceful-shutdown", "15"]

@@ -19,7 +19,7 @@ flowchart LR
 
 ## 私有 API 與幾何
 
-- 權威 schema 參閱上述 API 文件。POST /api/render/v1/{action}（舊 /api/v1/render/{action} 回 404）；GET /health 是私有運維例外，所有其他 GET 不提供業務。私有 POST 使用單一 `X-API-Key`，API 與 Render 的 `WORKSHOP_INTERNAL_API_KEY` 必須一致。預設 `WORKSHOP_ENV=production`，僅接受 32–512 字元 URL-safe ASCII（A–Z/a–z/0–9/_/-）強金鑰；明確 development 可用 `test-internal`，不得使用瀏覽器端 API key。正式由 Vault 經 K8s Secret 注入，不寫入程式或瀏覽器；缺少、錯誤、重複 header 回 401，Bearer 不相容。GET /health 不回任何憑證，只供私有探針。LOCAL_DEMO 只供隔離本機示範。
+- 權威 schema 參閱上述 API 文件。POST /api/render/v1/{action}（舊 /api/v1/render/{action} 回 404）；GET /health/live、/health/ready、/health 是私有運維例外，所有其他 GET 不提供業務。私有 POST 使用單一 `X-API-Key`，API 與 Render 的 `WORKSHOP_INTERNAL_API_KEY` 必須一致。預設 `WORKSHOP_ENV=production`，僅接受 32–512 字元 URL-safe ASCII（A–Z/a–z/0–9/_/-）強金鑰；明確 development 可用 `test-internal`，不得使用瀏覽器端 API key。正式由 Vault 經 K8s Secret 注入，不寫入程式或瀏覽器；缺少、錯誤、重複 header 回 401，Bearer 不相容。GET /health/live、/health/ready 及舊 /health 不回任何憑證，只供私有探針。LOCAL_DEMO 只供隔離本機示範。
 - actions：inspect、resize、urdf、rig、frame、preview-views、export；preview-six 暫為原生舊客戶和六張歷史資產的相容路徑，非新設計。JSON code/message/data，成功 binary 只在 private resize/export/urdf/demo/surface-cut-derive；HTTP transport errors 保留。嚴格 multipart、JSON、有限數值、Content-Length 及資產 size/SHA；RENDER_REQUIRE_ASSET_INTEGRITY=1 在內部 caller 對齊後啟用。摘要不符先拒絕再執行 native，明確 precompute HTTP503 + X-Render-Reject-Reason: asset-integrity，只有 caller 按其現行有限次重試規則重送。
 - GLB 為靜態自包含，不取外部 URL。URDF 可獨立內置幾何，或包含唯一已展開 URDF 與依賴的 ZIP/未加密 7z；相依路徑必須唯一合法。GLB/DAE/STL/OBJ/PLY 視覺網格支援範圍、材質與座標見 [技術鏈路](technical-pipeline.md)、[URDF 示例](urdf-worked-example.md) 及 [封裝規則](urdf-archives.md)。
 - 場景 API 座標 mm、Euler 角度 deg；內部 GLB m、Y-up、+Z-front；URDF source m/rad，ROS Z-up 轉 Y-up。FK Tchild=Tparent×Torigin×Tjoint，支援 fixed/revolute/continuous/prismatic 與有效 mimic，工具依指定父連桿跟隨。量測為同一 scene/revision、同相機的兩個可見表面點間 Euclidean distance，無命中不回 0mm。不做 IK、物理碰撞或實機控制。
@@ -44,6 +44,26 @@ Display `frame` / `preview-views`（舊 `preview-six`）透過 `interactionProxy
 ## CPU、健康與故障
 
 啟動由 native thread warm render 判定真實 backend（llvmpipe/software/gpu/unknown）；CPU/GPU mode 不符合即 fail closed。單 native executor，WORKER_MAX_INFLIGHT 預設 1；503 + Retry-After 1 保持有限背壓，取消或 API 90s timeout 不提前釋放 native permit，native stall watchdog 120s。Egress 另限 2 slots／30s；禁止直接 kill native thread。Docker native shutdown 10s bounded drain + explicit uvicorn 15s shutdown deadline；K8s startupProbe 5s×12、readiness 5s×2、liveness 10s×3、terminationGracePeriodSeconds=30，外部 process supervisor 必須接管 restart。所有 probe 私有，Docker healthcheck 本身不會 restart。
+
+K8s Render 容器探針（僅 Pod 網路，不經公開 gateway），startup 和 readiness 查既有 cached warm-render 結果與 native worker 狀態；正常忙碌不影響 readiness，drain 或超過 stall timeout 才回 HTTP 503。liveness 僅檢查 HTTP event loop 程序可回應，無 PG、MinIO、渲染、排隊等待；native 長時間卡住仍可能 liveness 200，但 readiness 503，應由營運告警與程序監督處理。
+
+```yaml
+startupProbe:
+  httpGet: {path: /health/ready, port: 8921}
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 12
+readinessProbe:
+  httpGet: {path: /health/ready, port: 8921}
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 2
+livenessProbe:
+  httpGet: {path: /health/live, port: 8921}
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+```
 四 Pod 建議每個 request/limit 1 CPU、RAM limit2GiB，request 1.5–2GiB。依 [容量實測與 RPS 公式](verification/render-2g-capacity-20261224.md)；1GiB/舊 baseline 是歷史比較，不是現行建議。私有傳輸偶發同長不同 SHA 的底層根因未確認，已具 per-part integrity 防護，詳 [測試證據](verification/ingress-integrity-20261223.md)。
 
 ## 整站 Compose 邊界

@@ -44,3 +44,7 @@ fix/workshop-company-regressions：實際 Linux CPU image（原有 VTK runtime�
 獨立 loopback-only Uvicorn 真實 HTTP，production 設定、臨時強 X-API-Key、`RENDER_REQUIRE_ASSET_INTEGRITY=1`、合成 block GLB：GET /health ready=true/backend=llvmpipe、POST /health 405；舊前綴有正確 key 仍 404，新前綴缺 key 401、GET 405、未知 action 404、production demo 404；正確新 POST preview-views + 實際 per-file SHA256/bytes 取得 front/back/left/right/top/bottom/iso 全部七張 PNG（逐一 Pillow 解碼 512×360），Cache-Control: private, no-store。臨時 worker 已停止。
 
 雲端重啟後自相同基準重建候選前綴變更：git diff --check 與 Ruff 再次通過；核對相同 Debian OSMesa SHA256，重新實際執行全部 347 passed in 14.28s、0 skip。遠端 CI 待驗收，未執行新 Docker image build、公司 K8s/SSO、跨倉正式 upstream 或 GPU。
+
+## 2026-12-27：Kubernetes 私有健康探針
+
+GET /health/live 程序存活與 GET /health/ready native readiness 分開，舊 GET /health 保留 readiness 相容入口。測試覆蓋啟動未完成、正常、忙碌、卡住超過 stall timeout、drain；正常 native 工作持續中兩個新探針與相容入口仍各於 0.7s 內回應，未占用 native slot。POST 探針 405、業務缺 key 401、公開業務前綴探針 404。隔離 Linux CPU 依賴同上，Ruff PASS，全部 348 passed in 13.35s、0 skip；git diff --check PASS。最初新增測試的 Starlette State 清理錯誤已修正且全量重跑通過。獨立實際 production Uvicorn warm render 取得 llvmpipe（LLVM 19.1.7），GET /health/live=200 alive=true、GET /health/ready=200 ready=true/backend=llvmpipe、GET /health=200；Cache-Control private,no-store，POST 均 405，缺 key 業務 401，非實際探針路徑 404。隔離程序已停止。Docker readiness healthcheck 與 CI smoke 已更新；公司 K8s 真實 deployment 尚待現場驗證。

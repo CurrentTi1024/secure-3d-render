@@ -4,6 +4,7 @@ import asyncio
 import base64
 import io
 import json
+from time import monotonic
 
 import httpx
 import numpy as np
@@ -59,6 +60,52 @@ def test_canonical_path_and_demo_disabled_outside_local(monkeypatch):
         assert demo.content == fixture("block")
 
     execute(monkeypatch, scenario)
+
+
+def test_private_probes_are_independent_of_native_readiness(monkeypatch):
+    app = module(monkeypatch)
+    worker = app.PinnedWorker()
+    monkeypatch.setitem(app.app.state._state, "worker", worker)
+    monkeypatch.setitem(app.app.state._state, "backend", None)
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app.app), base_url="http://renderer"
+        ) as client:
+            for backend, state, expected in (
+                (None, "idle", 503),
+                ("llvmpipe", "idle", 200),
+                ("llvmpipe", "busy", 200),
+                ("llvmpipe", "stalled", 503),
+                ("llvmpipe", "draining", 503),
+            ):
+                app.app.state.backend = backend
+                with worker.lock:
+                    worker.draining = state == "draining"
+                    worker.started = (
+                        monotonic() - worker.stall_timeout - 1 if state == "stalled"
+                        else monotonic() if state == "busy" else None
+                    )
+                live = await client.get("/health/live")
+                assert live.status_code == 200
+                assert live.json() == {"code": 0, "message": "OK", "data": {"alive": True}}
+                for path in ("/health/ready", "/health"):
+                    ready = await client.get(path)
+                    assert ready.status_code == expected
+                    assert ready.json()["data"] == (
+                        {"ready": True, "backend": backend} if expected == 200 else None
+                    )
+                    assert ready.headers["Cache-Control"] == "private, no-store"
+                assert live.headers["Cache-Control"] == "private, no-store"
+            for path in ("/health/live", "/health/ready"):
+                assert (await client.post(path)).status_code == 405
+            assert (await client.get("/api/render/v1/health/live")).status_code == 404
+            assert (await client.post("/api/render/v1/inspect", json={})).status_code == 401
+
+    try:
+        asyncio.run(run())
+    finally:
+        worker.executor.shutdown(wait=True)
 
 
 @pytest.mark.parametrize("metadata", [

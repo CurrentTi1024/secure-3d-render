@@ -146,9 +146,11 @@ def test_admission_rejects_parallel_preview_and_keeps_health_available(monkeypat
             )
             try:
                 assert await asyncio.to_thread(started.wait, 2)
-                health = await asyncio.wait_for(client.get("/health"), timeout=.7)
-                assert health.status_code == 200
-                assert health.json()["data"]["ready"]
+                for path, field in (("/health/live", "alive"), ("/health/ready", "ready"),
+                                    ("/health", "ready")):
+                    health = await asyncio.wait_for(client.get(path), timeout=.7)
+                    assert health.status_code == 200
+                    assert health.json()["data"][field]
                 busy = await client.post(
                     "/api/render/v1/frame", files=fixture_files, data=encoded([NODE], view="front"),
                 )

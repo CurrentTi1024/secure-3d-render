@@ -80,8 +80,15 @@ async def no_store(request: Request, call_next):
     started = perf_counter()
     path = request.url.path
     prefix = RENDER_ACTION_PREFIX
-    action = path[len(prefix):] if path.startswith(prefix) else "health"
-    action = action if action in ACTIONS or path == "/health" else "unknown"
+    if path.startswith(prefix):
+        action = path[len(prefix):]
+        action = action if action in ACTIONS else "unknown"
+    else:
+        action = {
+            "/health": "health",
+            "/health/live": "health-live",
+            "/health/ready": "health-ready",
+        }.get(path, "unknown")
     token = _action_tag.set(action)
     try:
         response = await call_next(request)
@@ -100,7 +107,14 @@ async def no_store(request: Request, call_next):
 app.add_middleware(BoundedEgress)
 
 
+@app.get("/health/live")
+async def liveness():
+    # Never enqueue native work or read dependencies for liveness.
+    return business(data={"alive": True})
+
+
 @app.get("/health")
+@app.get("/health/ready")
 async def health():
     backend = getattr(app.state, "backend", None)
     if backend is None or not getattr(app.state, "worker", _test_worker).ready:
