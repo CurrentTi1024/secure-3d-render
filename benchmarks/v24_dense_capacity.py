@@ -54,7 +54,7 @@ def request(port, token, body, boundary):
     start = time.perf_counter()
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=25)
     try:
-        conn.request("POST", "/api/v1/render/frame", body=body, headers={
+        conn.request("POST", "/api/render/v1/frame", body=body, headers={
             "X-API-Key": token,
             "Content-Type": "multipart/form-data; boundary=" + boundary,
         })

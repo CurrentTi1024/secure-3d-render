@@ -74,12 +74,12 @@ def test_shared_preview_limit_does_not_require_global_pool_exhaustion(monkeypatc
         ) as client:
             monkeypatch.setattr(module, "compute", slow)
             request = asyncio.create_task(client.post(
-                f"/api/v1/render/{first}", files=files(), data=encoded([NODE]),
+                f"/api/render/v1/{first}", files=files(), data=encoded([NODE]),
             ))
             try:
                 assert await asyncio.to_thread(started.wait, 2)
                 busy = await client.post(
-                    f"/api/v1/render/{second}", files=files(), data=encoded([NODE]),
+                    f"/api/render/v1/{second}", files=files(), data=encoded([NODE]),
                 )
                 assert busy.status_code == 503
                 assert busy.headers["retry-after"] == "1"
@@ -98,7 +98,7 @@ def test_shared_preview_limit_does_not_require_global_pool_exhaustion(monkeypatc
 def test_seven_preview_keeps_integrity_and_response_bounds(monkeypatch):
     module = worker_module(monkeypatch)
     monkeypatch.setenv("RENDER_REQUIRE_ASSET_INTEGRITY", "1")
-    route = "/api/v1/render/preview-views"
+    route = "/api/render/v1/preview-views"
     payload = files()["block"][1]
     part = {
         "x-render-asset-bytes": str(len(payload)),

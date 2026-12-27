@@ -43,18 +43,19 @@ def test_canonical_path_and_demo_disabled_outside_local(monkeypatch):
         monkeypatch.setattr(app.app.state, "backend", "test", raising=False)
         assert (await client.get("/health")).json()["data"]["ready"] is True
         assert (await client.post("/health")).status_code == 405
-        assert (await client.post("/api/render/v1/inspect")).status_code == 404
+        assert (await client.post("/api/v1/render/inspect")).status_code == 404
         assert (await client.post("/internal/inspect")).status_code == 404
+        assert (await client.post("/api/render/v1/demo", json={"name": "block"})).status_code == 404
         assert (await client.post("/api/v1/render/demo", json={"name": "block"})).status_code == 404
         ambiguous = await client.post(
-            "/api/v1/render/inspect",
+            "/api/render/v1/inspect",
             headers=[("X-API-Key", app.API_KEY), ("X-API-Key", "bad")],
             json={},
         )
         assert ambiguous.status_code == 401
-        assert (await client.get("/api/v1/render/inspect")).status_code == 405
+        assert (await client.get("/api/render/v1/inspect")).status_code == 405
         monkeypatch.setenv("LOCAL_DEMO", "1")
-        demo = await client.post("/api/v1/render/demo", json={"name": "block"})
+        demo = await client.post("/api/render/v1/demo", json={"name": "block"})
         assert demo.content == fixture("block")
 
     execute(monkeypatch, scenario)
@@ -70,7 +71,7 @@ def test_canonical_path_and_demo_disabled_outside_local(monkeypatch):
 def test_reject_ambiguous_or_unrecognized_json(monkeypatch, metadata):
     async def scenario(app, client):
         response = await client.post(
-            "/api/v1/render/inspect", data={"options": metadata},
+            "/api/render/v1/inspect", data={"options": metadata},
             files={"part": ("part.glb", fixture("block"))},
         )
         expected = 400 if "NaN" in metadata or metadata.count("interactionProxy") > 1 else 422
@@ -86,19 +87,19 @@ def test_actual_body_budget_not_only_header(monkeypatch):
 
     async def scenario(app, client):
         response = await client.post(
-            "/api/v1/render/demo", content=b'{"name":"block"}',
+            "/api/render/v1/demo", content=b'{"name":"block"}',
             headers={"content-type": "application/json", "content-length": "2"},
         )
         assert response.status_code == 413
         assert response.json()["data"] is None
         response = await client.post(
-            "/api/v1/render/demo", content=b'{"name":"block"}',
+            "/api/render/v1/demo", content=b'{"name":"block"}',
             headers={"content-type": "application/json", "content-length": "40"},
         )
         assert response.status_code == 413
         assert response.json()["data"] is None
         # A rejected body must release its slot; the next ordinary request succeeds.
-        assert (await client.post("/api/v1/render/demo", json={"name": "block"})).status_code == 200
+        assert (await client.post("/api/render/v1/demo", json={"name": "block"})).status_code == 200
 
     execute(monkeypatch, scenario)
 
@@ -110,13 +111,13 @@ def test_aggregate_upload_budget_and_exact_asset_references(monkeypatch):
         files = {"part": ("part.glb", data), "unused": ("other.glb", data)}
         options = {"nodes": [node], "view": "front"}
         response = await client.post(
-            "/api/v1/render/frame", data={"options": json.dumps(options)}, files=files,
+            "/api/render/v1/frame", data={"options": json.dumps(options)}, files=files,
         )
         assert response.json()["code"] == 422
         monkeypatch.setattr(app, "MAX_SCENE_BYTES", len(data) * 2 - 1)
         options["nodes"].append({**node, "asset": "unused", "id": "b"})
         response = await client.post(
-            "/api/v1/render/frame", data={"options": json.dumps(options)}, files=files,
+            "/api/render/v1/frame", data={"options": json.dumps(options)}, files=files,
         )
         assert response.json()["code"] == 422
 
@@ -157,7 +158,7 @@ def test_asymmetric_preview_pixels_match_world_axes(monkeypatch, action):
     async def scenario(app, client):
         node = {"asset": "part", "id": "marker", "position": [0, 0, 0], "rotation": [0, 0, 0]}
         response = await client.post(
-            f"/api/v1/render/{action}", data={"options": json.dumps({"nodes": [node]})},
+            f"/api/render/v1/{action}", data={"options": json.dumps({"nodes": [node]})},
             files={"part": ("markers.glb", glb)},
         )
         assert response.json()["code"] == 0, response.text[:1024]
@@ -198,7 +199,7 @@ def test_catalog_preview_supersampling_is_bounded_and_keeps_editor_dimensions(mo
     async def scenario(app, client):
         files = {"part": ("sphere.glb", glb)}
         options = {"nodes": [node], "catalogQuality": True}
-        response = await client.post("/api/v1/render/preview-views",
+        response = await client.post("/api/render/v1/preview-views",
                                      data={"options": json.dumps(options)}, files=files)
         assert response.json()["code"] == 0, response.text[:1024]
         views = response.json()["data"]["views"]
@@ -211,10 +212,10 @@ def test_catalog_preview_supersampling_is_bounded_and_keeps_editor_dimensions(mo
             assert alpha[0, 0] == 0 and np.any(alpha == 255)
             assert np.any((alpha > 0) & (alpha < 255)), "Edges should be antialiased."
         for route in ("preview-six", "frame"):
-            invalid = await client.post(f"/api/v1/render/{route}",
+            invalid = await client.post(f"/api/render/v1/{route}",
                                         data={"options": json.dumps(options)}, files=files)
             assert invalid.json()["code"] == 422
-        frame = await client.post("/api/v1/render/frame",
+        frame = await client.post("/api/render/v1/frame",
                                   data={"options": json.dumps({"nodes": [node], "view": "iso"})},
                                   files=files)
         image = Image.open(io.BytesIO(base64.b64decode(frame.json()["data"]["image"])))

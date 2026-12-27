@@ -148,7 +148,7 @@ def main():
             start = time.monotonic()
             conn = http.client.HTTPConnection("127.0.0.1", 18928, timeout=60)
             try:
-                conn.request("POST", "/api/v1/render/" + action, body=body, headers=headers)
+                conn.request("POST", "/api/render/v1/" + action, body=body, headers=headers)
                 res = conn.getresponse()
                 data = res.read((32 if binary else 12) * 1024**2 + 1024)
                 row = {

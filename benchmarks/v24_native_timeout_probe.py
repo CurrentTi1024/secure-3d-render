@@ -51,7 +51,7 @@ def main():
             finally:
                 conn.close()
 
-        report["dense_timeout"] = call("POST", "/api/v1/render/frame", body,
+        report["dense_timeout"] = call("POST", "/api/render/v1/frame", body,
                                       "multipart/form-data; boundary=" + boundary)
         assert report["dense_timeout"]["status"] == 503
         assert report["dense_timeout"]["message"] == "Render compute timed out"
@@ -59,7 +59,7 @@ def main():
         time.sleep(.3)
         report["health_during"] = call("GET", "/health")
         # Small invalid body is deliberately used: admission happens before parse.
-        report["new_admission"] = call("POST", "/api/v1/render/frame", b"x",
+        report["new_admission"] = call("POST", "/api/render/v1/frame", b"x",
                                        "multipart/form-data; boundary=x")
         assert report["health_during"]["status"] == 503
         assert report["new_admission"]["status"] == 503

@@ -13,7 +13,7 @@ def req(port, token, body, boundary, action):
     try:
         conn.request(
             "POST",
-            "/api/v1/render/" + action,
+            "/api/render/v1/" + action,
             body=body,
             headers={
                 "X-API-Key": token,

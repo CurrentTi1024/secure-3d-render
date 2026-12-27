@@ -40,7 +40,7 @@ def test_raw_transport_and_exact_frame(monkeypatch):
     async def exercise():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app),
             base_url="http://local", headers={"X-API-Key": main.API_KEY}) as c:
-            path = "/api/v1/render/frame"
+            path = "/api/render/v1/frame"
             def body(metadata):
                 return (b'--x\r\nContent-Disposition: form-data; name="options"\r\n\r\n'
                         + metadata + b'\r\n--x\r\nContent-Disposition: form-data; name="a"; filename="a.glb"'

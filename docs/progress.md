@@ -33,3 +33,7 @@ fix/workshop-company-regressions：Render 單一 X-API-Key（WORKSHOP_INTERNAL_A
 ## 2026-12-26，公司聯調 Render 發布審核
 
 fix/workshop-company-regressions runtime b3cce78，Windows 原生 Render 完整 347/347（含 7z、MinIO client config，無 skip）；實際 24 個 ZIP／168 張七視角逐張驗證透明抗鋸齒及原始面數不變。DAE diffuse 顏色修正已推修正分支，未合併 main。功能／證據／限制見[發布審核](verification/render-company-release-audit-20261226.md)。
+
+## 2026-12-27：AP API 前綴統一（候選分支）
+
+Render `feat/workbench-20261227-ap-prefix-rbac` 自 main `132a921` 建立。所有私有業務 POST 統一為 `/api/render/v1/{action}`，舊 `/api/v1/render/{action}` 無 alias，回 404；egress、HTTP action 紀錄、回歸、實際 CI smoke 及 benchmark client 同步更新。GET /health 為私有基礎設施探針例外，不開放公開代理；X-API-Key、來源 integrity、feature gate、原生資源保護及幾何處理未變。API/Frontend 由同名候選分支協作；新舊 API / Render 不可混合部署。正式跨倉契約以 [API 同名候選分支](https://github.com/CurrentTi1024/secure-3d-render-api/tree/feat/workbench-20261227-ap-prefix-rbac/docs/v2.4) 為準。驗收見 [驗證](verification.md)。

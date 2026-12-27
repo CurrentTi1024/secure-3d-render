@@ -36,3 +36,11 @@ Runtime d0718e3：Windows Python3.12 + VTK/MinIO/7z 完整回歸 310/310，0 ski
 fix/workshop-company-regressions：實際 Linux CPU image（原有 VTK runtime）掛載候選程式，安裝與 CI 相同測試依賴；python -m pytest -q -rs -p no:cacheprovider 為 **334 passed in 11.04s，0 skip**；python -m ruff check --no-cache src tests 通過。從候選 Dockerfile 實際建置，兩組隔離 --network none --read-only --cpus=1 --memory=2g 容器內真實 Uvicorn HTTP，各驗證 missing/wrong/duplicate/comma-joined/legacy Bearer 五種 401，合法 X-API-Key 各回七張解碼可用 512×360 PNG；健康探針 ready，OOM=false、restart=0；實際 production + test 啟動失敗。清理本次容器；無公開埠、未推 image。公司 Vault、K8s 及外部 AI provider 尚需實際切換。
 
 同日最終兩 key 契約將配置收斂為 WORKSHOP_INTERNAL_API_KEY；開發只支援 test-internal（或強金鑰），公開 test-browser 與舊短 key 均拒絕。重跑 Linux CPU 全集 346 passed in 11.38s，0 skip，Ruff PASS。重新 build 隔離容器正式/開發模式各測 10 個缺少/錯誤/重複/合併/舊標頭及兄弟服務/瀏覽器 key 回 401，正確 key 回 7 張有效 PNG、health ready；兩容器 OOM=false/restart=0；正式拒絕四種弱 key 啟動 4/4。
+
+## 2026-12-27：AP 前綴候選分支驗收
+
+第一次同基準 `132a921` 的候選改動於隔離 Linux Dot Cloud 開發機、CPU 渲染、Python 3.12、VTK 9.7.3、Mesa OSMesa/llvmpipe LLVM 19.1.7、NumPy 2.5.5、Pillow 13.0.0、FastAPI 0.168.4 實測，固定依賴及核對 SHA256 的 Debian libOSMesa 套件，全部 347 passed in 17.24s、0 skip，Ruff PASS。
+
+獨立 loopback-only Uvicorn 真實 HTTP，production 設定、臨時強 X-API-Key、`RENDER_REQUIRE_ASSET_INTEGRITY=1`、合成 block GLB：GET /health ready=true/backend=llvmpipe、POST /health 405；舊前綴有正確 key 仍 404，新前綴缺 key 401、GET 405、未知 action 404、production demo 404；正確新 POST preview-views + 實際 per-file SHA256/bytes 取得 front/back/left/right/top/bottom/iso 全部七張 PNG（逐一 Pillow 解碼 512×360），Cache-Control: private, no-store。臨時 worker 已停止。
+
+雲端重啟後自相同基準重建候選前綴變更：git diff --check 與 Ruff 再次通過；核對相同 Debian OSMesa SHA256，重新實際執行全部 347 passed in 14.28s、0 skip。遠端 CI 待驗收，未執行新 Docker image build、公司 K8s/SSO、跨倉正式 upstream 或 GPU。

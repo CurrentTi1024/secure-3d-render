@@ -111,7 +111,7 @@ def measure(proc, port, token, body, boundary):
     status, envelope, ms = send(
         port,
         "POST",
-        "/api/v1/render/frame",
+        "/api/render/v1/frame",
         {
             "X-API-Key": token,
             "Content-Type": "multipart/form-data; boundary=" + boundary,

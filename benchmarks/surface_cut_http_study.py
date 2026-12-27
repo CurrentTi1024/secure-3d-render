@@ -52,7 +52,7 @@ def multipart(opts, data, extra=False):
 def post(action, opts, data, token=TOKEN, extra=False):
     body, ct = multipart(opts, data, extra)
     return request(
-        "/api/v1/render/" + action,
+        "/api/render/v1/" + action,
         body,
         {"Content-Type": ct, "X-API-Key": token},
     )

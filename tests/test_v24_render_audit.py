@@ -233,7 +233,7 @@ def test_oversized_json_integer_is_not_a_worker_failure(monkeypatch):
             headers={"X-API-Key": main.API_KEY},
         ) as client:
             response = await client.post(
-                "/api/v1/render/inspect",
+                "/api/render/v1/inspect",
                 data={"options": '{"interactionProxy":' + "9" * 4301 + "}" },
                 files={"a": ("a.glb", fixture("block"))},
             )

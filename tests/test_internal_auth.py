@@ -85,7 +85,7 @@ def test_http_auth_and_private_health(monkeypatch, key):
                 {"X-API-Key": key + "," + key},
             ):
                 response = await client.post(
-                    "/api/v1/render/demo", json={"name": "block"}, headers=headers
+                    "/api/render/v1/demo", json={"name": "block"}, headers=headers
                 )
                 assert response.status_code == 401
                 assert response.json() == {
@@ -94,7 +94,7 @@ def test_http_auth_and_private_health(monkeypatch, key):
                 assert "www-authenticate" not in response.headers
                 assert key not in response.text
             success = await client.post(
-                "/api/v1/render/demo", json={"name": "block"}, headers={"X-API-Key": key}
+                "/api/render/v1/demo", json={"name": "block"}, headers={"X-API-Key": key}
             )
             assert success.status_code == 200
             assert success.content == fixture("block")

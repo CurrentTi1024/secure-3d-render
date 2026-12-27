@@ -25,7 +25,7 @@ flowchart LR
 
 ## 2. 私有 HTTP 合約（不新增公網路由）
 
-所有 action 使用 `POST /api/v1/render/{action}`、私有單一 `X-API-Key`、僅 multipart `file`（一個 GLB）與 `options`（一個 JSON string）。啟用現有 `RENDER_REQUIRE_ASSET_INTEGRITY=1` 時，每個檔案 part 必須有 `X-Render-Asset-Bytes`（十進整數）及 `X-Render-Asset-SHA256`（小寫十六進制），與實際 payload 相符；`sourceSha256` 另須與 actual source SHA 相符。保留 V2.4 strict multipart、Content-Length、UTF-8、duplicate key、admission、egress、no-store 與 timeout 規則。傳輸 integrity error 503 必有 `X-Render-Reject-Reason: asset-integrity`；其他失敗不假造該標記。
+所有 action 使用 `POST /api/render/v1/{action}`、私有單一 `X-API-Key`、僅 multipart `file`（一個 GLB）與 `options`（一個 JSON string）。啟用現有 `RENDER_REQUIRE_ASSET_INTEGRITY=1` 時，每個檔案 part 必須有 `X-Render-Asset-Bytes`（十進整數）及 `X-Render-Asset-SHA256`（小寫十六進制），與實際 payload 相符；`sourceSha256` 另須與 actual source SHA 相符。保留 V2.4 strict multipart、Content-Length、UTF-8、duplicate key、admission、egress、no-store 與 timeout 規則。傳輸 integrity error 503 必有 `X-Render-Reject-Reason: asset-integrity`；其他失敗不假造該標記。
 
 | Action | options 額外欄位 | 回傳 |
 |---|---|---|

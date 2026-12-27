@@ -44,7 +44,7 @@ async def request(client, action="inspect", value=RAW, headers=None, request_hea
     if headers is not None:
         file = (*file, headers)
     return await client.post(
-        "/api/v1/render/" + action,
+        "/api/render/v1/" + action,
         files={field: file},
         data=None if action == "rig" else {"options": "{}"},
         headers=request_headers,
@@ -187,7 +187,7 @@ def test_duplicate_assertion_rejected(monkeypatch):
             + f"\r\n--{boundary}--\r\n".encode()
         )
         response = await client.post(
-            "/api/v1/render/rig",
+            "/api/render/v1/rig",
             content=data,
             headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
         )
@@ -209,7 +209,7 @@ def test_second_part_corruption_rejects_entire_scene(monkeypatch, caplog):
             for n in ("a", "b")
         ]
         response = await client.post(
-            "/api/v1/render/frame",
+            "/api/render/v1/frame",
             data={"options": json.dumps({"nodes": nodes, "view": "front"})},
             files={
                 "a": ("first.bin", RAW, "application/octet-stream", part_headers()),
@@ -246,7 +246,7 @@ def test_whole_body_diagnostic_stream_hash(monkeypatch, caplog, correct):
                 yield body[i : i + 7]
 
         response = await client.post(
-            "/api/v1/render/rig",
+            "/api/render/v1/rig",
             content=stream(),
             headers={
                 "Content-Type": f"multipart/form-data; boundary={boundary}",
@@ -334,7 +334,7 @@ def test_integrity_retry_marker_not_on_other_errors(monkeypatch):
         finally:
             worker.close(lambda: None)
         unauthorized = await client.post(
-            "/api/v1/render/rig", headers={"X-API-Key": "wrong"}
+            "/api/render/v1/rig", headers={"X-API-Key": "wrong"}
         )
         assert unauthorized.status_code == 401
         assert "X-Render-Reject-Reason" not in unauthorized.headers

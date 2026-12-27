@@ -63,7 +63,7 @@ async def exercise(client, urls, case, rate, seconds, mix):
         opts = options(nodes, mix[i % len(mix)], i)
         payload = json.dumps(dict(nodes=nodes, **opts))
         response = await client.post(
-            urls[i % len(urls)] + "/api/v1/render/frame",
+            urls[i % len(urls)] + "/api/render/v1/frame",
             files=files,
             data={"options": payload},
         )

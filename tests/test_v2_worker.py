@@ -44,12 +44,12 @@ def test_preview_set_is_image_only(monkeypatch, action, expected_views):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=module.app), base_url="http://local"
         ) as client:
-            denied = await client.post(f"/api/v1/render/{action}", json={})
+            denied = await client.post(f"/api/render/v1/{action}", json={})
             assert denied.status_code == 401
             headers = {"X-API-Key": module.API_KEY}
             other = {**NODE, "id": "scene_0", "position": [650, 400, 460]}
             response = await client.post(
-                f"/api/v1/render/{action}", files=files(), headers=headers,
+                f"/api/render/v1/{action}", files=files(), headers=headers,
                 data=encoded([NODE, other], interactionProxy=True,
                              **({"selected": "scene"} if action == "preview-six" else {})),
             )
@@ -74,7 +74,7 @@ def test_preview_set_is_image_only(monkeypatch, action, expected_views):
             assert len(set(frames)) == len(expected_views)
             # Reusing the same GL context for low-resolution previews must not resize editor frames.
             frame = await client.post(
-                "/api/v1/render/frame", files=files(), headers=headers, data=encoded([{**NODE, "parentId": "", "linkId": ""}], view="bottom"),
+                "/api/render/v1/frame", files=files(), headers=headers, data=encoded([{**NODE, "parentId": "", "linkId": ""}], view="bottom"),
             )
             full = Image.open(io.BytesIO(base64.b64decode(frame.json()["data"]["image"])))
             assert full.size == (renderer.W, renderer.H)
@@ -98,7 +98,7 @@ def test_reject_invalid_view_options(monkeypatch, options):
             transport=httpx.ASGITransport(app=module.app), base_url="http://local"
         ) as client:
             response = await client.post(
-                "/api/v1/render/frame", files=files(), data=encoded([NODE], **options),
+                "/api/render/v1/frame", files=files(), data=encoded([NODE], **options),
                 headers={"X-API-Key": module.API_KEY},
             )
             assert response.json()["code"] == 422
@@ -142,7 +142,7 @@ def test_admission_rejects_parallel_preview_and_keeps_health_available(monkeypat
             headers={"X-API-Key": module.API_KEY},
         ) as client:
             pending = asyncio.create_task(
-                client.post("/api/v1/render/preview-six", files=fixture_files, data=encoded([NODE]))
+                client.post("/api/render/v1/preview-six", files=fixture_files, data=encoded([NODE]))
             )
             try:
                 assert await asyncio.to_thread(started.wait, 2)
@@ -150,7 +150,7 @@ def test_admission_rejects_parallel_preview_and_keeps_health_available(monkeypat
                 assert health.status_code == 200
                 assert health.json()["data"]["ready"]
                 busy = await client.post(
-                    "/api/v1/render/frame", files=fixture_files, data=encoded([NODE], view="front"),
+                    "/api/render/v1/frame", files=fixture_files, data=encoded([NODE], view="front"),
                 )
                 assert busy.status_code == 503
                 assert busy.json()["code"] == 503
@@ -160,7 +160,7 @@ def test_admission_rejects_parallel_preview_and_keeps_health_available(monkeypat
                 release.set()
             assert (await pending).status_code == 200
             assert (await client.post(
-                "/api/v1/render/preview-six", files=fixture_files, data=encoded([NODE])
+                "/api/render/v1/preview-six", files=fixture_files, data=encoded([NODE])
             )).status_code == 200
 
     try:

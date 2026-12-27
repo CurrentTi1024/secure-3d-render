@@ -37,7 +37,7 @@ docker build -t workshop-render:v2.4-local .
 # 正式環境：WORKSHOP_ENV=production，WORKSHOP_INTERNAL_API_KEY 由 Vault/K8s Secret 注入，與 API 一致。
 ```
 
-Dockerfile：Python 3.12 Bookworm slim、Mesa OSMesa/llvmpipe、釘定直接依賴、單 native context、OpenBLAS/OMP/VTK 單執行緒、non-root UID/GID 10001。禁止將 secret 打包；正式環境 LOCAL_DEMO 不啟用，GET /health 是私有 readiness，業務請求 POST /api/v1/render/{action}。部署需核准 base digest、transitive lock/hash 與供應鏈掃描、目標 CPU/RSS 資源、private network policy、正式 SSO/生成服務聯調。參考 [部署設計](docs/design.md) 與放行門檻。
+Dockerfile：Python 3.12 Bookworm slim、Mesa OSMesa/llvmpipe、釘定直接依賴、單 native context、OpenBLAS/OMP/VTK 單執行緒、non-root UID/GID 10001。禁止將 secret 打包；正式環境 LOCAL_DEMO 不啟用，GET /health 是私有 readiness，業務請求 POST /api/render/v1/{action}。部署需核准 base digest、transitive lock/hash 與供應鏈掃描、目標 CPU/RSS 資源、private network policy、正式 SSO/生成服務聯調。參考 [部署設計](docs/design.md) 與放行門檻。
 
 
 ### 整站 Docker Compose（V2.4）

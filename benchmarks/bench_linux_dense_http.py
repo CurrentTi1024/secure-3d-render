@@ -62,7 +62,7 @@ def exercise(name, grids, aliases, core, samples):
             sock.close()
             try:
                 with httpx.Client(
-                    base_url=f"http://127.0.0.1:{port}/api/v1/render/",
+                    base_url=f"http://127.0.0.1:{port}/api/render/v1/",
                     timeout=30, trust_env=False, headers={"X-API-Key": token},
                 ) as client:
                     for _ in range(100):

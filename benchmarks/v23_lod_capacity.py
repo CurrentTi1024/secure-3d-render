@@ -37,7 +37,7 @@ def req(port,token,payload,boundary,action):
     start=time.perf_counter()
     conn=http.client.HTTPConnection("127.0.0.1",port,timeout=90)
     try:
-        conn.request("POST","/api/v1/render/"+action,body=payload,headers={
+        conn.request("POST","/api/render/v1/"+action,body=payload,headers={
             "X-API-Key":token,"Content-Type":"multipart/form-data; boundary="+boundary})
         r=conn.getresponse(); obj=json.loads(r.read(12*1024**2+1024)); elapsed=1000*(time.perf_counter()-start)
         data=obj.get("data") or {}

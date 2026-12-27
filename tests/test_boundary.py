@@ -26,7 +26,7 @@ def send(endpoint, op, **kwargs):
     async def run():
         transport = httpx.ASGITransport(app=endpoint[0])
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            return await client.post("/api/v1/render/" + op, **kwargs)
+            return await client.post("/api/render/v1/" + op, **kwargs)
 
     return asyncio.run(run())
 
@@ -102,10 +102,10 @@ def test_v1_transport_binary_and_business_boundary(endpoint, monkeypatch):
         async with httpx.AsyncClient(
             transport=transport, base_url="http://test", headers=endpoint[1]
         ) as client:
-            url = "/api/v1/render/demo"
+            url = "/api/render/v1/demo"
             assert (await client.get(url)).status_code == 405
             assert (await client.post("/internal/demo", json={})).status_code == 404
-            assert (await client.post("/api/v1/render/unknown", json={})).status_code == 404
+            assert (await client.post("/api/render/v1/unknown", json={})).status_code == 404
             binary = await client.post(url, json={"name": "block"})
             assert binary.status_code == 200
             assert binary.headers["Content-Type"] == "model/gltf-binary"

@@ -61,7 +61,7 @@ def request(port, token, body, boundary):
     try:
         conn.request(
             "POST",
-            "/api/v1/render/frame",
+            "/api/render/v1/frame",
             body=body,
             headers={
                 "X-API-Key": token,

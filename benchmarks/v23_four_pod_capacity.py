@@ -47,7 +47,7 @@ def request(port, token, payload, boundary):
     start=time.perf_counter()
     conn=http.client.HTTPConnection("127.0.0.1",port,timeout=40)
     try:
-        conn.request("POST","/api/v1/render/frame",body=payload,headers={
+        conn.request("POST","/api/render/v1/frame",body=payload,headers={
             "X-API-Key":token, "Content-Type":"multipart/form-data; boundary="+boundary})
         r=conn.getresponse()
         body=r.read(12*1024**2+1024)

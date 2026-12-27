@@ -64,7 +64,8 @@ jobs:
             sleep 1
           done
           test "$ready" = 1
-          path="http://127.0.0.1:$port/api/v1/render/unknown-action"
+          path="http://127.0.0.1:$port/api/render/v1/unknown-action"
+          test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H "X-API-Key: $token" "http://127.0.0.1:$port/api/v1/render/unknown-action")" = 404
           test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST "$path")" = 401
           test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $token" "$path")" = 401
           test "$(curl --silent --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H "X-API-Key: $token" -H "X-API-Key: $token" "$path")" = 401

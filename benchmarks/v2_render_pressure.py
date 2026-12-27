@@ -87,7 +87,7 @@ async def probe(port, token, process, burst):
                 response = await client.get("/health")
             else:
                 response = await client.post(
-                    f"/api/v1/render/{path}", data={"options": options},
+                    f"/api/render/v1/{path}", data={"options": options},
                     files={"model": ("synthetic.glb", model)},
                 )
             status = (response.json()["code"] or 200) if response.status_code == 200 else response.status_code

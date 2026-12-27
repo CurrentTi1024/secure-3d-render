@@ -147,7 +147,7 @@ def test_http_gate_auth_before_payload_and_invalid_fields(monkeypatch):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=main.app), base_url="http://render"
         ) as c:
-            path = "/api/v1/render/surface-cut-preview"
+            path = "/api/render/v1/surface-cut-preview"
             assert (await c.post(path, json={})).status_code == 401
             auth = {"X-API-Key": main.API_KEY}
             monkeypatch.setattr(surface_edit, "enabled", lambda: False)
@@ -171,7 +171,7 @@ def test_http_gate_auth_before_payload_and_invalid_fields(monkeypatch):
             )
             assert result.json()["code"] == 422
             assert (
-                await c.post("/api/v1/render/solid-box", json={}, headers=auth)
+                await c.post("/api/render/v1/solid-box", json={}, headers=auth)
             ).status_code == 404
 
     asyncio.run(scenario())
@@ -330,7 +330,7 @@ def test_surface_routes_enforce_existing_part_integrity_and_no_retry_on_business
             transport=httpx.ASGITransport(app=main.app), base_url="http://render"
         ) as client:
             auth = {"X-API-Key": main.API_KEY}
-            path = "/api/v1/render/surface-cut-preview"
+            path = "/api/render/v1/surface-cut-preview"
             common = dict(data={"options": json.dumps(opts)}, headers=auth)
             missing = await client.post(path, files={"file": ("source.glb", data)}, **common)
             assert missing.json()["code"] == 422 and not called

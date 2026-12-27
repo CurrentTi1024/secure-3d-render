@@ -32,6 +32,7 @@ from .scheduling import PinnedWorker
 from .strict_json import strict_loads
 
 API_KEY = configured_api_key()
+RENDER_ACTION_PREFIX = "/api/render/v1/"
 
 
 class BoundedEgress:
@@ -46,7 +47,7 @@ class BoundedEgress:
         self.capacity = threading.BoundedSemaphore(capacity)
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or not scope["path"].startswith("/api/v1/render/"):
+        if scope["type"] != "http" or not scope["path"].startswith(RENDER_ACTION_PREFIX):
             return await self.app(scope, receive, send)
         if not self.capacity.acquire(blocking=False):
             response = business(503, "Render worker busy", status_code=503,
@@ -78,7 +79,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
 async def no_store(request: Request, call_next):
     started = perf_counter()
     path = request.url.path
-    prefix = "/api/v1/render/"
+    prefix = RENDER_ACTION_PREFIX
     action = path[len(prefix):] if path.startswith(prefix) else "health"
     action = action if action in ACTIONS or path == "/health" else "unknown"
     token = _action_tag.set(action)
@@ -308,7 +309,7 @@ async def transport_error(_request, exc):
     )
 
 
-@app.post("/api/v1/render/{action}")
+@app.post(RENDER_ACTION_PREFIX + "{action}")
 async def run(action: str, request: Request):
     if not key_matches(request.headers.getlist("x-api-key"), API_KEY):
         raise HTTPException(401)
