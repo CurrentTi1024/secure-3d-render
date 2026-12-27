@@ -19,11 +19,11 @@ flowchart LR
 
 ## 私有 API 與幾何
 
-- 權威 schema 參閱上述 API 文件。POST /api/v1/render/{action}；GET /health 是私有運維例外，所有其他 GET 不提供業務。獨立 WORKER_TOKEN；LOCAL_DEMO 只供隔離本機示範。
+- 權威 schema 參閱上述 API 文件。POST /api/v1/render/{action}；GET /health 是私有運維例外，所有其他 GET 不提供業務。私有 POST 使用單一 `X-API-Key`，API 與 Render 的 `WORKSHOP_INTERNAL_API_KEY` 必須一致。預設 `WORKSHOP_ENV=production`，僅接受 32–512 字元 URL-safe ASCII（A–Z/a–z/0–9/_/-）強金鑰；明確 development 可用 `test-internal`，不得使用瀏覽器端 API key。正式由 Vault 經 K8s Secret 注入，不寫入程式或瀏覽器；缺少、錯誤、重複 header 回 401，Bearer 不相容。GET /health 不回任何憑證，只供私有探針。LOCAL_DEMO 只供隔離本機示範。
 - actions：inspect、resize、urdf、rig、frame、preview-views、export；preview-six 暫為原生舊客戶和六張歷史資產的相容路徑，非新設計。JSON code/message/data，成功 binary 只在 private resize/export/urdf/demo/surface-cut-derive；HTTP transport errors 保留。嚴格 multipart、JSON、有限數值、Content-Length 及資產 size/SHA；RENDER_REQUIRE_ASSET_INTEGRITY=1 在內部 caller 對齊後啟用。摘要不符先拒絕再執行 native，明確 precompute HTTP503 + X-Render-Reject-Reason: asset-integrity，只有 caller 按其現行有限次重試規則重送。
 - GLB 為靜態自包含，不取外部 URL。URDF 可獨立內置幾何，或包含唯一已展開 URDF 與依賴的 ZIP/未加密 7z；相依路徑必須唯一合法。GLB/DAE/STL/OBJ/PLY 視覺網格支援範圍、材質與座標見 [技術鏈路](technical-pipeline.md)、[URDF 示例](urdf-worked-example.md) 及 [封裝規則](urdf-archives.md)。
 - 場景 API 座標 mm、Euler 角度 deg；內部 GLB m、Y-up、+Z-front；URDF source m/rad，ROS Z-up 轉 Y-up。FK Tchild=Tparent×Torigin×Tjoint，支援 fixed/revolute/continuous/prismatic 與有效 mimic，工具依指定父連桿跟隨。量測為同一 scene/revision、同相機的兩個可見表面點間 Euclidean distance，無命中不回 0mm。不做 IK、物理碰撞或實機控制。
-- 新 preview-views 渲染 front、back、left、right、top、bottom、iso 共七張 512×360 PNG；前六方向保留精確相機及原畫面，top/bottom up=-Z；iso 自正 XYZ 等軸正交視角。互動 frame 為 1000×700，舊 editor iso preset 不變。可選背景/選中層及有限相機 metadata 實現 2D 拖曳，解碼後原子換幀。
+- 新 preview-views 渲染 front、back、left、right、top、bottom、iso 共七張 PNG；標準輸出 512×360，Robot Library 單節點匯入以私有 catalogQuality=true 產生 768×540 RGBA（2× supersampling，超 7 MiB base64 集合時整組降為 512×360，不改視角數）；舊資產不自動重建。前六方向保留精確相機及原畫面，top/bottom up=-Z；iso 自正 XYZ 等軸正交視角。互動 frame 為 1000×700，舊 editor iso preset 不變。可選背景/選中層及有限相機 metadata 實現 2D 拖曳，解碼後原子換幀。
 
 ## 資源預算與動態 LOD
 

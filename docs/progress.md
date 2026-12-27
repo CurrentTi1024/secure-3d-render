@@ -20,3 +20,16 @@ Render `feat/workshop-v24-compose` 以已驗收清理分支 48898f5 為基準；
 ## 2026-12-25：GLB 視覺裁切（獨立 feat/workshop-glb-cut-tools）
 
 Runtime d0718e3：Render 310/310 本機回歸；1CPU/2GiB 真實私有 HTTP 12/12（六視角及 50萬／100萬面），無 OOM；跨倉 API 407/407，會員真實 Web 36 POST 完成四形狀、儲存及重開七視角。文件與 [資源驗收](surface-prism-v2.md) 齊全；功能分支待公司正式整合，未合併 main。已清理隔離 QA 容器。
+
+## 2026-12-25：公司聯調 Robot Library 預覽品質
+
+fix/workshop-company-regressions：私有七向 catalogQuality 抗鋸齒與 768×540 圖；24 個真實本機供應商 ZIP 全通過。未推 main，詳細 [驗證](verification/catalog-seven-view-quality-20261225.md)。公司異常 URDF 原始檔待提供。
+
+## 2026-12-26：私有服務 API Key
+
+fix/workshop-company-regressions：Render 單一 X-API-Key（WORKSHOP_INTERNAL_API_KEY、WORKSHOP_ENV）取代私有 Bearer；開發明確 development 可用 test-internal，正式強金鑰由 Vault/K8s Secret 注入。跨倉 API client、Gateway 與上游驗證須同步切換。Linux CPU Render 完整回歸 346/346、Ruff 通過。獨立真實 Docker HTTP 正式/開發兩模式驗證完成，正式現場 Vault/K8s 不在本次本機測試。
+
+
+## 2026-12-26，公司聯調 Render 發布審核
+
+fix/workshop-company-regressions runtime b3cce78，Windows 原生 Render 完整 347/347（含 7z、MinIO client config，無 skip）；實際 24 個 ZIP／168 張七視角逐張驗證透明抗鋸齒及原始面數不變。DAE diffuse 顏色修正已推修正分支，未合併 main。功能／證據／限制見[發布審核](verification/render-company-release-audit-20261226.md)。

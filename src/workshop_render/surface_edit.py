@@ -335,7 +335,7 @@ def compute_private(action, opts, payloads):
         work = Path(d)
         (work / "source.glb").write_bytes(data)
         (work / "options.json").write_text(json.dumps(opts, allow_nan=False), encoding="utf-8")
-        # Child does not inherit bearer tokens, cloud credentials or proxy variables.
+        # Child does not inherit API keys, cloud credentials or proxy variables.
         env = {
             k: os.environ[k]
             for k in ("PATH", "LD_LIBRARY_PATH", "LANG", "LC_ALL")
