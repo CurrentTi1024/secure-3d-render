@@ -1,0 +1,2834 @@
+{
+  "source_revisions": {
+    "UR": "https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/d2d53bb3dd80ff343852c01464474fd2aee18453",
+    "FANUC": "https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2",
+    "Kassow": "https://github.com/b-robotized/kassow_kord_driver/tree/4a951df40982a75a8f2bdf07c0ae532c9d0cdf76"
+  },
+  "procedure": "Xacro 2.2.0 expanded upstream robot description with default configuration and package path resolution; referenced meshes packed unmodified into isolated URDF ZIP. Actual Render ASGI multipart with byte/digest headers, catalogQuality interactionProxy; VTK CPU. Kassow source itself authors collision STL as visual. No company files or vendor binary files committed.",
+  "baseline": "cee5978",
+  "rendered_views": 91,
+  "rendered_links": 101,
+  "models": [
+    {
+      "model": "FANUC_m710id_50m",
+      "bytes": 1960035,
+      "sha256": "43b0a5693048d008bd45057dab2381267762c5865404eee59f3a5994d6d83a0e",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 72589,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link": [
+          [
+            -338.5,
+            -0.0,
+            -275.0
+          ],
+          [
+            225.0,
+            245.0,
+            275.0
+          ]
+        ],
+        "J1_link": [
+          [
+            -223.066,
+            245.0,
+            -324.5
+          ],
+          [
+            313.99,
+            729.341,
+            318.171
+          ]
+        ],
+        "J2_link": [
+          [
+            -118.475,
+            401.0,
+            -301.1
+          ],
+          [
+            313.97,
+            1857.75,
+            -35.0
+          ]
+        ],
+        "J3_link": [
+          [
+            -47.171,
+            1557.236,
+            -180.1
+          ],
+          [
+            418.0,
+            2013.0,
+            190.778
+          ]
+        ],
+        "J4_link": [
+          [
+            420.0,
+            1782.333,
+            -102.756
+          ],
+          [
+            1517.25,
+            1987.841,
+            113.0
+          ]
+        ],
+        "J5_link": [
+          [
+            1360.5,
+            1800.5,
+            -96.041
+          ],
+          [
+            1599.0,
+            1969.5,
+            119.0
+          ]
+        ],
+        "J6_link": [
+          [
+            1600.5,
+            1822.5,
+            -62.5
+          ],
+          [
+            1620.0,
+            1947.5,
+            62.5
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link": 8662,
+        "J1_link": 16158,
+        "J2_link": 15526,
+        "J3_link": 17092,
+        "J4_link": 7551,
+        "J5_link": 6260,
+        "J6_link": 1340
+      },
+      "joint_controls": 6,
+      "preview_ms": 1985,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            238,
+            89,
+            507,
+            396
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            220,
+            101,
+            548,
+            439
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            220,
+            101,
+            548,
+            439
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            330,
+            101,
+            438,
+            439
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            330,
+            101,
+            438,
+            439
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            220,
+            216,
+            548,
+            324
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            220,
+            216,
+            548,
+            324
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 7,
+        "rendered_links": 7,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "FANUC_p350ia_45_lh",
+      "bytes": 612972,
+      "sha256": "eeefd2237c9439ceebaea2ed752da9443f2b9e66339254ddd557602208201a4e",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 31626,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link": [
+          [
+            -616.438,
+            -0.0,
+            -333.293
+          ],
+          [
+            225.0,
+            266.0,
+            314.588
+          ]
+        ],
+        "J1_link": [
+          [
+            -244.0,
+            266.0,
+            -340.0
+          ],
+          [
+            322.0,
+            737.0,
+            291.941
+          ]
+        ],
+        "J2_link": [
+          [
+            -7.976,
+            407.0,
+            -254.5
+          ],
+          [
+            307.991,
+            1825.0,
+            -29.5
+          ]
+        ],
+        "J3_link": [
+          [
+            -70.24,
+            1582.0,
+            -155.0
+          ],
+          [
+            406.5,
+            2015.491,
+            219.0
+          ]
+        ],
+        "J4_link": [
+          [
+            406.5,
+            1800.555,
+            -81.188
+          ],
+          [
+            1529.5,
+            1969.445,
+            113.0
+          ]
+        ],
+        "J5_link": [
+          [
+            1355.0,
+            1795.001,
+            -94.4
+          ],
+          [
+            1599.5,
+            1974.999,
+            70.0
+          ]
+        ],
+        "J6_link": [
+          [
+            1599.5,
+            1822.5,
+            -62.5
+          ],
+          [
+            1620.0,
+            1947.5,
+            62.5
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link": 3980,
+        "J1_link": 4836,
+        "J2_link": 2794,
+        "J3_link": 4702,
+        "J4_link": 11774,
+        "J5_link": 2168,
+        "J6_link": 1372
+      },
+      "joint_controls": 6,
+      "preview_ms": 660,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            230,
+            109,
+            513,
+            398
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            209,
+            112,
+            559,
+            428
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            209,
+            112,
+            559,
+            428
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            333,
+            112,
+            435,
+            428
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            333,
+            112,
+            435,
+            428
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            209,
+            219,
+            559,
+            321
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            209,
+            219,
+            559,
+            321
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 7,
+        "rendered_links": 7,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "FANUC_p350ia_45_rh",
+      "bytes": 612970,
+      "sha256": "56bcabca85053d3968e13dcf90db26e0f872453881a77f547f615050d999d77c",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 31626,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link": [
+          [
+            -616.438,
+            -0.0,
+            -333.293
+          ],
+          [
+            225.0,
+            266.0,
+            314.588
+          ]
+        ],
+        "J1_link": [
+          [
+            -244.0,
+            266.0,
+            -340.0
+          ],
+          [
+            322.0,
+            737.0,
+            291.941
+          ]
+        ],
+        "J2_link": [
+          [
+            -7.976,
+            407.0,
+            -254.5
+          ],
+          [
+            307.991,
+            1825.0,
+            -29.5
+          ]
+        ],
+        "J3_link": [
+          [
+            -70.24,
+            1582.0,
+            -155.0
+          ],
+          [
+            406.5,
+            2015.491,
+            219.0
+          ]
+        ],
+        "J4_link": [
+          [
+            406.5,
+            1800.555,
+            -81.188
+          ],
+          [
+            1529.5,
+            1969.445,
+            113.0
+          ]
+        ],
+        "J5_link": [
+          [
+            1355.0,
+            1795.001,
+            -94.4
+          ],
+          [
+            1599.5,
+            1974.999,
+            70.0
+          ]
+        ],
+        "J6_link": [
+          [
+            1599.5,
+            1822.5,
+            -62.5
+          ],
+          [
+            1620.0,
+            1947.5,
+            62.5
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link": 3980,
+        "J1_link": 4836,
+        "J2_link": 2794,
+        "J3_link": 4702,
+        "J4_link": 11774,
+        "J5_link": 2168,
+        "J6_link": 1372
+      },
+      "joint_controls": 6,
+      "preview_ms": 553,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            230,
+            109,
+            513,
+            398
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            209,
+            112,
+            559,
+            428
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            209,
+            112,
+            559,
+            428
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            333,
+            112,
+            435,
+            428
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            333,
+            112,
+            435,
+            428
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            209,
+            219,
+            559,
+            321
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            209,
+            219,
+            559,
+            321
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 7,
+        "rendered_links": 7,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "Kassow_kr1018",
+      "bytes": 6217379,
+      "sha256": "152c3b3d1c7a327b7b7f01eec51d1e94dcb11abb40f07f29160b4f19d3d835ba",
+      "authored_visual_links": 11,
+      "rendered_links": 11,
+      "missing_visual_links": [],
+      "triangles": 301469,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "kr1018_base": [
+          [
+            -119.82,
+            1.0,
+            -80.0
+          ],
+          [
+            80.0,
+            262.2,
+            80.0
+          ]
+        ],
+        "kr1018_link2": [
+          [
+            -73.0,
+            262.0,
+            -72.982
+          ],
+          [
+            139.495,
+            469.486,
+            80.933
+          ]
+        ],
+        "kr1018_linkJ3": [
+          [
+            47.0,
+            376.2,
+            -69.0
+          ],
+          [
+            77.0,
+            406.2,
+            81.0
+          ]
+        ],
+        "kr1018_link3": [
+          [
+            -59.0,
+            313.712,
+            -164.673
+          ],
+          [
+            139.498,
+            808.7,
+            -40.5
+          ]
+        ],
+        "kr1018_link4": [
+          [
+            -59.0,
+            808.7,
+            -170.123
+          ],
+          [
+            112.5,
+            976.196,
+            -46.203
+          ]
+        ],
+        "kr1018_linkJ5": [
+          [
+            35.0,
+            898.7,
+            -170.2
+          ],
+          [
+            65.0,
+            928.7,
+            -50.2
+          ]
+        ],
+        "kr1018_link5": [
+          [
+            -46.635,
+            851.201,
+            -73.0
+          ],
+          [
+            112.855,
+            1344.7,
+            28.151
+          ]
+        ],
+        "kr1018_link6": [
+          [
+            -48.0,
+            1343.2,
+            -84.0
+          ],
+          [
+            48.0,
+            1439.2,
+            65.0
+          ]
+        ],
+        "kr1018_linkJ7": [
+          [
+            -15.0,
+            1376.2,
+            -82.0
+          ],
+          [
+            15.0,
+            1406.2,
+            23.0
+          ]
+        ],
+        "kr1018_link7": [
+          [
+            -48.0,
+            1306.7,
+            -178.5
+          ],
+          [
+            48.0,
+            1447.75,
+            -82.5
+          ]
+        ],
+        "kr1018_end_effector": [
+          [
+            -39.999,
+            1447.65,
+            -170.5
+          ],
+          [
+            40.0,
+            1499.1,
+            -83.898
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "kr1018_base": 106087,
+        "kr1018_link2": 28150,
+        "kr1018_linkJ3": 192,
+        "kr1018_link3": 38912,
+        "kr1018_link4": 27382,
+        "kr1018_linkJ5": 192,
+        "kr1018_link5": 34942,
+        "kr1018_link6": 16984,
+        "kr1018_linkJ7": 192,
+        "kr1018_link7": 16446,
+        "kr1018_end_effector": 31990
+      },
+      "joint_controls": 7,
+      "preview_ms": 1632,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            331,
+            61,
+            434,
+            484
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            343,
+            36,
+            425,
+            504
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            343,
+            36,
+            425,
+            504
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            343,
+            36,
+            425,
+            504
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            343,
+            36,
+            425,
+            504
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            343,
+            229,
+            425,
+            311
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            343,
+            229,
+            425,
+            311
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 11,
+        "rendered_links": 11,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "Kassow_kr810",
+      "bytes": 7803254,
+      "sha256": "1642b5cf2cdcd9d26ac6f55236482018de0beddf1d6cb99986c975cb121ad2b1",
+      "authored_visual_links": 11,
+      "rendered_links": 11,
+      "missing_visual_links": [],
+      "triangles": 363316,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "kr810_base": [
+          [
+            -169.442,
+            -0.0,
+            -65.0
+          ],
+          [
+            65.0,
+            203.7,
+            65.0
+          ]
+        ],
+        "kr810_link1": [
+          [
+            -59.0,
+            203.76,
+            -64.999
+          ],
+          [
+            112.492,
+            371.243,
+            59.0
+          ]
+        ],
+        "kr810_linkJ2": [
+          [
+            35.0,
+            293.7,
+            -65.0
+          ],
+          [
+            65.0,
+            323.7,
+            85.0
+          ]
+        ],
+        "kr810_link2": [
+          [
+            -47.0,
+            246.2,
+            38.7
+          ],
+          [
+            112.497,
+            559.3,
+            133.651
+          ]
+        ],
+        "kr810_link3": [
+          [
+            -47.0,
+            559.5,
+            38.7
+          ],
+          [
+            90.99,
+            782.2,
+            136.777
+          ]
+        ],
+        "kr810_linkJ4": [
+          [
+            25.0,
+            710.6,
+            8.2
+          ],
+          [
+            55.0,
+            740.6,
+            137.2
+          ]
+        ],
+        "kr810_link4": [
+          [
+            -40.0,
+            674.61,
+            -39.808
+          ],
+          [
+            90.999,
+            1056.6,
+            43.15
+          ]
+        ],
+        "kr810_link5": [
+          [
+            -40.0,
+            1053.6,
+            -63.2
+          ],
+          [
+            40.0,
+            1140.1,
+            96.078
+          ]
+        ],
+        "kr810_linkJ6": [
+          [
+            -15.0,
+            1085.1,
+            -112.85
+          ],
+          [
+            15.0,
+            1115.1,
+            96.15
+          ]
+        ],
+        "kr810_link6": [
+          [
+            -40.0,
+            1005.672,
+            -149.35
+          ],
+          [
+            40.0,
+            1158.4,
+            -62.85
+          ]
+        ],
+        "kr810_end_effector": [
+          [
+            -40.0,
+            1158.4,
+            -158.551
+          ],
+          [
+            40.0,
+            1208.1,
+            -69.031
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "kr810_base": 59748,
+        "kr810_link1": 62858,
+        "kr810_linkJ2": 192,
+        "kr810_link2": 57718,
+        "kr810_link3": 58396,
+        "kr810_linkJ4": 192,
+        "kr810_link4": 64240,
+        "kr810_link5": 20142,
+        "kr810_linkJ6": 192,
+        "kr810_link6": 20196,
+        "kr810_end_effector": 19442
+      },
+      "joint_controls": 7,
+      "preview_ms": 3035,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            343,
+            66,
+            433,
+            481
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            330,
+            41,
+            438,
+            499
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            330,
+            41,
+            438,
+            499
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            328,
+            41,
+            440,
+            499
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            328,
+            41,
+            440,
+            499
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            330,
+            214,
+            438,
+            326
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            330,
+            214,
+            438,
+            326
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 11,
+        "rendered_links": 11,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "UR_ur10",
+      "bytes": 3009066,
+      "sha256": "ee7e8987e7e22e396dbd28f32aa87d2171c6b3f2ea8c3661cb3552058fe95a2f",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 116072,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link_inertia": [
+          [
+            -74.974,
+            -0.0,
+            -75.1
+          ],
+          [
+            74.986,
+            38.0,
+            92.001
+          ]
+        ],
+        "shoulder_link": [
+          [
+            -75.151,
+            38.3,
+            -86.0
+          ],
+          [
+            75.173,
+            215.501,
+            75.2
+          ]
+        ],
+        "upper_arm_link": [
+          [
+            -74.2,
+            52.149,
+            -263.149
+          ],
+          [
+            673.7,
+            228.884,
+            -85.941
+          ]
+        ],
+        "forearm_link": [
+          [
+            553.65,
+            67.301,
+            -116.342
+          ],
+          [
+            1231.2,
+            187.3,
+            19.853
+          ]
+        ],
+        "wrist_1_link": [
+          [
+            1138.944,
+            65.3,
+            -209.83
+          ],
+          [
+            1229.931,
+            184.08,
+            -109.932
+          ]
+        ],
+        "wrist_2_link": [
+          [
+            1138.669,
+            -34.5,
+            -225.532
+          ],
+          [
+            1229.656,
+            65.4,
+            -106.763
+          ]
+        ],
+        "wrist_3_link": [
+          [
+            1139.334,
+            -33.4,
+            -256.032
+          ],
+          [
+            1229.266,
+            56.67,
+            -225.532
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link_inertia": 2000,
+        "shoulder_link": 14746,
+        "upper_arm_link": 20994,
+        "forearm_link": 26321,
+        "wrist_1_link": 13443,
+        "wrist_2_link": 37368,
+        "wrist_3_link": 1200
+      },
+      "joint_controls": 6,
+      "preview_ms": 1417,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            186,
+            133,
+            585,
+            390
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            155,
+            228,
+            613,
+            316
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            155,
+            228,
+            613,
+            316
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            322,
+            228,
+            446,
+            316
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            322,
+            228,
+            446,
+            316
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            155,
+            208,
+            613,
+            332
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            155,
+            208,
+            613,
+            332
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 7,
+        "rendered_links": 7,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "UR_ur10e",
+      "bytes": 3646596,
+      "sha256": "7be22262406098ca23edd0e5a075686e585ebb9890c7aa2052b164a4aa547087",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 129621,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link_inertia": [
+          [
+            -94.983,
+            -0.0,
+            -94.934
+          ],
+          [
+            94.983,
+            99.299,
+            94.987
+          ]
+        ],
+        "shoulder_link": [
+          [
+            -76.37,
+            98.999,
+            -94.599
+          ],
+          [
+            76.375,
+            274.596,
+            76.378
+          ]
+        ],
+        "upper_arm_link": [
+          [
+            -76.678,
+            104.342,
+            -269.396
+          ],
+          [
+            672.392,
+            257.073,
+            -94.799
+          ]
+        ],
+        "forearm_link": [
+          [
+            553.901,
+            122.703,
+            -106.049
+          ],
+          [
+            1230.302,
+            238.697,
+            18.859
+          ]
+        ],
+        "wrist_1_link": [
+          [
+            1137.262,
+            114.134,
+            -221.301
+          ],
+          [
+            1231.234,
+            238.206,
+            -105.899
+          ]
+        ],
+        "wrist_2_link": [
+          [
+            1137.25,
+            14.383,
+            -242.097
+          ],
+          [
+            1231.234,
+            114.284,
+            -117.17
+          ]
+        ],
+        "wrist_3_link": [
+          [
+            1139.41,
+            9.276,
+            -290.684
+          ],
+          [
+            1229.09,
+            105.873,
+            -241.847
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link_inertia": 5002,
+        "shoulder_link": 30093,
+        "upper_arm_link": 41143,
+        "forearm_link": 17929,
+        "wrist_1_link": 16053,
+        "wrist_2_link": 18423,
+        "wrist_3_link": 978
+      },
+      "joint_controls": 6,
+      "preview_ms": 967,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            190,
+            134,
+            589,
+            386
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            157,
+            223,
+            611,
+            317
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            157,
+            223,
+            611,
+            317
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            318,
+            223,
+            450,
+            317
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            318,
+            223,
+            450,
+            317
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            157,
+            204,
+            611,
+            336
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            157,
+            204,
+            611,
+            336
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 7,
+        "rendered_links": 7,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "UR_ur12e",
+      "bytes": 3646597,
+      "sha256": "001d1a2d85c6147184a6e15fe5a5ab0b17dfb3ef86a92be512952ec7085c4632",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 129621,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link_inertia": [
+          [
+            -94.983,
+            -0.0,
+            -94.934
+          ],
+          [
+            94.983,
+            99.299,
+            94.987
+          ]
+        ],
+        "shoulder_link": [
+          [
+            -76.37,
+            98.999,
+            -94.599
+          ],
+          [
+            76.375,
+            274.596,
+            76.378
+          ]
+        ],
+        "upper_arm_link": [
+          [
+            -76.678,
+            104.342,
+            -269.396
+          ],
+          [
+            672.392,
+            257.073,
+            -94.799
+          ]
+        ],
+        "forearm_link": [
+          [
+            553.901,
+            122.703,
+            -106.049
+          ],
+          [
+            1230.302,
+            238.697,
+            18.859
+          ]
+        ],
+        "wrist_1_link": [
+          [
+            1137.262,
+            114.134,
+            -221.301
+          ],
+          [
+            1231.234,
+            238.206,
+            -105.899
+          ]
+        ],
+        "wrist_2_link": [
+          [
+            1137.25,
+            14.383,
+            -242.097
+          ],
+          [
+            1231.234,
+            114.284,
+            -117.17
+          ]
+        ],
+        "wrist_3_link": [
+          [
+            1139.41,
+            9.276,
+            -290.684
+          ],
+          [
+            1229.09,
+            105.873,
+            -241.847
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link_inertia": 5002,
+        "shoulder_link": 30093,
+        "upper_arm_link": 41143,
+        "forearm_link": 17929,
+        "wrist_1_link": 16053,
+        "wrist_2_link": 18423,
+        "wrist_3_link": 978
+      },
+      "joint_controls": 6,
+      "preview_ms": 855,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            190,
+            134,
+            589,
+            386
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            157,
+            223,
+            611,
+            317
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            157,
+            223,
+            611,
+            317
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            318,
+            223,
+            450,
+            317
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            318,
+            223,
+            450,
+            317
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            157,
+            204,
+            611,
+            336
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            157,
+            204,
+            611,
+            336
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 7,
+        "rendered_links": 7,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "UR_ur15",
+      "bytes": 776533,
+      "sha256": "0d6b9cf54b39e6c1315cc0d4662bfe32b11f6a548fa98e826dff3d969e78f8b1",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 12534,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link_inertia": [
+          [
+            -102.0,
+            0.0,
+            -101.995
+          ],
+          [
+            102.0,
+            106.397,
+            102.005
+          ]
+        ],
+        "shoulder_link": [
+          [
+            -75.196,
+            106.463,
+            -109.005
+          ],
+          [
+            75.198,
+            299.183,
+            74.891
+          ]
+        ],
+        "upper_arm_link": [
+          [
+            -77.25,
+            143.6,
+            -299.797
+          ],
+          [
+            709.993,
+            293.605,
+            -109.092
+          ]
+        ],
+        "forearm_link": [
+          [
+            585.311,
+            158.358,
+            -134.108
+          ],
+          [
+            1211.357,
+            278.863,
+            16.655
+          ]
+        ],
+        "wrist_1_link": [
+          [
+            1118.785,
+            146.649,
+            -229.854
+          ],
+          [
+            1209.013,
+            266.487,
+            -132.2
+          ]
+        ],
+        "wrist_2_link": [
+          [
+            1118.787,
+            37.378,
+            -254.225
+          ],
+          [
+            1209.012,
+            146.5,
+            -134.057
+          ]
+        ],
+        "wrist_3_link": [
+          [
+            1118.9,
+            32.062,
+            -325.696
+          ],
+          [
+            1208.903,
+            127.5,
+            -254.3
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link_inertia": 1840,
+        "shoulder_link": 892,
+        "upper_arm_link": 3144,
+        "forearm_link": 3208,
+        "wrist_1_link": 1188,
+        "wrist_2_link": 872,
+        "wrist_3_link": 1390
+      },
+      "joint_controls": 6,
+      "preview_ms": 525,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            188,
+            133,
+            591,
+            380
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            160,
+            219,
+            608,
+            321
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            160,
+            219,
+            608,
+            321
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            311,
+            219,
+            457,
+            321
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            311,
+            219,
+            457,
+            321
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            160,
+            197,
+            608,
+            343
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            160,
+            197,
+            608,
+            343
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 7,
+        "rendered_links": 7,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "UR_ur16e",
+      "bytes": 3683570,
+      "sha256": "4b704f384f4c72dbc7c7d05239265737d1908d3322e2684e651ba56da4e52131",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 129620,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link_inertia": [
+          [
+            -94.983,
+            -0.0,
+            -94.934
+          ],
+          [
+            94.983,
+            99.299,
+            94.987
+          ]
+        ],
+        "shoulder_link": [
+          [
+            -76.37,
+            98.999,
+            -94.599
+          ],
+          [
+            76.375,
+            274.596,
+            76.378
+          ]
+        ],
+        "upper_arm_link": [
+          [
+            -76.678,
+            104.342,
+            -269.396
+          ],
+          [
+            538.092,
+            257.073,
+            -94.799
+          ]
+        ],
+        "forearm_link": [
+          [
+            419.601,
+            122.703,
+            -106.049
+          ],
+          [
+            884.452,
+            238.697,
+            18.859
+          ]
+        ],
+        "wrist_1_link": [
+          [
+            791.412,
+            114.134,
+            -221.301
+          ],
+          [
+            885.384,
+            238.206,
+            -105.899
+          ]
+        ],
+        "wrist_2_link": [
+          [
+            791.4,
+            14.383,
+            -242.097
+          ],
+          [
+            885.384,
+            114.284,
+            -117.17
+          ]
+        ],
+        "wrist_3_link": [
+          [
+            793.56,
+            9.276,
+            -290.684
+          ],
+          [
+            883.24,
+            105.873,
+            -241.847
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link_inertia": 5002,
+        "shoulder_link": 30093,
+        "upper_arm_link": 41142,
+        "forearm_link": 17929,
+        "wrist_1_link": 16053,
+        "wrist_2_link": 18423,
+        "wrist_3_link": 978
+      },
+      "joint_controls": 6,
+      "preview_ms": 1013,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            187,
+            126,
+            595,
+            389
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            167,
+            209,
+            601,
+            331
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            167,
+            209,
+            601,
+            331
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            298,
+            209,
+            470,
+            331
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            298,
+            209,
+            470,
+            331
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            167,
+            184,
+            601,
+            356
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            167,
+            184,
+            601,
+            356
+          ]
+        }
+      ],
+      "baseline": {
+        "error": "InvalidInput('Invalid or unsupported GLB')",
+        "authored_visual_links": null,
+        "rendered_links": null,
+        "same_triangle_counts": false,
+        "same_world_bounds": false
+      }
+    },
+    {
+      "model": "UR_ur17g-1300",
+      "bytes": 538214,
+      "sha256": "03891152f06aef5d2d4733240f86ad6e7e7e87f91bcc3fa80386adc3798b14aa",
+      "authored_visual_links": 8,
+      "rendered_links": 8,
+      "missing_visual_links": [],
+      "triangles": 18180,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link_inertia": [
+          [
+            -102.0,
+            -0.0,
+            -101.995
+          ],
+          [
+            102.0,
+            106.397,
+            102.005
+          ]
+        ],
+        "shoulder_link": [
+          [
+            -75.196,
+            106.746,
+            -109.005
+          ],
+          [
+            75.198,
+            299.465,
+            74.891
+          ]
+        ],
+        "upper_arm_link": [
+          [
+            -77.25,
+            143.6,
+            -299.705
+          ],
+          [
+            709.114,
+            293.604,
+            -108.999
+          ]
+        ],
+        "forearm_link": [
+          [
+            585.341,
+            158.358,
+            -134.261
+          ],
+          [
+            1211.082,
+            278.863,
+            16.862
+          ]
+        ],
+        "wrist_1_link": [
+          [
+            1118.785,
+            146.649,
+            -229.793
+          ],
+          [
+            1209.013,
+            266.695,
+            -132.2
+          ]
+        ],
+        "wrist_2_link": [
+          [
+            1118.787,
+            37.381,
+            -269.47
+          ],
+          [
+            1209.065,
+            146.503,
+            -134.299
+          ]
+        ],
+        "wrist_3_link": [
+          [
+            1119.127,
+            32.795,
+            -326.127
+          ],
+          [
+            1213.037,
+            134.786,
+            -254.774
+          ]
+        ],
+        "smart_panel": [
+          [
+            1110.102,
+            57.551,
+            -319.689
+          ],
+          [
+            1127.911,
+            107.534,
+            -272.495
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link_inertia": 1660,
+        "shoulder_link": 1312,
+        "upper_arm_link": 4014,
+        "forearm_link": 4136,
+        "wrist_1_link": 1716,
+        "wrist_2_link": 1320,
+        "wrist_3_link": 2264,
+        "smart_panel": 1758
+      },
+      "joint_controls": 6,
+      "preview_ms": 447,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            188,
+            133,
+            592,
+            380
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            160,
+            219,
+            608,
+            321
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            160,
+            219,
+            608,
+            321
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            311,
+            219,
+            457,
+            321
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            311,
+            219,
+            457,
+            321
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            160,
+            197,
+            608,
+            343
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            160,
+            197,
+            608,
+            343
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 8,
+        "rendered_links": 8,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "UR_ur18",
+      "bytes": 1078339,
+      "sha256": "466f2fe1efc0e0cc99200812dfe7776d3d9de838ad192cc2bd2326dba5b18b75",
+      "authored_visual_links": 7,
+      "rendered_links": 7,
+      "missing_visual_links": [],
+      "triangles": 12470,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link_inertia": [
+          [
+            -102.0,
+            0.0,
+            -101.995
+          ],
+          [
+            102.0,
+            106.397,
+            102.005
+          ]
+        ],
+        "shoulder_link": [
+          [
+            -75.196,
+            106.463,
+            -109.005
+          ],
+          [
+            75.198,
+            299.183,
+            74.891
+          ]
+        ],
+        "upper_arm_link": [
+          [
+            -77.25,
+            143.6,
+            -299.701
+          ],
+          [
+            537.116,
+            293.6,
+            -108.996
+          ]
+        ],
+        "forearm_link": [
+          [
+            412.811,
+            158.358,
+            -134.246
+          ],
+          [
+            861.387,
+            278.861,
+            16.501
+          ]
+        ],
+        "wrist_1_link": [
+          [
+            768.785,
+            146.649,
+            -229.854
+          ],
+          [
+            859.013,
+            266.487,
+            -132.2
+          ]
+        ],
+        "wrist_2_link": [
+          [
+            768.787,
+            37.378,
+            -254.225
+          ],
+          [
+            859.012,
+            146.5,
+            -134.057
+          ]
+        ],
+        "wrist_3_link": [
+          [
+            768.9,
+            32.062,
+            -325.696
+          ],
+          [
+            858.903,
+            127.5,
+            -254.3
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link_inertia": 1840,
+        "shoulder_link": 892,
+        "upper_arm_link": 3144,
+        "forearm_link": 3144,
+        "wrist_1_link": 1188,
+        "wrist_2_link": 872,
+        "wrist_3_link": 1390
+      },
+      "joint_controls": 6,
+      "preview_ms": 608,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            186,
+            125,
+            597,
+            381
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            172,
+            204,
+            596,
+            336
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            172,
+            204,
+            596,
+            336
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            290,
+            204,
+            478,
+            336
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            290,
+            204,
+            478,
+            336
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            172,
+            176,
+            596,
+            364
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            172,
+            176,
+            596,
+            364
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 7,
+        "rendered_links": 7,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    },
+    {
+      "model": "UR_ur18g-950",
+      "bytes": 539865,
+      "sha256": "550fbc36affc26cd54a3982ae71d6c73cfcc819c7b084eb4de257ac3a247582c",
+      "authored_visual_links": 8,
+      "rendered_links": 8,
+      "missing_visual_links": [],
+      "triangles": 18238,
+      "fallback_links": 0,
+      "link_bounds_mm": {
+        "base_link_inertia": [
+          [
+            -102.0,
+            -0.0,
+            -101.995
+          ],
+          [
+            102.0,
+            106.397,
+            102.005
+          ]
+        ],
+        "shoulder_link": [
+          [
+            -75.196,
+            106.746,
+            -109.005
+          ],
+          [
+            75.198,
+            299.465,
+            74.891
+          ]
+        ],
+        "upper_arm_link": [
+          [
+            -76.441,
+            143.597,
+            -300.557
+          ],
+          [
+            537.916,
+            293.597,
+            -108.999
+          ]
+        ],
+        "forearm_link": [
+          [
+            412.121,
+            158.358,
+            -134.246
+          ],
+          [
+            861.959,
+            278.861,
+            16.627
+          ]
+        ],
+        "wrist_1_link": [
+          [
+            768.785,
+            146.649,
+            -229.793
+          ],
+          [
+            859.013,
+            266.695,
+            -132.2
+          ]
+        ],
+        "wrist_2_link": [
+          [
+            768.787,
+            37.381,
+            -269.47
+          ],
+          [
+            859.065,
+            146.503,
+            -134.299
+          ]
+        ],
+        "wrist_3_link": [
+          [
+            769.127,
+            32.795,
+            -326.127
+          ],
+          [
+            863.037,
+            134.786,
+            -254.774
+          ]
+        ],
+        "smart_panel": [
+          [
+            760.102,
+            57.551,
+            -319.689
+          ],
+          [
+            777.911,
+            107.534,
+            -272.495
+          ]
+        ]
+      },
+      "link_triangle_counts": {
+        "base_link_inertia": 1660,
+        "shoulder_link": 1312,
+        "upper_arm_link": 4142,
+        "forearm_link": 4066,
+        "wrist_1_link": 1716,
+        "wrist_2_link": 1320,
+        "wrist_3_link": 2264,
+        "smart_panel": 1758
+      },
+      "joint_controls": 6,
+      "preview_ms": 351,
+      "views": [
+        {
+          "name": "iso",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            186,
+            125,
+            597,
+            380
+          ]
+        },
+        {
+          "name": "front",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            172,
+            204,
+            596,
+            336
+          ]
+        },
+        {
+          "name": "back",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            172,
+            204,
+            596,
+            336
+          ]
+        },
+        {
+          "name": "left",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            290,
+            204,
+            478,
+            336
+          ]
+        },
+        {
+          "name": "right",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            290,
+            204,
+            478,
+            336
+          ]
+        },
+        {
+          "name": "top",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            172,
+            176,
+            596,
+            364
+          ]
+        },
+        {
+          "name": "bottom",
+          "size": [
+            768,
+            540
+          ],
+          "alpha_bbox": [
+            172,
+            176,
+            596,
+            364
+          ]
+        }
+      ],
+      "baseline": {
+        "error": null,
+        "authored_visual_links": 8,
+        "rendered_links": 8,
+        "same_triangle_counts": true,
+        "same_world_bounds": true
+      }
+    }
+  ]
+}

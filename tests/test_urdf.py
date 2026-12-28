@@ -232,3 +232,34 @@ def test_collision_mesh_only_physical_link_is_not_silently_lost():
     broken = xml.replace(b'<link name="arm"><collision>', b'<link name="arm"><visual><geometry><mesh filename="missing.glb"/></geometry></visual><collision>')
     with pytest.raises(ValueError, match="Missing mesh"):
         articulate(package(broken, "kit/physical.stl", tm.creation.box().export(file_type="stl")))
+
+
+def test_collada_empty_exporter_mesh_does_not_hide_valid_arm():
+    from workshop_render.geometry.surfaces import dae_surface
+
+    # Vendor CAD exporters can leave an explicitly empty geometry instance
+    # alongside the real surfaces. Only that instance should be ignored.
+    empty = b"""<geometry id="empty"><mesh>
+      <source id="p0"><float_array count="0"/>
+      <technique_common><accessor count="0" stride="3"/></technique_common></source>
+      <vertices id="v0"><input semantic="POSITION" source="#p0"/></vertices>
+    </mesh></geometry>"""
+    full = b"""<geometry id="arm"><mesh>
+      <source id="p"><float_array>0 0 0 1 0 0 0 1 0</float_array>
+      <technique_common><accessor count="3" stride="3"/></technique_common></source>
+      <vertices id="v"><input semantic="POSITION" source="#p"/></vertices>
+      <triangles count="1"><input semantic="VERTEX" source="#v"/><p>0 1 2</p></triangles>
+    </mesh></geometry>"""
+    data = (b'<COLLADA><library_geometries>' + empty + full
+            + b'</library_geometries><library_visual_scenes><visual_scene id="s"><node>'
+            + b'<instance_geometry url="#empty"/><instance_geometry url="#arm"/>'
+            + b'</node></visual_scene></library_visual_scenes><scene>'
+            + b'<instance_visual_scene url="#s"/></scene></COLLADA>')
+    result = dae_surface(data)
+    assert len(result.faces) == 1
+    assert result.area == pytest.approx(0.5)
+    assert dae_surface(data.replace(b'<instance_geometry url="#arm"/>', b'')) is None
+    corrupt = empty.replace(b'</mesh>', b'<triangles count="1"><input semantic="VERTEX" '
+                            b'source="#v0"/><p>0 1 2</p></triangles></mesh>')
+    with pytest.raises(ValueError, match="Invalid DAE vertex index"):
+        dae_surface(data.replace(empty, corrupt))

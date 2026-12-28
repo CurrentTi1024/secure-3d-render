@@ -92,7 +92,12 @@ def dae_geometry(mesh):
         stride = int(accessor.get("stride", "1"))
         offset = int(accessor.get("offset", "0"))
         count = int(accessor.attrib["count"])
-        require(3 <= stride <= 16 and 0 < count <= 500_000 and offset >= 0)
+        # Exporters can leave empty mesh placeholders in an otherwise valid
+        # Collada scene (e.g. the official UR16e upper-arm visual).
+        # A zero-length source is safe; indexed geometry below must still
+        # reference valid coordinates, and a wholly empty visual is rejected.
+        require(3 <= stride <= 16 and 0 <= count <= 500_000 and offset >= 0,
+                "Invalid DAE position accessor")
         values = array(node.findtext("float_array"))
         positions["#" + item.attrib["id"]] = values[offset : offset + count * stride].reshape(
             count, stride
@@ -116,9 +121,12 @@ def dae_geometry(mesh):
         groups = [
             array(p.text, np.int64).reshape(-1, width)[:, index] for p in primitive.findall("p")
         ]
-        if not groups:
-            require(int(primitive.get("count", "0")) == 0)
+        if not groups or not any(len(group) for group in groups):
+            require(int(primitive.get("count", "0")) == 0,
+                    "Invalid DAE empty primitive")
             continue
+        require(all(len(group) and group.min() >= 0 and group.max() < len(coords)
+                    for group in groups), "Invalid DAE vertex index")
         if primitive.tag == "triangles":
             faces = np.concatenate(groups).reshape(-1, 3)
         elif primitive.tag in ("tristrips", "trifans"):

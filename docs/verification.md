@@ -82,3 +82,9 @@ GET /health/live 程序存活與 GET /health/ready native readiness 分開，舊
 - 裁切 native worker source/preview/apply replay（實際 VTK PNG、真 GLB）包含於全量回歸；雲端未掛有限 cgroup memory 檔及 Docker，因此不能把 synthetic ASGI gate 當正式啟用驗收。API/Frontend 同日分支協作，實際 deployment 仍須適用 2GiB gate 與真實素材。
 
 附加：display-capable inspect 的 source 面數上限與匯入保持 1.5M（exact 單體 1M 不變），900 個共用 geometry 實例累計 1,152,000 triangles 的原生回歸通過；不回超過 exact 上限的 optional proxy bytes。
+
+#### 2026-12-29 · 指定廠商原始公開 URDF 再驗證
+
+[13 款原廠／公開描述與逐連桿 baseline](verification/urdf-exact-vendor-20261229.json)：Universal Robots 官方 UR10、UR10e、UR12e、UR16e、UR15、UR18、UR17g-1300、UR18g-950；FANUC 官方 M-710iD/50M、P-350iA/45 左／右手；Kassow KR810、KR1018 為 b-robotized 公開 ROS2 描述（其 authored visual 為 collision STL）。以原始 Xacro 2.2.0 展開預設姿態，依原廠 package 路徑封裝原始 mesh，未重新建模。實際 HTTP ASGI Render multipart、完整性 header、VTK CPU catalog 七視角：**13/13、91/91 非空 PNG、101/101 authored visual links**，ISO 第一。UR16e 官方 `upperarm.dae` 存在一個空 geometry placeholder（position / normal accessor count=0，沒有 surface primitive），舊版把整個檔案判為錯誤；修正允許空 placeholder，不放寬非空 primitive 的索引驗證，整個無表面的模型仍拒絕。UR16e 修正後 7/7 links、129,620 triangles；其餘 12 款舊版與新版的逐連桿面數及 bounds 一致。公司曾上傳的 GLB-visual URDF 原檔未提供，不能由上述 DAE/STL 檔案推斷公司缺件均已根治；舊預覽不會自動重建。UR15／UR18 等 DAE 外部材質紋理非此 GLB core PBR 改動的範圍，此處驗證幾何完整而非所有 DAE 材質精確一致。原始廠商 mesh 與圖片未提交至 repository。
+
+完整 native pytest 重跑：380 passed in 70.33s，Ruff 全 src/tests 與 git diff --check 通過。
