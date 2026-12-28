@@ -11,7 +11,7 @@
 | R05 關節 | 實際提供的 actuated joints 及限位、mimic 聯動，滑桿鬆手一個精確請求，父關節帶動連桿與工具。固定關節不可調，並非所有外觀都可動。 |
 | R06 末端裝配 | 給定 parent/link 附接、拆卸，局部位移與角度，重開後相對關係保留。有驅動定義才提供開合控件，靜態幾何不偽造動作。 |
 | R07 空間檢查 | 兩點真實表面量測，直接藍線顯示距離，空白點及過期畫面不誤回數值。視角、選中與量測可區分，未校準資產標注限制。 |
-| R08 保存與提交 | 首次命名；編輯覆蓋同一 asset ID，無公開版本歷史。組裝固定依賴不隨來源覆蓋變化，實例尺寸/位姿不改原件。選定組裝前往同源官網報名，由本人確認，不自動提交或 admin 代報。GLB 局部裁切僅符合條件的 Image/Video 生成件，具 preview/apply 交易與安全 gate；預設關閉，非實體挖孔。 |
+| R08 保存與提交 | 首次命名；編輯覆蓋同一 asset ID，無公開版本歷史。組裝固定依賴不隨來源覆蓋變化，實例尺寸/位姿不改原件。選定組裝前往同源官網報名，由本人確認，不自動提交或 admin 代報。GLB 局部裁切支援符合條件的 workspace 單體可編輯 GLB（匯入、成功的 AI 結果），由 API 判斷來源、鎖、依賴及 scale 並由 native capability 最終驗證；具 preview/apply 交易與安全 gate，非實體挖孔。 |
 | R09 安全與展示 | 經官方身分及隊伍 workspace 核驗，評委只讀授權作品，Admin 實際權限可跨隊操作但不可代報。瀏覽器只取 PNG 及批准 metadata，無幾何、私有模型/URL/token。軟刪除隱藏新選擇、不移除已保存組裝依賴。 |
 | R10 容量與展示 | 真實模型、場景面數、CPU/RSS、source/instance/cold/warm、RPS 與受控過載；不以 75 組等同 75 RPS，不以合成資料當正式 Fab 驗收。離線操作示範只供教學。 |
 | R11 導航 | 穩定 URL，頁面直達/刷新/前後返回，未保存離開保護；未知 HTML 與靜態/API 404 各自保留。頁面支援 18 國語言，預設台灣繁中。 |
@@ -32,7 +32,8 @@
 
 ### 已於獨立功能分支驗證的 GLB 裁切需求（2026-12-25）
 
-使用者可在真實正交圖選擇矩形、圓／橢圓或多邊形套索，調整深度並預覽前後結果；不必輸入座標。只支援合格 Image/Video 產生 GLB 的表面裁切，不新增孔壁/底面、不下載模型，不影響 URDF；失敗保持原檔。詳見 [功能契約與限制](surface-prism-v2.md)。預設 off，未合併 main。
+使用者可在真實正交圖選擇矩形、圓／橢圓或多邊形套索，調整深度並預覽前後結果；不必輸入座標。最初 Image/Video 產生 GLB 的表面裁切；現行合格 workspace 單體 GLB 含匯入與成功 AI 結果，不新增孔壁/底面、不下載模型，不影響 URDF；失敗保持原檔。詳見 [功能契約與限制](surface-prism-v2.md)。預設 off，未合併 main。
 
-### 2026-12-28 GLB 預覽相容性
-GLB 預覽不以 extension 白名單拒絕有完整 core fallback 的合法靜態模型；支援常見 Draco、Meshopt、quantization、WebP、UV transform 及 GPU instancing。保留原始上傳檔案，不修改 MinIO 原始 object；外部資源、無法解碼的必需 geometry/texture extension、非靜態 CAD、壞檔、資源超限必須明確回報，不能製造假預覽。精確拓撲修改和匯出仍以其獨立格式契約為準。
+### GLB 匯入、編輯及保存相容性
+
+相同靜態 GLB 必須通過匯入、七視角（ISO 第一）、精確 frame、尺寸校正及組裝儲存流程；支援 FB_ngon、Draco、Meshopt、quantization、WebP、BasisU/KTX2、稀疏／strip/fan、UV transform 和 instancing。來源不因顯示降面／降貼圖而改寫，core 衍生保留實際材質與 UV 參照；不支援的 required extension、壞檔、外部 URI、非靜態 CAD 或明確資源超額以不同診斷回應。單模型校準若原始材質／拓撲 metadata 會被丟失，保存原檔與經驗證尺寸 scale。URDF 保留 authored visual，只有缺少可顯示三角 visual 的連桿才可使用其實際 collision mesh 作近似，不吞掉破損依賴。

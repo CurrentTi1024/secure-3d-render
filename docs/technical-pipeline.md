@@ -44,10 +44,10 @@ sequenceDiagram
     API-->>Web: 七視角 PNG，或編輯影像及有限互動中繼資料
 ```
 
-- **GLB 範圍。** 靜態、自包含 GLB 2.0，帶 JSON 與單一內嵌 BIN。支援三角形 primitive、JPEG/PNG 嵌入貼圖；拒絕外部 URI、skin、動畫、morph target、稀疏 accessor、required extensions、未知 extensions、幾何壓縮／UV 轉換等。已知的 optional material-only extensions（如 KHR_materials_specular、clearcoat、transmission）只在 materials 節點接受，且渲染採用 glTF 2.0 核心材質 fallback；不執行 extension decoder、不額外載入 extension 的貼圖、不改寫原始 GLB／ZIP。原始材質若依賴 specular-glossiness 等選擇性 extension，畫面可能與來源不同，尤其未提供 core baseColor/texture 時。需要精確 extension 外觀時應匯出標準核心材質，不可宣稱完整 PBR。每個 GLB 最多 32 MiB；exact 100 萬三角形，display-only source 最多 150 萬，貼圖長邊至多 4096 像素，直接匯入的總貼圖預算為 3200 萬像素；URDF 中引用 GLB 有較低且另計的貼圖預算。**材質不是完整 glTF PBR**：目前 VTK 接上基本顏色或底色貼圖、UV、頂點／面色及固定光照參數，不承諾 metallic/roughness、normal map、材質透明度與其他 PBR 通道等同於原製作工具。PNG 背景有 alpha，並不代表場景材質完整支援透明混合。
+- **GLB 範圍。** 匯入、七視角、精確 frame／量測及儲存共用靜態自包含 GLB 2.0 相容解碼；支援 JPEG/PNG/WebP、BasisU/KTX2 ETC1S/UASTC、Draco、Meshopt、quantization、sparse accessor、triangle strip/fan、UV transform、GPU instancing、`FB_ngon_encoding` 三角面 fallback。原始檔案不被渲染程序改寫。幾何與材質解析、來源／衍生流程及明確診斷見 [設計](design.md#glb-匯入編輯儲存相容性)。拒絕損壞、外部 URI、缺少有效面、未實作的 required extension、skin/動畫/morph 與超出明確資源預算的操作；不可宣稱任意 GLB 或專屬 extension 都完整支援。CPU VTK 顯示 core UV／頂點色／baseColorFactor+貼圖／透明度 OPAQUE、MASK、BLEND／金屬粗糙度／normal、AO、emissive，採中性光源、雙面檢視；不是原製作工具所有專有材質效果的像素級重現。多 UV 和 TANGENT 保留於精確 core 衍生檔，實時 VTK 對非 baseColor UV 與切線、normal scale/occlusion strength 和物理材質擴充仍有近似限制。
 - **URDF 壓縮包。** 獨立 URDF 不得缺少其引用的外部網格；有相依檔就一起放入 ZIP／未加密 7z，保留資料夾結構。包內必須只有一個已展開的 `.urdf`。ZIP 接受 stored/deflate；7z 先用受限子程序解碼，再繼續同一套 ZIP／URDF 檢核。上傳至多 32 MiB、展開合計至多 64 MiB、包內項目至多 256，且單一 URDF XML 至多 2 MiB。封鎖加密、路徑穿越、連結、惡意或不相容的封裝結構；相對路徑／`package://` 必須在包內找到唯一檔案。不啟動 ROS、不上網抓相依檔，也不從本機路徑補檔。具體解碼限制以 `sevenzip_decode.py` 為準。
 - **保留原始來源。** API 管理 PG manifest 與私有 MinIO 檔案；確切路徑見 [API V2.4 架構與 PG](https://github.com/CurrentTi1024/secure-3d-render-api/blob/main/docs/v2.4/Workshop_V2.4_Architecture_and_PG.md)。原始 URDF 家族依賴用於 articulated pose，而非從靜態 GLB 猜關節；衍生代理只供私有顯示，不修改來源。
-- **輸出分流。** 新資產七視角採前／後／左／右／上／下／等角 512×360 PNG，舊六視角仍可讀，回傳視圖不附可編輯幾何。編輯影格是 1000×700 PNG，可附相機基底、選取 ID、移動分層等白名單欄位。選取由 VTK 表面拾取完成；兩點量測回傳表面兩點的距離（mm），未命中表面不是 0 mm。正式 Web 不下載原始網格或貼圖檔來做 WebGL 算圖；這個架構也不阻止使用者對已看到的 PNG 或畫面截圖。
+- **輸出分流。** 新資產七視角採等角／前／後／左／右／上／下 512×360 PNG，舊六視角仍可讀，回傳視圖不附可編輯幾何。編輯影格是 1000×700 PNG，可附相機基底、選取 ID、移動分層等白名單欄位。選取由 VTK 表面拾取完成；兩點量測回傳表面兩點的距離（mm），未命中表面不是 0 mm。正式 Web 不下載原始網格或貼圖檔來做 WebGL 算圖；這個架構也不阻止使用者對已看到的 PNG 或畫面截圖。
 
 ### URDF 定義與產品支援的區別
 
@@ -57,7 +57,7 @@ sequenceDiagram
 | --- | --- |
 | 連桿與關節 | 一個根節點、無循環且所有連桿可達的樹，最多 256 個連桿。支援 `fixed`、`revolute`、`continuous`、`prismatic`；有限角關節、平移關節與 mimic 相依限制皆會檢核。不是任意 URDF 規格功能全覆蓋，也不處理 Xacro 展開。 |
 | 外觀 | 使用 `visual`；支援 box/sphere/cylinder 及有面資料的 STL、OBJ、PLY、靜態 DAE、自包含靜態 GLB 子網格。能解析支援的多邊形面，僅有點或線而沒有有效面的模型無法用於算圖／拾取。URDF 素材不會任意讀取 OBJ/DAE 的外部材質或貼圖；另有內嵌 GLB 貼圖及 URDF RGBA 色彩的受限支援。 |
-| 碰撞與運動 | 不使用 `collision` 或 `inertial` 建立物理場景，也不因 `visual` 遺漏就改用 collision mesh。使用正向運動學算出姿態：子連桿 = 父連桿 × 關節原點 × 關節運動；組裝末端沿指定 parent/link 變換。沒有碰撞檢查、逆向運動學、軌跡規劃、控制器或真實機台安全驗證。 |
+| 碰撞與運動 | 不建立物理場景。只有連桿完全沒有可顯示三角 visual、且有實際 collision mesh 時才以 collision mesh 做近似外觀；不覆蓋有效 visual、不顯示碰撞盒等 dummy primitive，不吞掉遺失／損壞的 visual 檔案。使用正向運動學算出姿態：子連桿 = 父連桿 × 關節原點 × 關節運動；組裝末端沿指定 parent/link 變換。沒有碰撞檢查、逆向運動學、軌跡規劃、控制器或真實機台安全驗證。 |
 | 座標與單位 | URDF 原始長度 m、轉角 rad；將 ROS Z-up 轉成算圖 Y-up，幾何內部以 m。場景 API 的位置、尺寸、量測是 mm，實例 Euler 旋轉是度；原生關節值仍以 rad/m 傳輸（Web 顯示可換算）。模型尺寸校正使用 mm 作為唯一儲存單位；原生關節模型要求等比縮放，標準庫模型鎖定尺寸。 |
 | 共同上限 | 單場景最多 24 個實例；API 合併後的獨立資產總大小 64 MiB，私有 worker multipart body 68 MiB，exact 單模型 100 萬面、場景 150 萬面；display-only 場景原始 300 萬／實際顯示 100 萬面，native articulation 保真。上限與 worker 併發拒絕策略不代表已驗證的生產容量。 |
 

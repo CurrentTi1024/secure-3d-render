@@ -69,3 +69,16 @@ GET /health/live 程序存活與 GET /health/ready native readiness 分開，舊
 - Khronos glTF-Sample-Assets 官方 7 model，實際本機 HTTP Uvicorn + multipart integrity，7/7 成功，49/49 七視角非空 PNG；每款 0.279–1.127 秒，非硬體或大場景 SLA。樣本僅驗證，不入產品庫。見 `docs/verification/glb-public-preview-20261228.json`。
 - 公司原始失敗模型與生產 K8s 尚未驗證。完整 VTK/容器 CI 結果獨立回報，不能用此短測替代生產壓測。
 - 完整 Render native pytest 回歸（VTK 9.7.3 EGL CPU）361/361 passed；原有兩項 aggregate preflight fixture 由無效 bytes 改為合法 core GLB（仍使用 mocked budget，確認 read 不被呼叫）。ruff 全 src/tests 通過；Docker CI 依遠端結果。
+
+
+### 2026-12-29 · GLB 匯入／保存、材質、URDF 連桿驗收
+
+隔離 Dot Cloud Linux、固定 Python requirements-prod（VTK 9.7.3 software EGL/llvmpipe，非公司 GPU/部署），Node 固定套件；完整 `PYTHONPATH=src VTK_DEFAULT_OPENGL_WINDOW=vtkEGLRenderWindow LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 VTK_SMP_MAX_THREADS=1 RENDER_DEVICE=auto python -m pytest -q -rs -p no:cacheprovider` **379 passed in 65.71s，0 skip**；`ruff check --no-cache src tests`、`git diff --check` 通過。
+
+- [21 組實際 GLB lifecycle](verification/glb-lifecycle-20261229.json)：Khronos 官方公開模型、Three coffeemat、實際 Assimp 5.4 FB_ngon exporter（自製 cube），**21/21 七視角（147 PNG，ISO 第一）**；standard exact inspect 20/21（匯入實際採 display preview-views，不以 exact inspect 判定）（ABeautifulGame repeated instances 為 1,499,072 faces，屬 display budget），core exact export **19/21** 且 19/19 重新開啟七視角（133 PNG），另外兩款 KTX2 超 exact texture capacity；單模型 resize **13/21 exact**，6 款 richer source metadata 與 2 款容量需 API 原檔＋logical scale，非檔案損壞。核心 `MultiUVTest` 保留 emissive texCoord、TEXCOORD_1 與 TANGENT。合成實際 Draco/Meshopt/WebP/Basis ETC1S/UASTC 及 combined-codec CI 測試經匯入、畫面、尺寸、組裝匯出及重開；損壞、外部 URI、未知 required negative cases 仍拒絕。
+- 原先 save/resize 不走 preview compatibility，實測 FB_ngon 等舊路徑可拒絕；統一後精確 core 衍生不走 LOD，也不透過 Trimesh 重新序列化靜態材質 UV。若 exact 校準可能丟掉原始作者 metadata，回專用診斷，不覆蓋來源；由 API 保留原檔。八項實際 VTK core PBR/alpha/normal/ORM/emissive 測試通過；非 base UV、切線、完整專有延伸等仍是近似預覽。原始公司 SAM3D GLB 未提供，測得 COLOR_0 等代表性輸出格式，未宣稱已跑 SAM3D model。
+- [10 個公開 URDF/連桿](verification/urdf-link-coverage-20261229.json)：實際 FANUC M710iC70、UR5 與既有 8 個 fixture，所有 authored visual links 均有面資料，70/70 七視角逐張檢查；相對 cee5978 昨日基準所有 link geometry counts/world bounds 相同。重現並修正 collision-mesh-only physical link、GLB camera 兼任幾何或 parent 的可漏畫情況；已確認原始 visual 遺失仍拒絕、不任意替換成碰撞盒。公司 M710iD/UR16e/其他指定原檔並未取得，不能稱已確認其精確異常根因。既有 MinIO 預覽 PNG 不會自動重建。
+- Basis/geometry 解碼分兩個短存活子程序；實測四張 2048² KTX2 transcode peak RSS 約 235 MiB，Coffeemat/ABeautifulGame geometry decode 各約 170/190 MiB（測試子程序峰值，並非整 Render Pod RSS），為避免 WASM 位址保留失敗採 2304/2560 MiB virtual address limit；Node heap/WASM/pixel/file/CPU budget 不取消。Coffeemat (50,855,936 original texture pixels) 和 ABeautifulGame (138,412,032) 可由較低 mip 顯示，exact 容量明確拒絕。正式 1CPU/2GiB cgroup 與 Docker release CI 尚待遠端驗證。
+- 裁切 native worker source/preview/apply replay（實際 VTK PNG、真 GLB）包含於全量回歸；雲端未掛有限 cgroup memory 檔及 Docker，因此不能把 synthetic ASGI gate 當正式啟用驗收。API/Frontend 同日分支協作，實際 deployment 仍須適用 2GiB gate 與真實素材。
+
+附加：display-capable inspect 的 source 面數上限與匯入保持 1.5M（exact 單體 1M 不變），900 個共用 geometry 實例累計 1,152,000 triangles 的原生回歸通過；不回超過 exact 上限的 optional proxy bytes。

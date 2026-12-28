@@ -15,8 +15,22 @@ from .geometry.assembly import (
     SCENE_VISUAL_LIMIT,
     assemble,
 )
-from .geometry.glb import binary, inspect_glb, posed, read, require, resized
-from .geometry.preview_compat import GLB_COMPAT_BUDGET, prepare_render_glb
+from .geometry.compose_glb import compose_instances
+from .geometry.glb import (
+    DISPLAY_SOURCE_FACE_LIMIT,
+    EXACT_FACE_LIMIT,
+    binary,
+    inspect_glb,
+    posed,
+    read,
+    require,
+)
+from .geometry.preview_compat import (
+    GLB_COMPAT_BUDGET,
+    GLB_COMPAT_PRESERVE,
+    needs_material_preserving_resize,
+    prepare_render_glb,
+)
 from .geometry.proxy import optional_proxy
 from .geometry.scene_budget import display_scene
 from .protocol import PREVIEW_ACTIONS, validate_options
@@ -40,16 +54,21 @@ def compute(action, opts, payloads):
     if action in {"inspect", "resize"}:
         require(len(payloads) == 1 and not rigs, "Expected a static asset")
     proxy_request = opts.get("interactionProxy") is True
-    # Import/seven views and ordinary canvas frames accept canonical preview
-    # representations of standard extended GLBs. Original object bytes stay
-    # untouched in Workbench storage; exact geometry mutation/export remains
-    # governed by its separate authored-format contract.
-    if action in PREVIEW_ACTIONS or action in {"frame", "inspect"}:
+    original_payloads = payloads
+    # A compatible static GLB must be usable throughout its lifecycle. Decode
+    # the same bounded, undecimated triangle representation for import, frame,
+    # resizing and assembly export. Derived GLBs carry the core renderable
+    # representation; original uploaded object bytes are never rewritten here.
+    # Exact routes below still enforce their own (smaller) resource envelope.
+    if action in PREVIEW_ACTIONS or action in {"frame", "inspect", "resize", "export"}:
         deadline = time.monotonic() + 35
         compatible = {}
         decoded_size = 0
         for key, raw in payloads.items():
-            result = raw if key in rigs else prepare_render_glb(raw, opts.get("cacheScope"), deadline=deadline)
+            result = raw if key in rigs else prepare_render_glb(
+                raw, opts.get("cacheScope"), deadline=deadline,
+                preserve_uv=action in {"export", "resize"},
+            )
             decoded_size += len(result)
             require(decoded_size <= 64*1024**2, GLB_COMPAT_BUDGET)
             compatible[key] = result
@@ -64,6 +83,8 @@ def compute(action, opts, payloads):
         # Refuse large exact static requests before materializing every source.
         # Native archive totals remain independently checked by assemble().
         repeats = Counter(n["asset"] for n in opts.get("nodes", []))
+        source_limit = (DISPLAY_SOURCE_FACE_LIMIT if action == "inspect" and proxy_request
+                        else EXACT_FACE_LIMIT)
         pixels_by_asset = {}
         visible_faces = visible_pixels = visible_vertices = visible_visuals = 0
         decoded_vertices = decoded_visuals = decoded_bytes = 0
@@ -71,7 +92,7 @@ def compute(action, opts, payloads):
             if key in rigs:
                 continue
             with decode_input():
-                budget = inspect_glb(data, return_budget=True)
+                budget = inspect_glb(data, max_faces=source_limit, return_budget=True)
             pixels_by_asset[key] = budget.pixels
             occurrences = repeats.get(key, 1)
             visible_faces += budget.faces * occurrences
@@ -88,7 +109,7 @@ def compute(action, opts, payloads):
                     and decoded_bytes <= 256 * 1024**2,
                     "Scene vertex or visual budget exceeded")
         assets = {
-            key: data if key in rigs else read(data, _validated_pixels=pixels_by_asset[key])
+            key: data if key in rigs else read(data, max_faces=source_limit, _validated_pixels=pixels_by_asset[key])
             for key, data in payloads.items()
         }
         report = None
@@ -96,21 +117,39 @@ def compute(action, opts, payloads):
         require(len(assets) == 1 and not rigs, "Expected a static asset")
         asset, model = next(iter(assets.items()))
         info = {"dimensions": (model.extents * 1000).round(4).tolist()}
-        if opts.get("interactionProxy") is True:
+        if proxy_request and visible_faces <= EXACT_FACE_LIMIT:
             info.update(optional_proxy(model, len(payloads[asset])))
         return info
     if action == "resize":
         require(len(assets) == 1 and not rigs, "Expected a static asset")
-        return Response(
-            resized(next(iter(assets.values())), opts["dimensions"]),
-            media_type="model/gltf-binary",
-        )
+        asset, model = next(iter(assets.items()))
+        require(not needs_material_preserving_resize(original_payloads[asset]),GLB_COMPAT_PRESERVE)
+        scale = np.asarray(opts["dimensions"]) / 1000 / model.extents
+        require(np.isfinite(scale).all() and (scale > 0).all())
+        transform = np.diag([*scale, 1])
+        transform[:3, 3] = -scale*np.asarray(model.metadata["glb_base_origin"])
+        raw = compose_instances([(asset, payloads[asset], transform, "asset")])
+        return Response(raw, media_type="model/gltf-binary")
     if report is None:
         parts = assemble(opts["nodes"], assets)
         scene = posed(parts, share_geometry=True)
     require(np.isfinite(scene.bounds).all())
     if action == "export":
-        return Response(binary(scene), media_type="model/gltf-binary")
+        instances = []
+        for node, model in parts:
+            asset = node["asset"]
+            world = node["world"]
+            if asset in rigs:
+                # Native articulated geometry already includes joint poses and
+                # user scale. Its own generated core GLB preserves the rig's
+                # current local geometry; the assembly world transform is separate.
+                instances.append(((asset, id(model)), binary(model), world, node["id"]))
+            else:
+                scale = np.asarray(node.get("scale", [1, 1, 1]))
+                local = np.diag([*scale, 1])
+                local[:3, 3] = -scale*np.asarray(assets[asset].metadata["glb_base_origin"])
+                instances.append((asset, payloads[asset], world @ local, node["id"]))
+        return Response(compose_instances(instances), media_type="model/gltf-binary")
     if action in PREVIEW_ACTIONS:
         response = {"views": renderer.render_preview_set(
             scene, include_iso=action == "preview-views", catalog_quality=opts.get("catalogQuality", False),

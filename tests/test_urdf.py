@@ -206,3 +206,29 @@ def test_collada_local_primitive_diffuse_colors_and_urdf_override():
     scene, _, _ = articulate(package(xml, "kit/local.dae", data))
     model = next(iter(scene.geometry.values()))
     assert {tuple(color) for color in model.visual.vertex_colors} == {(0, 255, 0, 255)}
+
+
+def test_collision_mesh_only_physical_link_is_not_silently_lost():
+    from workshop_render.geometry.urdf import articulate
+
+    xml = b'''<robot name="r">
+      <link name="base"><visual><geometry><box size="1 1 1"/></geometry></visual>
+        <collision><geometry><mesh filename="ignored.stl"/></geometry></collision></link>
+      <link name="arm"><collision><origin xyz="0 0 .2"/><geometry>
+        <mesh filename="physical.stl" scale="2 2 2"/></geometry></collision></link>
+      <link name="tool"><collision><geometry><box size=".1 .1 .1"/></geometry></collision></link>
+      <joint name="hinge" type="revolute"><parent link="base"/><child link="arm"/>
+        <origin xyz="0 0 1"/><axis xyz="0 1 0"/><limit lower="-2" upper="2"/></joint>
+      <joint name="mount" type="fixed"><parent link="arm"/><child link="tool"/></joint>
+    </robot>'''
+    payload = package(xml, "kit/physical.stl", tm.creation.box(extents=[.3,.3,.5]).export(file_type="stl"))
+    model, _, _ = articulate(payload)
+    assert set(model.graph.nodes_geometry) == {"base_0", "arm_0"}
+    assert model.metadata["urdf_collision_mesh_fallback_links"] == 1
+    assert model.graph["arm_0"][0][:3,3] == pytest.approx([0,1.2,0])
+    moved, _, _ = articulate(payload, {"hinge": 1.0})
+    assert moved.graph["arm_0"][0][:3,3] != pytest.approx([0,1.2,0])
+    # A valid authored visual never gets replaced by approximate collision geometry.
+    broken = xml.replace(b'<link name="arm"><collision>', b'<link name="arm"><visual><geometry><mesh filename="missing.glb"/></geometry></visual><collision>')
+    with pytest.raises(ValueError, match="Missing mesh"):
+        articulate(package(broken, "kit/physical.stl", tm.creation.box().export(file_type="stl")))

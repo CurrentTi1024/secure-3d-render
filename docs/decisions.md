@@ -11,7 +11,7 @@
 | D21 | 私有 POST /api/render/v1/{action}，GET /health/live（程序存活）、/health/ready（native readiness）、/health（readiness 相容）僅內部探針。X-API-Key/asset integrity/strict body/admission 分離；production 由 Vault 注入 WORKSHOP_INTERNAL_API_KEY，development 可設 test-internal，無 Bearer fallback，Render 不持有生成 quota、PG 或公開身分。 |
 | D22 | 顯示 3M original／1M render、exact source1M scene1.5M；依場景分配，保護 native，scoped 小型 cache；2GiB 是記憶體餘裕，非 CPU 加速，禁止未驗收提限。 |
 | D23 | 新模型七真 PNG，舊六圖不重建；等角只新增 preview-views，interactive camera 保持。生成服務自己生成七張；Render 處理匯入與編輯。 |
-| D24 | GLB surface-window 裁切只對已授權 Image/Video 生成的 GLB，preview/apply 配對PNG+SHA/revision fence；Linux 2GiB/1CPU/單 native admission、預設關閉。Solid cavity 不提供 production API。 |
+| D24 | GLB surface-window 裁切對已授權、可編輯 workspace 單體 GLB（匯入／成功 AI 結果，排除庫件、組裝、鎖定、非單檔、未實體化的 logical scale 等），preview/apply 配對PNG+SHA/revision fence；Linux 2GiB/1CPU/單 native admission、預設關閉。Solid cavity 不提供 production API。 |
 | D25 | 以最小必要機制維持正確邊界、保護資料、可維護及異常恢復，不加重複設計。變更從最新 main 開新分支，通過 review/test 後推送分支，由公司端合併，不直接推 main。 |
 
 現行技術限制及外部驗收缺口見 [放行清單](release-todo.md)。修改決策時更新本頁和對應唯一契約，不維護另一版平行草案。
@@ -20,8 +20,6 @@
 
 GLB 視覺裁切採用 surface-prism-v2 canonical 投影 ID + 簡單閉合 2D 輪廓 + 深度，所有派生結果由同一份 recipe、revision 與 SHA 驗收。新輪廓工具共享原 writer，無新增 PG schema；保留 anchor 拒絕及子程序預算，正式服務預設 off，solid cavity 不開放。[技術驗證](surface-prism-v2.md)。
 
-## 2026-12-28：GLB 可選材質相容性
+## D27：一致的靜態 GLB 讀取、精確衍生及原始資料保留（2026-12-29）
 
-只允許經明確 allowlist 的 optional material-only extensions，且須宣告在 extensionsUsed，僅附於 materials。保留原始檔，暫時解碼副本採標準 glTF core fallback；不執行 extension handler，以防未計入貼圖／解碼預算。原始 extension 外觀非 VTK 承諾，required/未知/幾何/UV/外部 URI 仍拒絕。禁止以 relax validation 或改檔名替代驗證。
-
-- 2026-12-28：取消預覽路徑 blanket extension rejection，已知 geometry codec 解碼後再嚴格驗證。原始資產不重寫，精確編輯與輸出不以近似 preview 代替；實際資源限額不取消。
+禁止匯入先放行合法 FB_ngon／Draco／Meshopt／BasisU 等 GLB，保存卻以未解碼 extension 白名單拒絕。顯示及精確儲存共用 compatibility preflight；精確衍生保留 core GLB UV、tangent、材質貼圖及原 graph，顯示資源調節不覆蓋來源。單檔校準有作者材質／n-gon 提示會丟失時使用 API logical scale 保持原檔；組裝 core 衍生為交換表示，非任意專屬擴充保真。明確拒絕未知 required extension、外部 URI、壞檔及實際超額。七視角排序 ISO 第一，舊六視角不虛構。URDF 缺 visual 表面才使用 collision mesh 近似，不掩蓋壞 visual，不做碰撞模擬。詳 [設計](design.md#glb-匯入編輯儲存相容性)。
