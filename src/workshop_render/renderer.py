@@ -285,11 +285,12 @@ def actor(mesh, mat):
 
 PREVIEW_SIZE = (512, 360)
 SEVEN_PREVIEW_SIZE = (768, 540)
-# The protocol caps delivered editor frames at 700,000 pixels. A 2x
-# offscreen sample adds no network pixels and stays within 2.8M raster pixels.
-# Catalog 2.5x uses 2.592M raster pixels; no unbounded viewport enlargement.
+# Offline catalog may allocate a larger sample raster. The high-frequency
+# editor must never exceed its original native viewport allocation budget.
 MAX_SAMPLE_PIXELS = 2_800_000
-FRAME_SAMPLE_SCALE = 2
+FRAME_SAMPLE_PIXEL_LIMIT = 700_000
+FRAME_SAMPLE_SCALE = 1.25
+FRAME_EXTRA_SAMPLE_FACE_LIMIT = 300_000
 CATALOG_SAMPLE_SCALE = 2.5
 CATALOG_EXTRA_SAMPLE_FACE_LIMIT = 300_000
 PREVIEW_SAMPLE_SCALE = 2
@@ -400,7 +401,7 @@ def sampled_size(output_size, scale):
     return raster_size
 
 
-def capture(target, size, *, output_size=None):
+def capture(target, size, *, output_size=None, compress_level=None):
     target.Render()
     snap = vtk.vtkWindowToImageFilter()
     snap.SetInput(target)
@@ -415,18 +416,35 @@ def capture(target, size, *, output_size=None):
     if output_size is not None and output_size != size:
         # Pillow resizes RGBA in premultiplied space; no dark transparent fringes.
         picture = picture.resize(output_size, Image.Resampling.BOX)
-    picture.save(buf, "PNG", compress_level=4 if output_size else 2)
+    if compress_level is None:
+        compress_level = 4 if output_size else 2
+    picture.save(buf, "PNG", compress_level=compress_level)
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def visible_faces(scene):
+    # Count instances rather than unique mesh buffers: repeated parts matter.
+    return sum(len(scene.geometry[scene.graph[node][1]].faces)
+               for node in scene.graph.nodes_geometry)
+
+
+def frame_sampled_size(scene, size):
+    """Modest coverage only inside the original editor raster/scene budget."""
+    # 5:4 sampling must preserve the exact viewport aspect ratio. If either
+    # dimension is not a multiple of four, keep native pixels rather than
+    # introduce a rounded raster aspect mismatch with pickup/measurement.
+    if any(n % 4 for n in size):
+        return size
+    raster_size = sampled_size(size, FRAME_SAMPLE_SCALE)
+    if (raster_size[0] * raster_size[1] > FRAME_SAMPLE_PIXEL_LIMIT
+            or visible_faces(scene) > FRAME_EXTRA_SAMPLE_FACE_LIMIT):
+        return size
+    return raster_size
+
+
 def preview_sample_scale(scene, catalog_quality):
-    if catalog_quality:
-        # Avoid increasing the cost of dense catalog imports. Count visible
-        # instances, not just unique mesh buffers (repeated parts matter).
-        faces = sum(len(scene.geometry[scene.graph[node][1]].faces)
-                    for node in scene.graph.nodes_geometry)
-        if faces <= CATALOG_EXTRA_SAMPLE_FACE_LIMIT:
-            return CATALOG_SAMPLE_SCALE
+    if catalog_quality and visible_faces(scene) <= CATALOG_EXTRA_SAMPLE_FACE_LIMIT:
+        return CATALOG_SAMPLE_SCALE
     return PREVIEW_SAMPLE_SCALE
 
 
@@ -482,14 +500,15 @@ def render(scene, opts):
         # viewport. Only the final returned PNGs are supersampled; the browser's
         # Canvas2D layers, camera, pixel dimensions and metadata do not change.
         # A two-point measurement returns before allocating an enlarged raster.
-        raster_size = sampled_size(size, FRAME_SAMPLE_SCALE)
-        target.SetSize(*raster_size)
+        raster_size = frame_sampled_size(scene, size)
+        if raster_size != size:
+            target.SetSize(*raster_size)
 
         result = {
             "view": view,
             "azimuth": float(np.degrees(np.arctan2(direction[0], direction[2]))),
             "elevation": float(np.clip(np.degrees(np.arcsin(direction[1])), -89.99, 89.99)),
-            "image": capture(target, raster_size, output_size=size),
+            "image": capture(target, raster_size, output_size=size, compress_level=2),
             "span": span * 1000,
             "center": (center * 1000).tolist(),
             "right": right.tolist(),
@@ -499,10 +518,19 @@ def render(scene, opts):
         if hits and links[picker.GetActor()]:
             result["linkId"] = links[picker.GetActor()]
         if selected and selected in owners.values():
+            if all(node == selected for node in owners.values()):
+                # A single owner may have many articulated links. The full
+                # render already is its layer; no other actor can contribute
+                # to the background, so avoid two native Render() calls.
+                blank = io.BytesIO()
+                Image.new("RGBA", size, (0, 0, 0, 0)).save(blank, "PNG", compress_level=2)
+                result["background"] = base64.b64encode(blank.getvalue()).decode()
+                result["layer"] = result["image"]
+                return result
             for obj, node in owners.items():
                 obj.SetVisibility(node != selected)
-            result["background"] = capture(target, raster_size, output_size=size)
+            result["background"] = capture(target, raster_size, output_size=size, compress_level=2)
             for obj, node in owners.items():
                 obj.SetVisibility(node == selected)
-            result["layer"] = capture(target, raster_size, output_size=size)
+            result["layer"] = capture(target, raster_size, output_size=size, compress_level=2)
         return result

@@ -96,3 +96,11 @@ GET /health/live 程序存活與 GET /health/ready native readiness 分開，舊
 CPU 1 執行緒取樣，兩次 warm frame 平均 UR16e 425→570ms、FANUC 286→523ms；密集 Kassow 約 2.10→2.29s（candidate 與其他測試並行，不能推定效能精確差值）。Peak Python RSS UR16e 489→550MiB、FANUC 443→507MiB、Kassow 1,070→1,150MiB。Catalog 768×540 未增加 wire raster；兩個中小模型 warm 約 908→954ms /624→852ms；密集模型維持 2× 採樣，時間波動不視作 SLA。雲端非 2GiB finite cgroup，數據不能代表 2GiB 正式壓測；保留 native admission=1、既有 scene face/object/texture budget 及 raster 2.8M cap。既存 MinIO PNG 不會自動重產。
 
 最終 adaptive 版全量 native 383 passed in 53.98s，0 skip，Ruff 與 git diff --check PASS。
+
+#### 2026-12-29 · 高頻 frame 成本優先（取代上一節 editor 2×）
+
+[原始實測與 policy matrix](verification/render-frame-cost-20261229.json)：原廠 UR16e、FANUC M-710iD/50M、公開 Kassow KR810 真實 selected editor frame 1000×700，native/1.25×/1.5× 各五次，PNG level2，相同幾何、camera、尺寸，首筆 cold；800×500 UR16e/FANUC native/1.25× 再比較。1000×700 的 1.25× UR16e 約 +34% warm median（同時雲端其他工作造成時間波動）及 +33MiB，FANUC 約 +39% 及 +37MiB。1.5× RSS 更高。因此依使用者並發優先原則，editor 不增加既有 700k raster budget，只有小 viewport、可精確 5:4 取樣、≤300k faces 時允許 1.25×；1000×700 或密集模型皆 native。800×500 兩組 modest AA warm median 約 +12%/+8%，覆蓋邊緣 282/276 pixels，低於原最大 framebuffer。Catalog 與一般七視角 AA 保留上一版。
+
+單 selected owner 即便有多個 link，可以重用已渲染 composite 作 layer 並用同尺寸全透明背景，native capture 3→1；多 owner 仍獨立三張圖。實際 opaque/BLEND PBR、native/1.25×、pick 回歸逐像素比對舊三 capture，三個公開原廠模型同 camera/raster 獨立交錯六次 draw 比對全部 RGBA 像素相等。只衡量 render 部分（不含 API 解碼等）：UR16e median 339→210ms，FANUC 225→176.5ms，Kassow 461→388ms。實際 API whole-process 峰值 RSS 在 final 1000×700 約 431/389/966MiB（前版 2× 實測為 550/507/1,150MiB，不把獨立環境時間直接相加或稱為正式 SLA）；800×500 約 434/388/927MiB。前端 Canvas2D 動畫與 response schema 保持不變，無新 mesh transfer。Native admission=1、幾何與材質預算仍維持；正式有限 2GiB/1CPU 及 30/75 使用者負載仍待驗收。
+
+最終成本優先版完整 native pytest：386 passed in 65.59s、0 skip；Ruff 與 git diff --check PASS。

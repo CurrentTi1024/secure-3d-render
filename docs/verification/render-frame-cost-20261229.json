@@ -1,0 +1,1326 @@
+{
+  "baseline": "69966dc2c03cdb6f988e4e7ad8e84d2afc658149",
+  "environment": "Isolated Cloud Linux native VTK 9.7.3 EGL/llvmpipe, LP_NUM_THREADS=1 VTK_SMP_MAX_THREADS=1. Actual Render API ASGI, five runs per experimental configuration (first cold), PNG level 2; test processes may contend with other cloud agents; no fixed cgroup production SLA. RSS peak process, not pod. Reuse direct benchmark interleaved equally between old 3 captures vs new 1 capture, identical geometry/raster/camera and decoded RGBA pixels; no upload/geometry decode time.",
+  "final_policy": {
+    "frame_max_pixels": 700000,
+    "frame_scale_when_eligible": 1.25,
+    "eligible_when": "viewport dimensions divisible by 4; candidate raster pixels <=700000; rendered instances <=300000 triangles; otherwise native",
+    "capture_count": "single owner 1, multi owner 3 when selected; same response shape",
+    "catalog": "unchanged 2.5x <=300k triangles, dense 2x"
+  },
+  "experimental_samples": [
+    {
+      "model": "FANUC_M710iD_50M",
+      "sample_scale": 1.0,
+      "timings_ms": [
+        704,
+        338,
+        292,
+        430,
+        286
+      ],
+      "peak_rss_mib": 389.8,
+      "wire_bytes": 156360,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            297,
+            118,
+            680,
+            549
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 44308.0
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            297,
+            118,
+            680,
+            549
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 44308.0
+        }
+      },
+      "originalTriangles": 72589,
+      "renderedTriangles": 72589,
+      "span": 3226.866996990101,
+      "center": [
+        640.7499999999999,
+        1006.5,
+        -3.164499999999959
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "FANUC_M710iD_50M",
+      "sample_scale": 1.25,
+      "timings_ms": [
+        1927,
+        524,
+        410,
+        425,
+        452
+      ],
+      "peak_rss_mib": 426.6,
+      "wire_bytes": 166088,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            297,
+            118,
+            680,
+            550
+          ],
+          "partial_alpha": 354,
+          "alpha_coverage": 44284.69019607843
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            297,
+            118,
+            680,
+            550
+          ],
+          "partial_alpha": 354,
+          "alpha_coverage": 44284.69019607843
+        }
+      },
+      "originalTriangles": 72589,
+      "renderedTriangles": 72589,
+      "span": 3226.866996990101,
+      "center": [
+        640.7499999999999,
+        1006.5,
+        -3.164499999999959
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "FANUC_M710iD_50M",
+      "sample_scale": 1.5,
+      "timings_ms": [
+        860,
+        502,
+        484,
+        460,
+        443
+      ],
+      "peak_rss_mib": 451.9,
+      "wire_bytes": 168096,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            297,
+            118,
+            680,
+            549
+          ],
+          "partial_alpha": 679,
+          "alpha_coverage": 44295.33725490196
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            297,
+            118,
+            680,
+            549
+          ],
+          "partial_alpha": 679,
+          "alpha_coverage": 44295.33725490196
+        }
+      },
+      "originalTriangles": 72589,
+      "renderedTriangles": 72589,
+      "span": 3226.866996990101,
+      "center": [
+        640.7499999999999,
+        1006.5,
+        -3.164499999999959
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "FANUC_M710iD_50M",
+      "sample_scale": 1.0,
+      "timings_ms": [
+        1841,
+        419,
+        338,
+        326,
+        604
+      ],
+      "peak_rss_mib": 370.4,
+      "wire_bytes": 95668,
+      "images": {
+        "image": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            255,
+            84,
+            529,
+            392
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 22603.0
+        },
+        "background": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            255,
+            84,
+            529,
+            392
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 22603.0
+        }
+      },
+      "originalTriangles": 72589,
+      "renderedTriangles": 72589,
+      "span": 3226.866996990101,
+      "center": [
+        640.7499999999999,
+        1006.5,
+        -3.164499999999959
+      ],
+      "requested_viewport": [
+        800,
+        500
+      ]
+    },
+    {
+      "model": "FANUC_M710iD_50M",
+      "sample_scale": 1.25,
+      "timings_ms": [
+        1129,
+        363,
+        457,
+        590,
+        348
+      ],
+      "peak_rss_mib": 388.3,
+      "wire_bytes": 101612,
+      "images": {
+        "image": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            255,
+            84,
+            529,
+            393
+          ],
+          "partial_alpha": 276,
+          "alpha_coverage": 22582.796078431373
+        },
+        "background": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            255,
+            84,
+            529,
+            393
+          ],
+          "partial_alpha": 276,
+          "alpha_coverage": 22582.796078431373
+        }
+      },
+      "originalTriangles": 72589,
+      "renderedTriangles": 72589,
+      "span": 3226.866996990101,
+      "center": [
+        640.7499999999999,
+        1006.5,
+        -3.164499999999959
+      ],
+      "requested_viewport": [
+        800,
+        500
+      ]
+    },
+    {
+      "model": "Kassow_KR810",
+      "sample_scale": 1.0,
+      "timings_ms": [
+        3233,
+        2007,
+        2297,
+        1794,
+        1933
+      ],
+      "peak_rss_mib": 972.2,
+      "wire_bytes": 121552,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            440,
+            58,
+            566,
+            644
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 33888.0
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            440,
+            58,
+            566,
+            644
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 33888.0
+        }
+      },
+      "originalTriangles": 363316,
+      "renderedTriangles": 363316,
+      "span": 1428.3682495421144,
+      "center": [
+        -28.472234725952145,
+        604.0499755859372,
+        -10.67551727294916
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "Kassow_KR810",
+      "sample_scale": 1.25,
+      "timings_ms": [
+        2523,
+        2093,
+        2773,
+        1850,
+        1495
+      ],
+      "peak_rss_mib": 988.8,
+      "wire_bytes": 124920,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            440,
+            58,
+            566,
+            644
+          ],
+          "partial_alpha": 305,
+          "alpha_coverage": 33832.10196078431
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            440,
+            58,
+            566,
+            644
+          ],
+          "partial_alpha": 305,
+          "alpha_coverage": 33832.10196078431
+        }
+      },
+      "originalTriangles": 363316,
+      "renderedTriangles": 363316,
+      "span": 1428.3682495421144,
+      "center": [
+        -28.472234725952145,
+        604.0499755859372,
+        -10.67551727294916
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "Kassow_KR810",
+      "sample_scale": 1.5,
+      "timings_ms": [
+        3085,
+        1989,
+        1896,
+        1903,
+        1811
+      ],
+      "peak_rss_mib": 1023.0,
+      "wire_bytes": 125416,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            440,
+            58,
+            566,
+            644
+          ],
+          "partial_alpha": 691,
+          "alpha_coverage": 33873.10980392157
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            440,
+            58,
+            566,
+            644
+          ],
+          "partial_alpha": 691,
+          "alpha_coverage": 33873.10980392157
+        }
+      },
+      "originalTriangles": 363316,
+      "renderedTriangles": 363316,
+      "span": 1428.3682495421144,
+      "center": [
+        -28.472234725952145,
+        604.0499755859372,
+        -10.67551727294916
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "UR16e",
+      "sample_scale": 1.0,
+      "timings_ms": [
+        1785,
+        445,
+        539,
+        431,
+        439
+      ],
+      "peak_rss_mib": 431.0,
+      "wire_bytes": 212888,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            228,
+            210,
+            789,
+            464
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 53816.0
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            228,
+            210,
+            789,
+            464
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 53816.0
+        }
+      },
+      "originalTriangles": 129620,
+      "renderedTriangles": 129620,
+      "span": 1219.3424915932637,
+      "center": [
+        395.20085741081624,
+        137.29797610475393,
+        -97.84844555648883
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "UR16e",
+      "sample_scale": 1.25,
+      "timings_ms": [
+        1553,
+        796,
+        609,
+        514,
+        578
+      ],
+      "peak_rss_mib": 463.6,
+      "wire_bytes": 222312,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            228,
+            210,
+            790,
+            463
+          ],
+          "partial_alpha": 407,
+          "alpha_coverage": 53812.79215686274
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            228,
+            210,
+            790,
+            463
+          ],
+          "partial_alpha": 407,
+          "alpha_coverage": 53812.79215686274
+        }
+      },
+      "originalTriangles": 129620,
+      "renderedTriangles": 129620,
+      "span": 1219.3424915932637,
+      "center": [
+        395.20085741081624,
+        137.29797610475393,
+        -97.84844555648883
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "UR16e",
+      "sample_scale": 1.5,
+      "timings_ms": [
+        1430,
+        534,
+        574,
+        555,
+        519
+      ],
+      "peak_rss_mib": 489.5,
+      "wire_bytes": 223712,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            228,
+            210,
+            789,
+            463
+          ],
+          "partial_alpha": 694,
+          "alpha_coverage": 53830.10588235294
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            228,
+            210,
+            789,
+            463
+          ],
+          "partial_alpha": 694,
+          "alpha_coverage": 53830.10588235294
+        }
+      },
+      "originalTriangles": 129620,
+      "renderedTriangles": 129620,
+      "span": 1219.3424915932637,
+      "center": [
+        395.20085741081624,
+        137.29797610475393,
+        -97.84844555648883
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "UR16e",
+      "sample_scale": 1.0,
+      "timings_ms": [
+        1241,
+        469,
+        392,
+        410,
+        492
+      ],
+      "peak_rss_mib": 411.4,
+      "wire_bytes": 127052,
+      "images": {
+        "image": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            206,
+            150,
+            607,
+            331
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 27489.0
+        },
+        "background": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            206,
+            150,
+            607,
+            331
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 27489.0
+        }
+      },
+      "originalTriangles": 129620,
+      "renderedTriangles": 129620,
+      "span": 1219.3424915932637,
+      "center": [
+        395.20085741081624,
+        137.29797610475393,
+        -97.84844555648883
+      ],
+      "requested_viewport": [
+        800,
+        500
+      ]
+    },
+    {
+      "model": "UR16e",
+      "sample_scale": 1.25,
+      "timings_ms": [
+        1901,
+        541,
+        604,
+        444,
+        440
+      ],
+      "peak_rss_mib": 432.5,
+      "wire_bytes": 132540,
+      "images": {
+        "image": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            205,
+            150,
+            606,
+            331
+          ],
+          "partial_alpha": 282,
+          "alpha_coverage": 27465.29411764706
+        },
+        "background": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            205,
+            150,
+            606,
+            331
+          ],
+          "partial_alpha": 282,
+          "alpha_coverage": 27465.29411764706
+        }
+      },
+      "originalTriangles": 129620,
+      "renderedTriangles": 129620,
+      "span": 1219.3424915932637,
+      "center": [
+        395.20085741081624,
+        137.29797610475393,
+        -97.84844555648883
+      ],
+      "requested_viewport": [
+        800,
+        500
+      ]
+    }
+  ],
+  "final_actual_api_samples": [
+    {
+      "model": "FANUC_M710iD_50M",
+      "sample_scale": "final-1000x700",
+      "timings_ms": [
+        760,
+        536,
+        496,
+        306,
+        443
+      ],
+      "peak_rss_mib": 389.4,
+      "wire_bytes": 156360,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            297,
+            118,
+            680,
+            549
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 44308.0
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            297,
+            118,
+            680,
+            549
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 44308.0
+        }
+      },
+      "originalTriangles": 72589,
+      "renderedTriangles": 72589,
+      "span": 3226.866996990101,
+      "center": [
+        640.7499999999999,
+        1006.5,
+        -3.164499999999959
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "FANUC_M710iD_50M",
+      "sample_scale": "final-800x500",
+      "timings_ms": [
+        844,
+        417,
+        266,
+        263,
+        289
+      ],
+      "peak_rss_mib": 388.4,
+      "wire_bytes": 101612,
+      "images": {
+        "image": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            255,
+            84,
+            529,
+            393
+          ],
+          "partial_alpha": 276,
+          "alpha_coverage": 22582.796078431373
+        },
+        "background": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            255,
+            84,
+            529,
+            393
+          ],
+          "partial_alpha": 276,
+          "alpha_coverage": 22582.796078431373
+        }
+      },
+      "originalTriangles": 72589,
+      "renderedTriangles": 72589,
+      "span": 3226.866996990101,
+      "center": [
+        640.7499999999999,
+        1006.5,
+        -3.164499999999959
+      ],
+      "requested_viewport": [
+        800,
+        500
+      ]
+    },
+    {
+      "model": "Kassow_KR810",
+      "sample_scale": "final-1000x700",
+      "timings_ms": [
+        2511,
+        1993,
+        1715,
+        2541,
+        1776
+      ],
+      "peak_rss_mib": 965.8,
+      "wire_bytes": 121552,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            440,
+            58,
+            566,
+            644
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 33888.0
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            440,
+            58,
+            566,
+            644
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 33888.0
+        }
+      },
+      "originalTriangles": 363316,
+      "renderedTriangles": 363316,
+      "span": 1428.3682495421144,
+      "center": [
+        -28.472234725952145,
+        604.0499755859372,
+        -10.67551727294916
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "Kassow_KR810",
+      "sample_scale": "final-800x500",
+      "timings_ms": [
+        3196,
+        1663,
+        1763,
+        2230,
+        2101
+      ],
+      "peak_rss_mib": 926.7,
+      "wire_bytes": 74412,
+      "images": {
+        "image": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            357,
+            42,
+            447,
+            460
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 17299.0
+        },
+        "background": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            357,
+            42,
+            447,
+            460
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 17299.0
+        }
+      },
+      "originalTriangles": 363316,
+      "renderedTriangles": 363316,
+      "span": 1428.3682495421144,
+      "center": [
+        -28.472234725952145,
+        604.0499755859372,
+        -10.67551727294916
+      ],
+      "requested_viewport": [
+        800,
+        500
+      ]
+    },
+    {
+      "model": "UR16e",
+      "sample_scale": "final-1000x700",
+      "timings_ms": [
+        1704,
+        639,
+        528,
+        683,
+        441
+      ],
+      "peak_rss_mib": 430.9,
+      "wire_bytes": 212888,
+      "images": {
+        "image": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            228,
+            210,
+            789,
+            464
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 53816.0
+        },
+        "background": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            1000,
+            700
+          ],
+          "bbox": [
+            228,
+            210,
+            789,
+            464
+          ],
+          "partial_alpha": 0,
+          "alpha_coverage": 53816.0
+        }
+      },
+      "originalTriangles": 129620,
+      "renderedTriangles": 129620,
+      "span": 1219.3424915932637,
+      "center": [
+        395.20085741081624,
+        137.29797610475393,
+        -97.84844555648883
+      ],
+      "requested_viewport": [
+        1000,
+        700
+      ]
+    },
+    {
+      "model": "UR16e",
+      "sample_scale": "final-800x500",
+      "timings_ms": [
+        2410,
+        488,
+        560,
+        463,
+        464
+      ],
+      "peak_rss_mib": 433.7,
+      "wire_bytes": 132540,
+      "images": {
+        "image": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            205,
+            150,
+            606,
+            331
+          ],
+          "partial_alpha": 282,
+          "alpha_coverage": 27465.29411764706
+        },
+        "background": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": null,
+          "partial_alpha": 0,
+          "alpha_coverage": 0.0
+        },
+        "layer": {
+          "size": [
+            800,
+            500
+          ],
+          "bbox": [
+            205,
+            150,
+            606,
+            331
+          ],
+          "partial_alpha": 282,
+          "alpha_coverage": 27465.29411764706
+        }
+      },
+      "originalTriangles": 129620,
+      "renderedTriangles": 129620,
+      "span": 1219.3424915932637,
+      "center": [
+        395.20085741081624,
+        137.29797610475393,
+        -97.84844555648883
+      ],
+      "requested_viewport": [
+        800,
+        500
+      ]
+    }
+  ],
+  "reuse_direct": {
+    "UR16e": {
+      "viewport": [
+        1000,
+        700
+      ],
+      "raster": [
+        1000,
+        700
+      ],
+      "pixel_equal": true,
+      "capture_count_before": 3,
+      "capture_count_after": 1,
+      "timings_ms": {
+        "before": [
+          445,
+          276,
+          371,
+          357,
+          321,
+          302
+        ],
+        "after": [
+          231,
+          210,
+          207,
+          342,
+          207,
+          210
+        ]
+      }
+    },
+    "FANUC_M710iD_50M": {
+      "viewport": [
+        1000,
+        700
+      ],
+      "raster": [
+        1000,
+        700
+      ],
+      "pixel_equal": true,
+      "capture_count_before": 3,
+      "capture_count_after": 1,
+      "timings_ms": {
+        "before": [
+          463,
+          392,
+          185,
+          250,
+          191,
+          200
+        ],
+        "after": [
+          308,
+          292,
+          209,
+          144,
+          135,
+          139
+        ]
+      }
+    },
+    "Kassow_KR810": {
+      "viewport": [
+        1000,
+        700
+      ],
+      "raster": [
+        1000,
+        700
+      ],
+      "pixel_equal": true,
+      "capture_count_before": 3,
+      "capture_count_after": 1,
+      "timings_ms": {
+        "before": [
+          348,
+          433,
+          667,
+          446,
+          476,
+          499
+        ],
+        "after": [
+          311,
+          294,
+          405,
+          371,
+          457,
+          494
+        ]
+      }
+    }
+  }
+}
