@@ -285,6 +285,14 @@ def actor(mesh, mat):
 
 PREVIEW_SIZE = (512, 360)
 SEVEN_PREVIEW_SIZE = (768, 540)
+# The protocol caps delivered editor frames at 700,000 pixels. A 2x
+# offscreen sample adds no network pixels and stays within 2.8M raster pixels.
+# Catalog 2.5x uses 2.592M raster pixels; no unbounded viewport enlargement.
+MAX_SAMPLE_PIXELS = 2_800_000
+FRAME_SAMPLE_SCALE = 2
+CATALOG_SAMPLE_SCALE = 2.5
+CATALOG_EXTRA_SAMPLE_FACE_LIMIT = 300_000
+PREVIEW_SAMPLE_SCALE = 2
 PREVIEW_WIRE_LIMIT = 7 * 1024**2  # Leave headroom under the 8 MiB response limit.
 PREVIEW_VIEWS = ("front", "back", "left", "right", "top", "bottom")
 PREVIEW_VIEWS_V24 = ("iso", *PREVIEW_VIEWS)
@@ -384,6 +392,14 @@ def set_camera(ren, scene, view, opts, *, true_isometric=False):
     return direction, right, up, span, center
 
 
+def sampled_size(output_size, scale):
+    """Bound offscreen sampling while retaining the exact delivered raster size."""
+    raster_size = tuple(int(n * scale) for n in output_size)
+    require(raster_size[0] * raster_size[1] <= MAX_SAMPLE_PIXELS,
+            "Render sampling budget exceeded")
+    return raster_size
+
+
 def capture(target, size, *, output_size=None):
     target.Render()
     snap = vtk.vtkWindowToImageFilter()
@@ -403,12 +419,23 @@ def capture(target, size, *, output_size=None):
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def preview_sample_scale(scene, catalog_quality):
+    if catalog_quality:
+        # Avoid increasing the cost of dense catalog imports. Count visible
+        # instances, not just unique mesh buffers (repeated parts matter).
+        faces = sum(len(scene.geometry[scene.graph[node][1]].faces)
+                    for node in scene.graph.nodes_geometry)
+        if faces <= CATALOG_EXTRA_SAMPLE_FACE_LIMIT:
+            return CATALOG_SAMPLE_SCALE
+    return PREVIEW_SAMPLE_SCALE
+
+
 def render_preview_set(scene, *, include_iso=False, catalog_quality=False):
     """Capture bounded orthographic PNGs using one shared actor graph and framing."""
     output_size = SEVEN_PREVIEW_SIZE if catalog_quality else PREVIEW_SIZE
-    # Supersample only offline previews. Keep interactive frame and pick dimensions
-    # unchanged. A single render target/actor graph remains live for all views.
-    raster_size = tuple(2 * n for n in output_size)
+    # Shared coverage sampling, with extra samples for the offline catalog.
+    # A single render target/actor graph remains live for all views.
+    raster_size = sampled_size(output_size, preview_sample_scale(scene, catalog_quality))
     with scene_renderer(scene, raster_size) as (target, ren, _, _):
         views = {}
         for name in PREVIEW_VIEWS_V24 if include_iso else PREVIEW_VIEWS:
@@ -420,7 +447,7 @@ def render_preview_set(scene, *, include_iso=False, catalog_quality=False):
         # geometry instead of returning a partial set or truncating the PNG.
         for name, value in views.items():
             with Image.open(io.BytesIO(base64.b64decode(value))) as picture:
-                reduced = picture.resize(PREVIEW_SIZE, Image.Resampling.LANCZOS)
+                reduced = picture.resize(PREVIEW_SIZE, Image.Resampling.BOX)
             buf = io.BytesIO()
             reduced.save(buf, "PNG", compress_level=4)
             views[name] = base64.b64encode(buf.getvalue()).decode()
@@ -451,11 +478,18 @@ def render(scene, opts):
         if len(hits) == 2:
             return {"distance": round(float(np.linalg.norm(hits[1] - hits[0]) * 1000), 3)}
 
+        # Picking and physical measurement above must use the requested native
+        # viewport. Only the final returned PNGs are supersampled; the browser's
+        # Canvas2D layers, camera, pixel dimensions and metadata do not change.
+        # A two-point measurement returns before allocating an enlarged raster.
+        raster_size = sampled_size(size, FRAME_SAMPLE_SCALE)
+        target.SetSize(*raster_size)
+
         result = {
             "view": view,
             "azimuth": float(np.degrees(np.arctan2(direction[0], direction[2]))),
             "elevation": float(np.clip(np.degrees(np.arcsin(direction[1])), -89.99, 89.99)),
-            "image": capture(target, size),
+            "image": capture(target, raster_size, output_size=size),
             "span": span * 1000,
             "center": (center * 1000).tolist(),
             "right": right.tolist(),
@@ -467,8 +501,8 @@ def render(scene, opts):
         if selected and selected in owners.values():
             for obj, node in owners.items():
                 obj.SetVisibility(node != selected)
-            result["background"] = capture(target, size)
+            result["background"] = capture(target, raster_size, output_size=size)
             for obj, node in owners.items():
                 obj.SetVisibility(node == selected)
-            result["layer"] = capture(target, size)
+            result["layer"] = capture(target, raster_size, output_size=size)
         return result

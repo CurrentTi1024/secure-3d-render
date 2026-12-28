@@ -60,3 +60,64 @@ def test_real_raster_viewport_pick_measure(monkeypatch):
                 result = await request({**base, "viewport": size})
                 assert result.json()["code"] == 422
     asyncio.run(exercise())
+
+
+def test_final_frame_has_coverage_antialiasing_without_changing_layers_or_pick(monkeypatch):
+    import trimesh as tm
+
+    from workshop_render import renderer
+    from workshop_render.geometry.glb import posed
+
+    # Curved silhouette exercises edge coverage (not a pixel-aligned square).
+    shape = tm.Scene(tm.creation.icosphere(subdivisions=2))
+    scene = posed([({"id": "ball", "position": [0, 0, 0], "rotation": [0, 0, 0]}, shape)])
+    opts = {"view": "iso", "viewport": [320, 200], "selected": "ball"}
+    frame = renderer.render(scene, opts)
+
+    def rgba(key):
+        return np.asarray(Image.open(io.BytesIO(base64.b64decode(frame[key]))))
+
+    image, layer, background = (rgba(key) for key in ("image", "layer", "background"))
+    assert image.shape == (200, 320, 4)
+    assert np.array_equal(image, layer)
+    assert not background[:, :, 3].any()
+    alpha = image[:, :, 3]
+    assert np.any((alpha > 0) & (alpha < 255))
+    assert not (alpha[0].any() or alpha[-1].any() or alpha[:, 0].any() or alpha[:, -1].any())
+    replay = {**opts, "span": frame["span"], "center": frame["center"], "points": [[.5, .5]]}
+    selected = renderer.render(scene, replay)
+    assert selected["selected"] == "ball" and selected["image"] == frame["image"]
+
+    # Two-point measurement is native-size, never needs a sampled image buffer.
+    def unexpected_sampling(*args):
+        raise AssertionError("measurement must not allocate supersampled raster")
+
+    monkeypatch.setattr(renderer, "sampled_size", unexpected_sampling)
+    result = renderer.render(scene, {**replay, "points": [[.48, .5], [.52, .5]]})
+    assert result["distance"] > 0
+
+
+def test_supersampling_raster_budget_is_bounded():
+    import pytest
+
+    from workshop_render import renderer
+
+    assert renderer.sampled_size((1000, 700), renderer.FRAME_SAMPLE_SCALE) == (2000, 1400)
+    assert renderer.sampled_size(renderer.SEVEN_PREVIEW_SIZE, renderer.CATALOG_SAMPLE_SCALE) == (1920, 1350)
+    with pytest.raises(ValueError, match="sampling budget"):
+        renderer.sampled_size((1600, 1000), renderer.FRAME_SAMPLE_SCALE)
+
+
+def test_catalog_sampling_cost_accounts_for_repeated_geometry(monkeypatch):
+    import trimesh as tm
+
+    from workshop_render import renderer
+
+    scene = tm.Scene(tm.creation.box())
+    geom = next(iter(scene.geometry))
+    scene.graph.update(frame_to="duplicate", matrix=np.eye(4), geometry=geom)
+    monkeypatch.setattr(renderer, "CATALOG_EXTRA_SAMPLE_FACE_LIMIT", 12)
+    assert renderer.preview_sample_scale(scene, True) == 2
+    monkeypatch.setattr(renderer, "CATALOG_EXTRA_SAMPLE_FACE_LIMIT", 24)
+    assert renderer.preview_sample_scale(scene, True) == 2.5
+    assert renderer.preview_sample_scale(scene, False) == 2

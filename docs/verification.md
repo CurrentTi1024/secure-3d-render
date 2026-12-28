@@ -88,3 +88,11 @@ GET /health/live 程序存活與 GET /health/ready native readiness 分開，舊
 [13 款原廠／公開描述與逐連桿 baseline](verification/urdf-exact-vendor-20261229.json)：Universal Robots 官方 UR10、UR10e、UR12e、UR16e、UR15、UR18、UR17g-1300、UR18g-950；FANUC 官方 M-710iD/50M、P-350iA/45 左／右手；Kassow KR810、KR1018 為 b-robotized 公開 ROS2 描述（其 authored visual 為 collision STL）。以原始 Xacro 2.2.0 展開預設姿態，依原廠 package 路徑封裝原始 mesh，未重新建模。實際 HTTP ASGI Render multipart、完整性 header、VTK CPU catalog 七視角：**13/13、91/91 非空 PNG、101/101 authored visual links**，ISO 第一。UR16e 官方 `upperarm.dae` 存在一個空 geometry placeholder（position / normal accessor count=0，沒有 surface primitive），舊版把整個檔案判為錯誤；修正允許空 placeholder，不放寬非空 primitive 的索引驗證，整個無表面的模型仍拒絕。UR16e 修正後 7/7 links、129,620 triangles；其餘 12 款舊版與新版的逐連桿面數及 bounds 一致。公司曾上傳的 GLB-visual URDF 原檔未提供，不能由上述 DAE/STL 檔案推斷公司缺件均已根治；舊預覽不會自動重建。UR15／UR18 等 DAE 外部材質紋理非此 GLB core PBR 改動的範圍，此處驗證幾何完整而非所有 DAE 材質精確一致。原始廠商 mesh 與圖片未提交至 repository。
 
 完整 native pytest 重跑：380 passed in 70.33s，Ruff 全 src/tests 與 git diff --check 通過。
+
+### 2026-12-29 · 編輯與 Catalog 邊緣反鋸齒
+
+[實際三款廠商、三次 API 取樣、輸出尺寸、透明度分布、回應量及記憶體](verification/render-aa-20261229.json)：同一官方 UR16e、FANUC M-710iD/50M 和公開 Kassow KR810 URDF（之前的來源 revision），實際 CPU VTK EGL/llvmpipe、ASGI frame/preview-views multipart，before a313ce… 與 after。Editor 1000×700 透明 PNG+選取層 / 背景，面數 129,620 /72,589 /363,316 全保留，camera span/center 不變，邊緣非全透明／非全不透明像素由 0 變為有覆蓋樣本，無邊界裁切。前兩款 catalog 採樣 2→2.5×，密集 Kassow 仍 2×。兩點量測不分配放大 raster，native 點選及 camera replay、layer 對齊、重複實例採樣預算有真實回歸測試。相同高取樣原圖的 Lanczos 測試產生 1,402–1,579 個 BOX silhouette 外非零 alpha 像素，故保留 BOX coverage 避免 ringing。截圖 5× 最近鄰放大供對照（不是輸出本身的顯示比例）。
+
+CPU 1 執行緒取樣，兩次 warm frame 平均 UR16e 425→570ms、FANUC 286→523ms；密集 Kassow 約 2.10→2.29s（candidate 與其他測試並行，不能推定效能精確差值）。Peak Python RSS UR16e 489→550MiB、FANUC 443→507MiB、Kassow 1,070→1,150MiB。Catalog 768×540 未增加 wire raster；兩個中小模型 warm 約 908→954ms /624→852ms；密集模型維持 2× 採樣，時間波動不視作 SLA。雲端非 2GiB finite cgroup，數據不能代表 2GiB 正式壓測；保留 native admission=1、既有 scene face/object/texture budget 及 raster 2.8M cap。既存 MinIO PNG 不會自動重產。
+
+最終 adaptive 版全量 native 383 passed in 53.98s，0 skip，Ruff 與 git diff --check PASS。

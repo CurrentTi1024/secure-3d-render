@@ -87,3 +87,7 @@ surface-prism-v2 以 canonical source PNG + projectionId 將瀏覽器 2D 框選�
 - VTK 核心材質：baseColor factor × sRGB 貼圖 × COLOR_0，OPAQUE/MASK/BLEND alpha，金屬／粗糙度、normal、occlusion、emissive，CPU 中性 studio IBL、雙面檢視。非 baseColor UV channel、非 base map UV transform、原始 tangent、normal scale／occlusion strength、transmission/volume 等專屬材質視覺效果不承諾與作者工具相同；幾何拾取不把透明紋理當真實裁切。
 - Native 安全：每子程式 wall timeout 28s、場景累計 35s；Node heap 192 MB、WASM 256 MB、32 MiB output、CPU 限制與 cgroup memory envelope 不變。Basis 與 geometry codec 拆開，virtual address cap 分別 2304/2560 MiB（是虛擬位址空間、非容器實際 RSS），仍須正式 2GiB/1CPU 容器壓測。材質/geometry/外部 URI、資源、decoder 暫時不可用診斷分離。
 - URDF 連桿：優先 authored visual。完全沒有可顯示三角 visual 的實際 collision mesh 才做近似 fallback，在 log 記錄數量；不畫碰撞 primitive、不吞掉缺失或壞 visual。既有已儲存預覽不自動更新；需要以原始包重新取圖。
+
+### 2026-12-29 · 共用 CPU raster 反鋸齒
+
+Catalog 七視角與 3D 編輯最後一幀使用同一 `scene_renderer / set_camera / capture`；純 Canvas2D 前端保留 PNG、相機資料、圖層供操作動畫，永不為繪圖傳回原始 GLB/URDF。既有 catalog ISO 為真正等角、editor ISO 為既有斜視角，不因 AA 變更相機。Regular preview 512×360 維持 2× 樣本；catalog 768×540 根據實際渲染（含重複實例）面數 ≤300,000 採 2.5×（1920×1350），較密集仍採 2×（1536×1080）。Editor 最終 frame 在 native pick 後用 2× 離屏 raster，輸出與 viewport 完全一致，selected layer/background 共用採樣；兩點量測不分配較大的 raster。最大 2,800,000 採樣像素；Pillow premultiplied RGBA BOX 面積採樣保留透明邊緣，不用 Lanczos ring；七視角 response fallback 與現有 8MiB envelope 不變。無新 API 欄位、無瀏覽器 3D engine、無幾何降面變更。有限 2GiB/1CPU cgroup 正式壓測仍須執行；單 native admission 不變，512MiB/1GiB 不應承諾支援密集模型。
