@@ -45,7 +45,7 @@ Display `frame` / `preview-views`（舊 `preview-six`）透過 `interactionProxy
 
 啟動由 native thread warm render 判定真實 backend（llvmpipe/software/gpu/unknown）；CPU/GPU mode 不符合即 fail closed。單 native executor，WORKER_MAX_INFLIGHT 預設 1；503 + Retry-After 1 保持有限背壓，取消或 API 90s timeout 不提前釋放 native permit，native stall watchdog 120s。Egress 另限 2 slots／30s；禁止直接 kill native thread。Docker native shutdown 10s bounded drain + explicit uvicorn 15s shutdown deadline；K8s startupProbe 5s×12、readiness 5s×2、liveness 10s×3、terminationGracePeriodSeconds=30，外部 process supervisor 必須接管 restart。所有 probe 私有，Docker healthcheck 本身不會 restart。
 
-K8s Render 容器探針（僅 Pod 網路，不經公開 gateway），startup 和 readiness 查既有 cached warm-render 結果與 native worker 狀態；正常忙碌不影響 readiness，drain 或超過 stall timeout 才回 HTTP 503。liveness 僅檢查 HTTP event loop 程序可回應，無 PG、MinIO、渲染、排隊等待；native 長時間卡住仍可能 liveness 200，但 readiness 503，應由營運告警與程序監督處理。
+K8s Render 容器探針（僅 Pod 網路，不經公開 gateway），startup 和 readiness 查既有 cached warm-render 結果與 native worker 狀態；正常忙碌不影響 readiness，drain 或超過 stall timeout 才回 HTTP 503。liveness 檢查 HTTP event loop 以及既有 native worker cached stall 時戳，無 PG、MinIO、實際渲染或排隊等待；僅確認執行中 native 超過 stall timeout（預設 120s）才回 503，正常忙碌、啟動及 intentional drain 仍為 200。K8s 原 livenessProbe 因持續 stall 失敗即可自動重啟，readiness 先移除卡住 Pod；未真正完成的 native 工作不提前釋放 permit。Docker healthcheck 本身不會 restart，Compose-only 部署仍需監督／告警機制。
 
 ```yaml
 startupProbe:

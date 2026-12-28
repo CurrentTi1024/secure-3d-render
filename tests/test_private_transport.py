@@ -78,17 +78,22 @@ def test_private_probes_are_independent_of_native_readiness(monkeypatch):
                 ("llvmpipe", "busy", 200),
                 ("llvmpipe", "stalled", 503),
                 ("llvmpipe", "draining", 503),
+                ("llvmpipe", "draining_stalled", 503),
             ):
                 app.app.state.backend = backend
                 with worker.lock:
-                    worker.draining = state == "draining"
+                    worker.draining = state in ("draining", "draining_stalled")
                     worker.started = (
-                        monotonic() - worker.stall_timeout - 1 if state == "stalled"
+                        monotonic() - worker.stall_timeout - 1 if state in ("stalled", "draining_stalled")
                         else monotonic() if state == "busy" else None
                     )
                 live = await client.get("/health/live")
-                assert live.status_code == 200
-                assert live.json() == {"code": 0, "message": "OK", "data": {"alive": True}}
+                assert live.status_code == (503 if state == "stalled" else 200)
+                assert live.json() == (
+                    {"code": 503, "message": "Render native worker stalled", "data": None}
+                    if state == "stalled" else
+                    {"code": 0, "message": "OK", "data": {"alive": True}}
+                )
                 for path in ("/health/ready", "/health"):
                     ready = await client.get(path)
                     assert ready.status_code == expected
@@ -269,3 +274,58 @@ def test_catalog_preview_supersampling_is_bounded_and_keeps_editor_dimensions(mo
         assert image.size == (1000, 700)
 
     execute(monkeypatch, scenario)
+
+
+
+def test_stalled_native_future_fails_live_at_deadline_without_releasing_work(monkeypatch):
+    import threading
+
+    from workshop_render import scheduling
+
+    app = module(monkeypatch)
+    now = [100.0]
+    monkeypatch.setattr(scheduling, "monotonic", lambda: now[0])
+    worker = app.PinnedWorker(capacity=1)
+    monkeypatch.setitem(app.app.state._state, "worker", worker)
+    monkeypatch.setitem(app.app.state._state, "backend", "llvmpipe")
+    began = threading.Event()
+    finish = threading.Event()
+
+    def pinned_operation():
+        began.set()
+        assert finish.wait(timeout=5)
+        return "finished"
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app.app), base_url="http://renderer"
+        ) as client:
+            with worker.slot() as slot:
+                assert slot.acquired
+                task = asyncio.create_task(slot.run(pinned_operation))
+                try:
+                    assert await asyncio.to_thread(began.wait, 2)
+                    # Ordinary compute timeout alone is not evidence of a stall.
+                    now[0] = 100 + worker.stall_timeout - .001
+                    assert (await client.get("/health/live")).status_code == 200
+                    assert (await client.get("/health/ready")).status_code == 200
+                    now[0] = 100 + worker.stall_timeout
+                    assert (await client.get("/health/live")).status_code == 503
+                    assert (await client.get("/health/ready")).status_code == 503
+                    # Do not release the native permit from HTTP probe.
+                    assert not worker.capacity.acquire(blocking=False)
+                    with worker.slot() as rejected:
+                        assert not rejected.acquired
+                finally:
+                    finish.set()
+                    assert await asyncio.wait_for(task, timeout=2) == "finished"
+            assert (await client.get("/health/live")).status_code == 200
+            assert (await client.get("/health/ready")).status_code == 200
+            with worker.slot() as next_slot:
+                assert next_slot.acquired
+
+    try:
+        asyncio.run(run())
+    finally:
+        finish.set()
+        worker.executor.shutdown(wait=True)

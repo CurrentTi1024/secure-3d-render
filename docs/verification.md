@@ -104,3 +104,9 @@ CPU 1 執行緒取樣，兩次 warm frame 平均 UR16e 425→570ms、FANUC 286�
 單 selected owner 即便有多個 link，可以重用已渲染 composite 作 layer 並用同尺寸全透明背景，native capture 3→1；多 owner 仍獨立三張圖。實際 opaque/BLEND PBR、native/1.25×、pick 回歸逐像素比對舊三 capture，三個公開原廠模型同 camera/raster 獨立交錯六次 draw 比對全部 RGBA 像素相等。只衡量 render 部分（不含 API 解碼等）：UR16e median 339→210ms，FANUC 225→176.5ms，Kassow 461→388ms。實際 API whole-process 峰值 RSS 在 final 1000×700 約 431/389/966MiB（前版 2× 實測為 550/507/1,150MiB，不把獨立環境時間直接相加或稱為正式 SLA）；800×500 約 434/388/927MiB。前端 Canvas2D 動畫與 response schema 保持不變，無新 mesh transfer。Native admission=1、幾何與材質預算仍維持；正式有限 2GiB/1CPU 及 30/75 使用者負載仍待驗收。
 
 最終成本優先版完整 native pytest：386 passed in 65.59s、0 skip；Ruff 與 git diff --check PASS。
+
+#### 2026-12-29 · 最終 Render 生產 review：native 卡住恢復
+
+既有 HTTP compute timeout 90s 不可安全中止 VTK C++ thread，stall deadline 120s 到時 readiness 原本為 503，而 liveness 仍 200，K8s 既有 livenessProbe 因此不能自動收回持續卡住的 Pod。修改 `PinnedWorker.stalled` 為既有受 lock 保護之 cached 執行狀態，不讀依賴或執行 native。liveness 僅對 sustained native stall（包含等於 deadline）HTTP 503，正常工作、啟動、drain 保持 200；readiness 語意不變。真 ASGI probe + pinned worker blocked event 回歸：deadline 前 200，deadline 503，未釋放 permit／不接新 work，原 task 真完成後 live/ready 200 且可領取下一個 slot。25 項 private transport/worker focused tests 通過。既有 K8s livenessProbe 路徑及 payload 無新增欄位，健康狀態 200 契約未變；Docker/Compose 健康狀態不會自動重啟 standalone 容器，仍須營運監督。上版 27a27d… 遠端 CI run 52356040947 已成功（native no skip、release image smoke、2GiB/1CPU surface-cut 密度驗收）。本版需重新完成 CI，隔離 cloud 無本機 Docker。
+
+全量 native 387 passed in 54.20s，0 skip；額外 intentional drain + stall 邊界兩個 focused probes 2/2 pass；Ruff / git diff --check PASS。
