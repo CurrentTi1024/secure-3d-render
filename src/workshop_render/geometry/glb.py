@@ -34,6 +34,7 @@ GLB_GEOMETRY = "GLB contains unsupported geometry; export triangulated surface m
 GLB_SAFE_DIAGNOSTICS = frozenset({
     GLB_FRAMING, GLB_EXTENSION, GLB_EXTERNAL, GLB_STATIC, GLB_GEOMETRY,
     "GLB texture budget exceeded", "Triangle budget exceeded",
+    "GLB decoder did not preserve all active-scene surfaces.",
     "Scene vertex or visual budget exceeded", "Invalid triangle connectivity",
 })
 # These OPTIONAL material-only extensions may use glTF's standard core PBR
@@ -81,7 +82,7 @@ def require_triangle_mesh(mesh, *, vertex_limit=MAX_DECODED_VERTICES,
 
 
 def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIMIT,
-                max_vertices=None, max_expanded_texture_pixels=None,
+                max_vertices=None, max_expanded_texture_pixels=None, max_texture_edge=4096,
                 return_stats=False, return_budget=False):
     max_vertices = MAX_DECODED_VERTICES if max_vertices is None else max_vertices
     # An operation may separately restrict unique embedded image pixels and
@@ -171,7 +172,7 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
         ) as im:
             image_pixels.append(im.width * im.height)
             pixels += image_pixels[-1]
-            require(max(im.size) <= 4096 and pixels <= max_texture_pixels,
+            require(max(im.size) <= max_texture_edge and pixels <= max_texture_pixels,
                     "GLB texture budget exceeded")
             im.verify()
     textures = meta.get("textures", [])
@@ -187,14 +188,20 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
     for material in materials:
         pbr = material.get("pbrMetallicRoughness", {})
         require(isinstance(pbr, dict))
-        base = pbr.get("baseColorTexture")
-        if base is None:
-            material_pixels.append(0)
-        else:
-            require(isinstance(base, dict))
-            tex = base.get("index")
+        # Native material rendering may allocate every core material map,
+        # not just baseColor. Count references conservatively per primitive
+        # (even when multiple map slots happen to share the same image).
+        allocated = 0
+        for map_info in (pbr.get("baseColorTexture"), pbr.get("metallicRoughnessTexture"),
+                         material.get("normalTexture"), material.get("occlusionTexture"),
+                         material.get("emissiveTexture")):
+            if map_info is None:
+                continue
+            require(isinstance(map_info, dict))
+            tex = map_info.get("index")
             require(type(tex) is int and 0 <= tex < len(texture_pixels))
-            material_pixels.append(texture_pixels[tex])
+            allocated += texture_pixels[tex]
+        material_pixels.append(allocated)
     parents = set()
     for node in meta["nodes"]:
         for c in node.get("children", []):
@@ -256,7 +263,7 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
             decoded_faces += count // 3
             decoded_vertices += position["count"]
             decoded_visuals += 1
-            # VTK creates a base-color texture for every mesh template, even
+            # VTK creates material textures for every mesh template, even
             # when the same embedded image is shared by many materials.
             if "material" in prim:
                 mat = prim["material"]
@@ -334,6 +341,37 @@ def _core_material_fallback(data):
                         len(header), b"JSON") + header + tail)
 
 
+def require_active_geometry(data, src):
+    """A successful native decode must retain every authored active triangle.
+
+    Inactive scenes are intentionally not rendered. The strict reader already
+    bounds all node/mesh/accessor declarations, including inactive allocations.
+    """
+    size = struct.unpack_from("<I", data, 12)[0]
+    doc = strict_loads(data[20:20+size])
+    scenes, nodes = doc.get("scenes", []), doc["nodes"]
+    index = doc.get("scene", 0)
+    require(type(index) is int and 0 <= index < len(scenes), GLB_GEOMETRY)
+    stack = list(scenes[index].get("nodes", []))
+    visited = set()
+    parts = faces = 0
+    while stack:
+        node_id = stack.pop()
+        require(type(node_id) is int and 0 <= node_id < len(nodes) and node_id not in visited,
+                GLB_GEOMETRY)
+        visited.add(node_id)
+        node = nodes[node_id]
+        stack.extend(node.get("children", []))
+        if "mesh" in node:
+            for primitive in doc["meshes"][node["mesh"]]["primitives"]:
+                parts += 1
+                accessor = primitive.get("indices", primitive["attributes"]["POSITION"])
+                faces += doc["accessors"][accessor]["count"] // 3
+    actual = [src.geometry[src.graph[name][1]] for name in src.graph.nodes_geometry]
+    require(parts == len(actual) and faces == sum(len(mesh.faces) for mesh in actual),
+            "GLB decoder did not preserve all active-scene surfaces.")
+
+
 def read_visual_mesh(data, *, max_texture_pixels, max_vertices=None):
     """Decode a URDF submesh without changing the authored local origin."""
     max_vertices = MAX_DECODED_VERTICES if max_vertices is None else max_vertices
@@ -341,6 +379,7 @@ def read_visual_mesh(data, *, max_texture_pixels, max_vertices=None):
     src = tm.load_scene(io.BytesIO(_core_material_fallback(data)), file_type="glb",
                         process=False, allow_remote=False)
     require(0 < len(src.graph.nodes_geometry) <= 512)
+    require_active_geometry(data, src)
     for mesh in src.geometry.values():
         require_triangle_mesh(mesh, vertex_limit=max_vertices, face_limit=EXACT_FACE_LIMIT)
     require(np.isfinite(src.bounds).all() and np.abs(src.bounds).max() <= 1000)
@@ -360,6 +399,7 @@ def _read(data, max_faces, _validated_pixels):
     src = tm.load_scene(io.BytesIO(_core_material_fallback(data)), file_type="glb",
                         process=False, allow_remote=False)
     require(0 < len(src.graph.nodes_geometry) <= MAX_DECODED_VISUALS)
+    require_active_geometry(data, src)
     for mesh in src.geometry.values():
         require_triangle_mesh(mesh, face_limit=max_faces)
     require(
@@ -368,6 +408,7 @@ def _read(data, max_faces, _validated_pixels):
     base = src.bounds.mean(axis=0)
     base[1] = src.bounds[0, 1]
     src.apply_translation(-base)
+    src.metadata["glb_base_origin"] = base.tolist()
     src.metadata["glb_texture_pixels"] = pixels
     return src
 

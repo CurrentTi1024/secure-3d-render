@@ -23,7 +23,7 @@ flowchart LR
 - actions：inspect、resize、urdf、rig、frame、preview-views、export；preview-six 暫為原生舊客戶和六張歷史資產的相容路徑，非新設計。JSON code/message/data，成功 binary 只在 private resize/export/urdf/demo/surface-cut-derive；HTTP transport errors 保留。嚴格 multipart、JSON、有限數值、Content-Length 及資產 size/SHA；RENDER_REQUIRE_ASSET_INTEGRITY=1 在內部 caller 對齊後啟用。摘要不符先拒絕再執行 native，明確 precompute HTTP503 + X-Render-Reject-Reason: asset-integrity，只有 caller 按其現行有限次重試規則重送。
 - GLB 為靜態自包含，不取外部 URL。URDF 可獨立內置幾何，或包含唯一已展開 URDF 與依賴的 ZIP/未加密 7z；相依路徑必須唯一合法。GLB/DAE/STL/OBJ/PLY 視覺網格支援範圍、材質與座標見 [技術鏈路](technical-pipeline.md)、[URDF 示例](urdf-worked-example.md) 及 [封裝規則](urdf-archives.md)。
 - 場景 API 座標 mm、Euler 角度 deg；內部 GLB m、Y-up、+Z-front；URDF source m/rad，ROS Z-up 轉 Y-up。FK Tchild=Tparent×Torigin×Tjoint，支援 fixed/revolute/continuous/prismatic 與有效 mimic，工具依指定父連桿跟隨。量測為同一 scene/revision、同相機的兩個可見表面點間 Euclidean distance，無命中不回 0mm。不做 IK、物理碰撞或實機控制。
-- 新 preview-views 渲染 front、back、left、right、top、bottom、iso 共七張 PNG；標準輸出 512×360，Robot Library 單節點匯入以私有 catalogQuality=true 產生 768×540 RGBA（2× supersampling，超 7 MiB base64 集合時整組降為 512×360，不改視角數）；舊資產不自動重建。前六方向保留精確相機及原畫面，top/bottom up=-Z；iso 自正 XYZ 等軸正交視角。互動 frame 採實際 CSS viewport 比例（每軸 64..1600，最大 700000 像素，省略維持 1000×700）；縱向 span 為 mm，auto fit 同時包含橫向界限，精確 pick/measure 使用同一 viewport 與相機。舊 editor iso preset 與獨立裁切/七視角固定投影不變。可選背景/選中層及有限相機 metadata 實現 2D 拖曳，解碼後原子換幀。
+- 新 preview-views 依 iso、front、back、left、right、top、bottom 共七張 PNG；標準輸出 512×360，Robot Library 單節點匯入以私有 catalogQuality=true 產生 768×540 RGBA（2× supersampling，超 7 MiB base64 集合時整組降為 512×360，不改視角數）；舊資產不自動重建。前六方向保留精確相機及原畫面，top/bottom up=-Z；iso 自正 XYZ 等軸正交視角。互動 frame 採實際 CSS viewport 比例（每軸 64..1600，最大 700000 像素，省略維持 1000×700）；縱向 span 為 mm，auto fit 同時包含橫向界限，精確 pick/measure 使用同一 viewport 與相機。舊 editor iso preset 與獨立裁切/七視角固定投影不變。可選背景/選中層及有限相機 metadata 實現 2D 拖曳，解碼後原子換幀。
 
 ## 資源預算與動態 LOD
 
@@ -45,7 +45,7 @@ Display `frame` / `preview-views`（舊 `preview-six`）透過 `interactionProxy
 
 啟動由 native thread warm render 判定真實 backend（llvmpipe/software/gpu/unknown）；CPU/GPU mode 不符合即 fail closed。單 native executor，WORKER_MAX_INFLIGHT 預設 1；503 + Retry-After 1 保持有限背壓，取消或 API 90s timeout 不提前釋放 native permit，native stall watchdog 120s。Egress 另限 2 slots／30s；禁止直接 kill native thread。Docker native shutdown 10s bounded drain + explicit uvicorn 15s shutdown deadline；K8s startupProbe 5s×12、readiness 5s×2、liveness 10s×3、terminationGracePeriodSeconds=30，外部 process supervisor 必須接管 restart。所有 probe 私有，Docker healthcheck 本身不會 restart。
 
-K8s Render 容器探針（僅 Pod 網路，不經公開 gateway），startup 和 readiness 查既有 cached warm-render 結果與 native worker 狀態；正常忙碌不影響 readiness，drain 或超過 stall timeout 才回 HTTP 503。liveness 僅檢查 HTTP event loop 程序可回應，無 PG、MinIO、渲染、排隊等待；native 長時間卡住仍可能 liveness 200，但 readiness 503，應由營運告警與程序監督處理。
+K8s Render 容器探針（僅 Pod 網路，不經公開 gateway），startup 和 readiness 查既有 cached warm-render 結果與 native worker 狀態；正常忙碌不影響 readiness，drain 或超過 stall timeout 才回 HTTP 503。liveness 檢查 HTTP event loop 以及既有 native worker cached stall 時戳，無 PG、MinIO、實際渲染或排隊等待；僅確認執行中 native 超過 stall timeout（預設 120s）才回 503，正常忙碌、啟動及 intentional drain 仍為 200。K8s 原 livenessProbe 因持續 stall 失敗即可自動重啟，readiness 先移除卡住 Pod；未真正完成的 native 工作不提前釋放 permit。Docker healthcheck 本身不會 restart，Compose-only 部署仍需監督／告警機制。
 
 ```yaml
 startupProbe:
@@ -78,5 +78,16 @@ src/workshop_render/main.py 統一 HTTP 邊界；protocol.py/strict_json.py/ingr
 
 surface-prism-v2 以 canonical source PNG + projectionId 將瀏覽器 2D 框選映射至模型 authored frame，使用有深度的矩形、圓／橢圓或簡單凹多邊形 prism，僅移除表面。共用 GLB writer，保留材質、UV、SHA/revision fence、anchor 守衛、native 資源限制。完整 [私有契約與流程](surface-prism-v2.md)，正式服務預設關閉，V1 留作相容，不提供 solid cavity。
 
-### 2026-12-28 GLB preview compatibility
-原始 GLB → framing/URI/graph/decoded budget preflight → 已知壓縮/UV/instancing 由離線固定版本 Node/WASM 子進程解碼（每檔最多 28s，場景轉換累計 35s 減少服務卡死風險）→ Python/WebP PNG conversion → 既有核心 geometry/texture 檢查 → VTK preview/inspect/frame。原檔不被改寫。未知 optional extension 僅當 core fallback 驗證通過才忽略；物理材質預覽採 base-color 近似，非完整 glTF PBR。未知 required codec（如無 fallback 的 BasisU/KTX2）、動畫、skin、morph 不假裝支援；對應診斷區分資料、資源及暫時不可用。
+### GLB 匯入編輯儲存相容性
+
+原始 GLB → 結構/URI/graph/展開預算檢查 → 離線固定版本 KTX2 Basis 紋理解碼子程式（ETC1S/UASTC；必要時採檔案已有較低 mip） → 獨立 Draco/Meshopt/quantization/sparse/strip/fan/instancing/UV 解碼子程式 → core GLB 驗證 → VTK CPU。預覽及 exact 幾何操作從同一份完整三角表面出發；不以減面的 display proxy 作精確量測／匯出。來源相機不控制 Workbench 相機，不可吞掉同一 node 的 mesh/children；驗證 active scene 原始 primitive/triangle 計數等於載入後計數。已知材質擴充在合法 core fallback 下提供近似；`FB_ngon_encoding` 是多邊形重建提示，不是材質；可使用已存在三角面，不宣稱重建原始 n-gon。未知 required geometry/texture extension 保持明確不支援；不對外取得 URI。
+
+- 顯示：每 GLB 32 MiB、靜態 display source 150 萬三角、scene 原始 300 萬/顯示 100 萬，實際 native 貼圖 32M 像素，單邊 4096；高解析 PNG/JPEG 在原始 metadata 超額前受驗證（最大 8192 px、128M unique pixels）後僅製造 bounded display texture。KTX2 使用已有 mip 降低顯示紋理負載，未提供安全 mip 或仍超額則回明確資源錯誤。所有 core map reference 均計入每 primitive、instance 展開預算。原始物件不被 Render 更新；真實來源仍是 MinIO。
+- 匯出/尺寸：exact GLB 未減面。以已驗證 core GLB 原始 binary accessor 與索引重定位組裝，保留所有 core PBR 參數／貼圖、TEXCOORD_n、TANGENT、node transform；重複 source 共用資料，實例各自 world transform。exact UV transform 可烘成新的 UV channel，不覆寫既有通道。來源超出 exact 貼圖/面數/檔案容量回明確 budget；API 以原始內容與已驗證 logical scale/組裝 manifest 為權威，不默默降低原檔。若單模型尺寸校準會去掉原始 FB_ngon 或豐富/未知 optional 材質 metadata，專用診斷 `GLB exact resize would discard original material data.` 交由 API 保存原始物件與尺寸 scale。組裝的可選衍生 GLB 為 core 靜態交換用途，原始來源仍保留。URDF articulated exporter 經 native mesh/rig 轉換，不保證保留所有 authoring GLB 擴充 metadata。
+- VTK 核心材質：baseColor factor × sRGB 貼圖 × COLOR_0，OPAQUE/MASK/BLEND alpha，金屬／粗糙度、normal、occlusion、emissive，CPU 中性 studio IBL、雙面檢視。非 baseColor UV channel、非 base map UV transform、原始 tangent、normal scale／occlusion strength、transmission/volume 等專屬材質視覺效果不承諾與作者工具相同；幾何拾取不把透明紋理當真實裁切。
+- Native 安全：每子程式 wall timeout 28s、場景累計 35s；Node heap 192 MB、WASM 256 MB、32 MiB output、CPU 限制與 cgroup memory envelope 不變。Basis 與 geometry codec 拆開，virtual address cap 分別 2304/2560 MiB（是虛擬位址空間、非容器實際 RSS），仍須正式 2GiB/1CPU 容器壓測。材質/geometry/外部 URI、資源、decoder 暫時不可用診斷分離。
+- URDF 連桿：優先 authored visual。完全沒有可顯示三角 visual 的實際 collision mesh 才做近似 fallback，在 log 記錄數量；不畫碰撞 primitive、不吞掉缺失或壞 visual。既有已儲存預覽不自動更新；需要以原始包重新取圖。
+
+### 2026-12-29 · 共用 CPU raster 反鋸齒
+
+Catalog 七視角與 3D 編輯最後一幀使用同一 `scene_renderer / set_camera / capture`；純 Canvas2D 前端保留 PNG、相機資料、圖層供操作動畫，永不為繪圖傳回原始 GLB/URDF。既有 catalog ISO 為真正等角、editor ISO 為既有斜視角，不因 AA 變更相機。Regular preview 512×360 維持 2× 樣本；catalog 768×540 根據實際渲染（含重複實例）面數 ≤300,000 採 2.5×（1920×1350），較密集仍採 2×（1536×1080）。Editor 最終高頻 frame 優先成本與並發：native viewport 直接輸出；僅在實際渲染 ≤300,000 faces、viewport 寬高皆可被 4 整除且 1.25× 採樣後仍 ≤原有 700,000 pixels 時採 1.25×。1000×700 預設 viewport、密集場景及非精確比例一律 native。Catalog 最大 2,800,000 採樣像素限制不變。Editor 採快速 PNG level 2，選取單一 owner（可含多個 URDF links）且場景無其他 owner 時直接重用 composite image 為 selected layer，以同尺寸透明 PNG 為背景，避免兩次重複 native Render；多 owner 保留原本獨立圖層。兩點量測不增加 raster；native pick、camera、viewport、視角與回應欄位保持不變。Pillow premultiplied RGBA BOX 面積採樣保留透明邊緣，不用 Lanczos ring；七視角 response fallback 與現有 8MiB envelope 不變。無新 API 欄位、無瀏覽器 3D engine、無幾何降面變更。有限 2GiB/1CPU cgroup 正式壓測仍須執行；單 native admission 不變，512MiB/1GiB 不應承諾支援密集模型。

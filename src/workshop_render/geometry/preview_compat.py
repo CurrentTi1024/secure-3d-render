@@ -44,19 +44,27 @@ GLB_COMPAT_REQUIRED = "GLB requires an extension without a supported preview dec
 GLB_COMPAT_INVALID = "GLB extension data or its fallback geometry is invalid."
 GLB_COMPAT_BUDGET = "GLB decoded preview exceeds the safe rendering resource budget."
 GLB_COMPAT_UNAVAILABLE = "GLB preview decoder is temporarily unavailable."
+GLB_COMPAT_PRESERVE = "GLB exact resize would discard original material data."
 class GLBCompatibilityUnavailable(RuntimeError):
     pass
 
 
 GLB_COMPAT_DIAGNOSTICS = frozenset({
     GLB_COMPAT_REQUIRED, GLB_COMPAT_INVALID, GLB_COMPAT_BUDGET, GLB_COMPAT_UNAVAILABLE,
+    GLB_COMPAT_PRESERVE,
 })
 CODECS = frozenset({"KHR_draco_mesh_compression", "EXT_meshopt_compression",
                     "KHR_mesh_quantization", "KHR_texture_transform",
-                    "EXT_texture_webp", "EXT_mesh_gpu_instancing"})
+                    "EXT_texture_webp", "EXT_mesh_gpu_instancing",
+                    "KHR_texture_basisu"})
 # Preview's VTK lighting is not a full PBR shader. Preserve the original
 # bytes; standardized appearance-only extensions can use base-color preview.
 APPEARANCE = OPTIONAL_MATERIAL_EXTENSIONS | {"KHR_lights_punctual"}
+# FB_ngon_encoding is a vendor polygon-recovery hint. It rearranges existing
+# triangle indices, not their surface geometry. Core triangle connectivity is
+# still checked independently before any use (even if an exporter marks it
+# required). This does not claim to reconstruct the original polygon topology.
+CORE_FALLBACK_HINTS = frozenset({"FB_ngon_encoding"})
 _TOKEN = re.compile(r"^[A-Za-z0-9_]{1,96}$")
 _DATA_URI = re.compile(r"^data:(?:image/(?:png|jpeg|webp)|application/(?:octet-stream|gltf-buffer));base64,([A-Za-z0-9+/]*={0,2})$")
 _WIDTHS = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
@@ -325,7 +333,7 @@ def _strip_extensions(doc, used, required):
             doc.pop(key,None)
 
 
-def _decode_worker(raw, deadline=None):
+def _decode_worker(raw, deadline=None, *, preserve_uv=False, basis=False):
     directory = Path(os.getenv("GLB_COMPAT_DIR", str(Path(__file__).resolve().parents[3]/"glb_compat")))
     node = shutil.which("node")
     script = directory / "normalize.mjs"
@@ -339,7 +347,9 @@ def _decode_worker(raw, deadline=None):
         runner = Path(__file__).with_name("preview_compat_runner.py")
         try:
             result = subprocess.run(
-                [sys.executable,"-I",str(runner),node,str(script.resolve()),str(src),str(dst)],
+                [sys.executable,"-I",str(runner),node,str(script.resolve()),str(src),str(dst),
+                 ("basis-" if basis else "")+("exact" if preserve_uv else "preview"),
+                 "basis" if basis else "core"],
                 cwd=tmp, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL, timeout=timeout, check=False,
                 env={"PATH":os.environ.get("PATH","/usr/bin:/bin"),"LANG":"C.UTF-8",
@@ -385,11 +395,127 @@ def _convert_embedded_webp(raw):
     return _pack(doc,bytes(buf))
 
 
-def _normalize(raw, deadline=None):
+def _bounded_preview_images(raw):
+    """Use a bounded display raster for high-resolution embedded textures.
+
+    Source and exact derived modes retain full authored texture bytes. This
+    path permits common large textures while protecting native material copies
+    at the unchanged 32M-pixel scene budget.
+    """
+    doc,binary=_parse(raw)
+    images=_tables(doc,"images",1000)
+    if not images:
+        return raw
+    views=_tables(doc,"bufferViews",8192,True)
+    textures=_tables(doc,"textures",1000)
+    materials=_tables(doc,"materials",1000)
+    meshes=_tables(doc,"meshes",512,True)
+    nodes=_tables(doc,"nodes",1000,True)
+    dims=[]
+    total=0
+    for image in images:
+        view=views[_num(image.get("bufferView"),0,len(views)-1)]
+        off=_num(view.get("byteOffset",0),0,len(binary)-1)
+        length=_num(view.get("byteLength"),1,len(binary)-off)
+        with Image.open(io.BytesIO(binary[off:off+length]),formats=["PNG","JPEG"]) as raster:
+            w,h=raster.size
+            total+=w*h
+            # One source raster at a time, before any full-size Pillow decode.
+            require(max(w,h)<=8192 and total<=128_000_000 and getattr(raster,"n_frames",1)==1,
+                    GLB_COMPAT_BUDGET)
+            dims.append((w,h))
+    # Count per-map references in each primitive, and per visible occurrence.
+    # Use max(unique, decoded, visible) per image to leave conservative room.
+    image_ids=[_num(t.get("source"),0,len(images)-1) for t in textures]
+    material_maps=[]
+    for material in materials:
+        pbr=material.get("pbrMetallicRoughness",{})
+        maps=[pbr.get("baseColorTexture"),pbr.get("metallicRoughnessTexture"),
+              material.get("normalTexture"),material.get("occlusionTexture"),
+              material.get("emissiveTexture")]
+        material_maps.append([image_ids[_num(m.get("index"),0,len(image_ids)-1)]
+                              for m in maps if m is not None])
+    per_mesh=[]
+    decoded=[0]*len(images)
+    visible=[0]*len(images)
+    for mesh in meshes:
+        ids=[]
+        for primitive in _tables(mesh,"primitives",1000,True):
+            if "material" in primitive:
+                ids.extend(material_maps[_num(primitive["material"],0,len(material_maps)-1)])
+        per_mesh.append(ids)
+        for j in ids:
+            decoded[j]+=1
+    for node in nodes:
+        if "mesh" in node:
+            for j in per_mesh[_num(node["mesh"],0,len(per_mesh)-1)]:
+                visible[j]+=1
+    weights=[max(1,a,b) for a,b in zip(decoded,visible)]
+    divisor=1
+    while (any(max(w,h)//divisor>4096 for w,h in dims) or
+           sum(max(1,w//divisor)*max(1,h//divisor)*weight
+               for (w,h),weight in zip(dims,weights))>32_000_000):
+        divisor*=2
+        require(divisor<=8192,GLB_COMPAT_BUDGET)
+    if divisor==1:
+        return raw
+    # Validate original geometry/byte references before any repacking. The
+    # widened preflight is metadata/image verification only, never VTK input.
+    inspect_glb(raw,max_faces=DISPLAY_SOURCE_FACE_LIMIT,max_texture_pixels=128_000_000,
+                max_expanded_texture_pixels=256_000_000,max_texture_edge=8192)
+    # Image views may legally be shared. Retain geometry view bytes/offsets;
+    # replace image-only views and preserve all material references.
+    accessor_views={a.get("bufferView") for a in _tables(doc,"accessors",8192,True)}
+    replacement={}
+    appended=[]
+    for i,image in enumerate(images):
+        idx=image["bufferView"]
+        if idx in replacement:
+            image["mimeType"]="image/png"
+            continue
+        view=views[idx]
+        off=view.get("byteOffset",0)
+        part=binary[off:off+view["byteLength"]]
+        with Image.open(io.BytesIO(part),formats=["PNG","JPEG"]) as raster:
+            raster.verify()
+        with Image.open(io.BytesIO(part),formats=["PNG","JPEG"]) as raster:
+            w,h=dims[i]
+            size=(max(1,w//divisor),max(1,h//divisor))
+            # JPEG draft may avoid expanding a large input all the way.
+            raster.draft("RGB",size)
+            raster.thumbnail(size,Image.Resampling.LANCZOS)
+            out=io.BytesIO()
+            raster.convert("RGBA").save(out,format="PNG")
+        image["mimeType"]="image/png"
+        encoded=out.getvalue()
+        if idx in accessor_views:
+            image["bufferView"]=len(views)+len(appended)
+            appended.append(encoded)
+        else:
+            replacement[idx]=encoded
+    packed=bytearray()
+    for idx,view in enumerate(views):
+        offset=view.get("byteOffset",0)
+        data=replacement.get(idx,binary[offset:offset+view["byteLength"]])
+        packed.extend(b"\0"*(-len(packed)%4))
+        view["byteOffset"]=len(packed)
+        view["byteLength"]=len(data)
+        require(len(packed)+len(data)<=MAX_BYTES,GLB_COMPAT_BUDGET)
+        packed.extend(data)
+    for data in appended:
+        packed.extend(b"\0"*(-len(packed)%4))
+        views.append({"buffer":0,"byteOffset":len(packed),"byteLength":len(data)})
+        require(len(packed)+len(data)<=MAX_BYTES,GLB_COMPAT_BUDGET)
+        packed.extend(data)
+    doc["buffers"][0]["byteLength"]=len(packed)
+    return _pack(doc,bytes(packed))
+
+
+def _normalize(raw, deadline=None, *, preserve_uv=False):
     doc,binary=_parse(raw)
     used,required=_names(doc,"extensionsUsed"),_names(doc,"extensionsRequired")
     require(required<=used, GLB_COMPAT_INVALID)
-    require(not required-CODECS-APPEARANCE,GLB_COMPAT_REQUIRED)
+    require(not required-CODECS-APPEARANCE-CORE_FALLBACK_HINTS,GLB_COMPAT_REQUIRED)
     # Plain GLB keeps existing path and strict protections. Sparse and strips
     # are standard static geometry and can be canonicalized without loss.
     primitives=[p for m in _tables(doc,"meshes",512,True)
@@ -402,42 +528,73 @@ def _normalize(raw, deadline=None):
                 GLB_COMPAT_INVALID)
     extra_uv = any(m.get("pbrMetallicRoughness",{}).get("baseColorTexture",{}).get("texCoord",0)!=0
                    for m in materials)
+    # Native trimesh's camera handling drops a node that also carries a mesh
+    # and can detach its children. Workbench owns the view camera: retain all
+    # authored transforms, removing just the unused camera property.
+    nodes = _tables(doc,"nodes",1000,True)
+    source_camera = bool(doc.get("cameras")) or any("camera" in n for n in nodes)
     special=any(p.get("mode",4) in (5,6) for p in primitives) or any(
-        "sparse" in a for a in accessors) or extra_uv
-    inline = _walk(doc,used) if used or special or any("uri" in v for v in
+        "sparse" in a for a in accessors) or (extra_uv and not preserve_uv)
+    inline = _walk(doc,used) if used or special or source_camera or any("uri" in v for v in
         _tables(doc,"buffers",16)+_tables(doc,"images",1000)) else False
-    if not (used or special or inline):
-        return raw
+    if not (used or special or inline or source_camera):
+        return raw if preserve_uv else _bounded_preview_images(raw)
     require(not any(doc.get(k) for k in ("skins","animations"))
             and not any(p.get("targets") for p in primitives),GLB_STATIC)
     # Strip only optional unsupported metadata (plus explicitly recognized
     # preview-only appearance). Never strip a required geometry codec.
     _strip_extensions(doc,used,required)
+    if source_camera:
+        for node in nodes:
+            node.pop("camera",None)
+        doc.pop("cameras",None)
     candidate=_pack(doc,binary)
     if not (used&CODECS or special or inline):
+        if not preserve_uv:
+            candidate=_bounded_preview_images(candidate)
         # Core fallback must be complete. No decoder guesses geometry.
         inspect_glb(candidate,max_faces=DISPLAY_SOURCE_FACE_LIMIT)
         return candidate
     _preflight(doc,binary)
-    normalized=_decode_worker(candidate,deadline)
+    if "KHR_texture_basisu" in used:
+        # Distinct short-lived processes avoid reserving two large WASM virtual
+        # memory arenas simultaneously (combined gltfpack Meshopt/Basis files).
+        candidate=_decode_worker(candidate,deadline,preserve_uv=preserve_uv,basis=True)
+        doc,binary=_parse(candidate)
+        _preflight(doc,binary)
+    normalized=_decode_worker(candidate,deadline,preserve_uv=preserve_uv)
     normalized=_convert_embedded_webp(normalized)
+    if not preserve_uv:
+        normalized=_bounded_preview_images(normalized)
     inspect_glb(normalized,max_faces=DISPLAY_SOURCE_FACE_LIMIT)
     return normalized
 
 
-def prepare_render_glb(raw,scope=None,*,deadline=None):
+def needs_material_preserving_resize(raw):
+    """Extended appearance data must not be silently discarded by calibration.
+
+    Known geometry/texture codecs decode explicitly. FB_ngon_encoding stays
+    in the original so polygon topology can still be recovered by authoring
+    tools. Other optional or richer appearance data remains there too,
+    with the Workbench caller applying a checked logical scale instead.
+    """
+    doc,_=_parse(raw)
+    return bool(_names(doc,"extensionsUsed")-CODECS)
+
+
+def prepare_render_glb(raw,scope=None,*,deadline=None,preserve_uv=False):
     """Return transient compatible bytes; caller must not publish as source."""
     global _cache_bytes
     from .shared_proxy_cache import validated_scope
     scope=validated_scope(scope)
-    key=(scope,hashlib.sha256(raw).digest()) if scope is not None else None
+    key=(scope,hashlib.sha256(raw).digest(),preserve_uv) if scope is not None else None
     cached = _cache.pop(key,None) if key is not None else None
     if cached is not None:
         _cache[key]=cached
         return cached
     with decode_input():
         try:
-            result=_normalize(raw,deadline)
+            result=_normalize(raw,deadline,preserve_uv=preserve_uv)
         except AttributeError as exc:
             raise InvalidInput(GLB_COMPAT_INVALID) from exc
     if result is not raw and key is not None and len(result)<=_CACHE_BYTES:

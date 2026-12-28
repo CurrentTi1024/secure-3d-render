@@ -1,0 +1,1071 @@
+{
+  "baseline": "a313ce0190550ea4a2044f3475e1d761b04cc209",
+  "environment": "Isolated cloud Linux, Python 3.12.16, VTK 9.7.3 EGL/llvmpipe CPU, LP_NUM_THREADS=1 VTK_SMP_MAX_THREADS=1, direct ASGI Render multipart. No finite cgroup or formal production SLA. First sample cold; two subsequent warm. Dense candidate rerun concurrent with pytest, timings noisy. Resource peak RSS of Python process (MiB), not vehicle or container allocation.",
+  "catalog_sampling": "2x baseline; 2.5x candidate if <=300,000 rendered triangles, otherwise unchanged 2x",
+  "frame_sampling": "1x baseline; 2x final PNG candidate, native picker dimensions and measurement unchanged, max 2.8M offscreen pixels",
+  "source_revisions": {
+    "UR": "https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/d2d53bb3dd80ff343852c01464474fd2aee18453",
+    "FANUC": "https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2",
+    "Kassow": "https://github.com/b-robotized/kassow_kord_driver/tree/4a951df40982a75a8f2bdf07c0ae532c9d0cdf76"
+  },
+  "models": {
+    "UR16e": {
+      "before": {
+        "preview-views": {
+          "timings_ms": [
+            1877,
+            913,
+            902
+          ],
+          "images": {
+            "iso": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                187,
+                126,
+                595,
+                389
+              ],
+              "partial_alpha": 872,
+              "alpha_coverage": 34077.4431372549
+            },
+            "front": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                167,
+                209,
+                601,
+                331
+              ],
+              "partial_alpha": 648,
+              "alpha_coverage": 27033.266666666666
+            },
+            "back": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                167,
+                209,
+                601,
+                331
+              ],
+              "partial_alpha": 648,
+              "alpha_coverage": 27033.266666666666
+            },
+            "left": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                298,
+                209,
+                470,
+                331
+              ],
+              "partial_alpha": 402,
+              "alpha_coverage": 16841.78431372549
+            },
+            "right": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                298,
+                209,
+                470,
+                331
+              ],
+              "partial_alpha": 402,
+              "alpha_coverage": 16841.78431372549
+            },
+            "top": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                167,
+                184,
+                601,
+                356
+              ],
+              "partial_alpha": 592,
+              "alpha_coverage": 33617.901960784315
+            },
+            "bottom": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                167,
+                184,
+                601,
+                356
+              ],
+              "partial_alpha": 592,
+              "alpha_coverage": 33617.901960784315
+            }
+          },
+          "wire_bytes": 273509,
+          "originalTriangles": 129620,
+          "renderedTriangles": 129620,
+          "span": null,
+          "center": null,
+          "peak_rss_mib": 487.7
+        },
+        "frame": {
+          "timings_ms": [
+            396,
+            403,
+            446
+          ],
+          "images": {
+            "image": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                228,
+                210,
+                789,
+                464
+              ],
+              "partial_alpha": 0,
+              "alpha_coverage": 53816.0
+            },
+            "background": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": null,
+              "partial_alpha": 0,
+              "alpha_coverage": 0.0
+            },
+            "layer": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                228,
+                210,
+                789,
+                464
+              ],
+              "partial_alpha": 0,
+              "alpha_coverage": 53816.0
+            }
+          },
+          "wire_bytes": 212888,
+          "originalTriangles": 129620,
+          "renderedTriangles": 129620,
+          "span": 1219.3424915932637,
+          "center": [
+            395.20085741081624,
+            137.29797610475393,
+            -97.84844555648883
+          ],
+          "peak_rss_mib": 489.0
+        }
+      },
+      "after": {
+        "preview-views": {
+          "timings_ms": [
+            2532,
+            971,
+            936
+          ],
+          "images": {
+            "iso": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                187,
+                126,
+                595,
+                389
+              ],
+              "partial_alpha": 1068,
+              "alpha_coverage": 34070.53725490196
+            },
+            "front": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                166,
+                209,
+                601,
+                331
+              ],
+              "partial_alpha": 776,
+              "alpha_coverage": 27025.686274509804
+            },
+            "back": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                166,
+                209,
+                601,
+                331
+              ],
+              "partial_alpha": 782,
+              "alpha_coverage": 27025.607843137255
+            },
+            "left": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                298,
+                209,
+                469,
+                331
+              ],
+              "partial_alpha": 522,
+              "alpha_coverage": 16789.694117647057
+            },
+            "right": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                298,
+                209,
+                469,
+                331
+              ],
+              "partial_alpha": 499,
+              "alpha_coverage": 16793.050980392156
+            },
+            "top": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                166,
+                184,
+                601,
+                355
+              ],
+              "partial_alpha": 1159,
+              "alpha_coverage": 33540.94901960784
+            },
+            "bottom": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                166,
+                184,
+                601,
+                355
+              ],
+              "partial_alpha": 1141,
+              "alpha_coverage": 33533.850980392155
+            }
+          },
+          "wire_bytes": 280065,
+          "originalTriangles": 129620,
+          "renderedTriangles": 129620,
+          "span": null,
+          "center": null,
+          "peak_rss_mib": 515.8
+        },
+        "frame": {
+          "timings_ms": [
+            674,
+            559,
+            580
+          ],
+          "images": {
+            "image": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                228,
+                210,
+                790,
+                464
+              ],
+              "partial_alpha": 1056,
+              "alpha_coverage": 53871.06274509804
+            },
+            "background": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": null,
+              "partial_alpha": 0,
+              "alpha_coverage": 0.0
+            },
+            "layer": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                228,
+                210,
+                790,
+                464
+              ],
+              "partial_alpha": 1056,
+              "alpha_coverage": 53871.06274509804
+            }
+          },
+          "wire_bytes": 178088,
+          "originalTriangles": 129620,
+          "renderedTriangles": 129620,
+          "span": 1219.3424915932637,
+          "center": [
+            395.20085741081624,
+            137.29797610475393,
+            -97.84844555648883
+          ],
+          "peak_rss_mib": 549.9
+        }
+      }
+    },
+    "FANUC_M710iD_50M": {
+      "before": {
+        "preview-views": {
+          "timings_ms": [
+            1010,
+            623,
+            624
+          ],
+          "images": {
+            "iso": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                238,
+                89,
+                507,
+                396
+              ],
+              "partial_alpha": 762,
+              "alpha_coverage": 24890.219607843137
+            },
+            "front": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                220,
+                101,
+                548,
+                439
+              ],
+              "partial_alpha": 850,
+              "alpha_coverage": 24696.909803921568
+            },
+            "back": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                220,
+                101,
+                548,
+                439
+              ],
+              "partial_alpha": 850,
+              "alpha_coverage": 24696.909803921568
+            },
+            "left": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                101,
+                438,
+                439
+              ],
+              "partial_alpha": 714,
+              "alpha_coverage": 19174.392156862745
+            },
+            "right": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                101,
+                438,
+                439
+              ],
+              "partial_alpha": 714,
+              "alpha_coverage": 19174.392156862745
+            },
+            "top": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                220,
+                216,
+                548,
+                324
+              ],
+              "partial_alpha": 569,
+              "alpha_coverage": 16035.854901960784
+            },
+            "bottom": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                220,
+                216,
+                548,
+                324
+              ],
+              "partial_alpha": 569,
+              "alpha_coverage": 16035.854901960784
+            }
+          },
+          "wire_bytes": 190519,
+          "originalTriangles": 72589,
+          "renderedTriangles": 72589,
+          "span": null,
+          "center": null,
+          "peak_rss_mib": 442.7
+        },
+        "frame": {
+          "timings_ms": [
+            280,
+            312,
+            259
+          ],
+          "images": {
+            "image": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                297,
+                118,
+                680,
+                549
+              ],
+              "partial_alpha": 0,
+              "alpha_coverage": 44308.0
+            },
+            "background": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": null,
+              "partial_alpha": 0,
+              "alpha_coverage": 0.0
+            },
+            "layer": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                297,
+                118,
+                680,
+                549
+              ],
+              "partial_alpha": 0,
+              "alpha_coverage": 44308.0
+            }
+          },
+          "wire_bytes": 156360,
+          "originalTriangles": 72589,
+          "renderedTriangles": 72589,
+          "span": 3226.866996990101,
+          "center": [
+            640.7499999999999,
+            1006.5,
+            -3.164499999999959
+          ],
+          "peak_rss_mib": 442.7
+        }
+      },
+      "after": {
+        "preview-views": {
+          "timings_ms": [
+            1378,
+            943,
+            760
+          ],
+          "images": {
+            "iso": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                238,
+                89,
+                507,
+                396
+              ],
+              "partial_alpha": 883,
+              "alpha_coverage": 24893.333333333332
+            },
+            "front": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                220,
+                101,
+                548,
+                439
+              ],
+              "partial_alpha": 1001,
+              "alpha_coverage": 24692.709803921567
+            },
+            "back": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                220,
+                101,
+                548,
+                439
+              ],
+              "partial_alpha": 986,
+              "alpha_coverage": 24685.333333333332
+            },
+            "left": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                101,
+                438,
+                439
+              ],
+              "partial_alpha": 784,
+              "alpha_coverage": 19147.929411764704
+            },
+            "right": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                101,
+                438,
+                439
+              ],
+              "partial_alpha": 780,
+              "alpha_coverage": 19160.62745098039
+            },
+            "top": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                220,
+                216,
+                548,
+                324
+              ],
+              "partial_alpha": 772,
+              "alpha_coverage": 16039.121568627452
+            },
+            "bottom": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                220,
+                216,
+                548,
+                324
+              ],
+              "partial_alpha": 693,
+              "alpha_coverage": 16023.988235294117
+            }
+          },
+          "wire_bytes": 200155,
+          "originalTriangles": 72589,
+          "renderedTriangles": 72589,
+          "span": null,
+          "center": null,
+          "peak_rss_mib": 480.8
+        },
+        "frame": {
+          "timings_ms": [
+            617,
+            456,
+            590
+          ],
+          "images": {
+            "image": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                297,
+                118,
+                681,
+                550
+              ],
+              "partial_alpha": 973,
+              "alpha_coverage": 44302.180392156864
+            },
+            "background": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": null,
+              "partial_alpha": 0,
+              "alpha_coverage": 0.0
+            },
+            "layer": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                297,
+                118,
+                681,
+                550
+              ],
+              "partial_alpha": 973,
+              "alpha_coverage": 44302.180392156864
+            }
+          },
+          "wire_bytes": 116920,
+          "originalTriangles": 72589,
+          "renderedTriangles": 72589,
+          "span": 3226.866996990101,
+          "center": [
+            640.7499999999999,
+            1006.5,
+            -3.164499999999959
+          ],
+          "peak_rss_mib": 507.2
+        }
+      }
+    },
+    "Kassow_KR810": {
+      "before": {
+        "preview-views": {
+          "timings_ms": [
+            2893,
+            2220,
+            2627
+          ],
+          "images": {
+            "iso": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                343,
+                66,
+                433,
+                481
+              ],
+              "partial_alpha": 663,
+              "alpha_coverage": 18999.301960784313
+            },
+            "front": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                41,
+                438,
+                499
+              ],
+              "partial_alpha": 703,
+              "alpha_coverage": 17434.631372549018
+            },
+            "back": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                41,
+                438,
+                499
+              ],
+              "partial_alpha": 703,
+              "alpha_coverage": 17434.631372549018
+            },
+            "left": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                328,
+                41,
+                440,
+                499
+              ],
+              "partial_alpha": 839,
+              "alpha_coverage": 21321.894117647058
+            },
+            "right": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                328,
+                41,
+                440,
+                499
+              ],
+              "partial_alpha": 839,
+              "alpha_coverage": 21321.894117647058
+            },
+            "top": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                214,
+                438,
+                326
+              ],
+              "partial_alpha": 205,
+              "alpha_coverage": 5845.894117647059
+            },
+            "bottom": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                214,
+                438,
+                326
+              ],
+              "partial_alpha": 205,
+              "alpha_coverage": 5845.894117647059
+            }
+          },
+          "wire_bytes": 135339,
+          "originalTriangles": 363316,
+          "renderedTriangles": 363316,
+          "span": null,
+          "center": null,
+          "peak_rss_mib": 1000.6
+        },
+        "frame": {
+          "timings_ms": [
+            2113,
+            2246,
+            1946
+          ],
+          "images": {
+            "image": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                440,
+                58,
+                566,
+                644
+              ],
+              "partial_alpha": 0,
+              "alpha_coverage": 33888.0
+            },
+            "background": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": null,
+              "partial_alpha": 0,
+              "alpha_coverage": 0.0
+            },
+            "layer": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                440,
+                58,
+                566,
+                644
+              ],
+              "partial_alpha": 0,
+              "alpha_coverage": 33888.0
+            }
+          },
+          "wire_bytes": 121552,
+          "originalTriangles": 363316,
+          "renderedTriangles": 363316,
+          "span": 1428.3682495421144,
+          "center": [
+            -28.472234725952145,
+            604.0499755859372,
+            -10.67551727294916
+          ],
+          "peak_rss_mib": 1070.2
+        }
+      },
+      "after": {
+        "preview-views": {
+          "timings_ms": [
+            3684,
+            2770,
+            2677
+          ],
+          "images": {
+            "iso": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                343,
+                66,
+                433,
+                481
+              ],
+              "partial_alpha": 663,
+              "alpha_coverage": 18999.301960784313
+            },
+            "front": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                41,
+                438,
+                499
+              ],
+              "partial_alpha": 703,
+              "alpha_coverage": 17434.631372549018
+            },
+            "back": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                41,
+                438,
+                499
+              ],
+              "partial_alpha": 703,
+              "alpha_coverage": 17434.631372549018
+            },
+            "left": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                328,
+                41,
+                440,
+                499
+              ],
+              "partial_alpha": 839,
+              "alpha_coverage": 21321.894117647058
+            },
+            "right": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                328,
+                41,
+                440,
+                499
+              ],
+              "partial_alpha": 839,
+              "alpha_coverage": 21321.894117647058
+            },
+            "top": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                214,
+                438,
+                326
+              ],
+              "partial_alpha": 205,
+              "alpha_coverage": 5845.894117647059
+            },
+            "bottom": {
+              "size": [
+                768,
+                540
+              ],
+              "bbox": [
+                330,
+                214,
+                438,
+                326
+              ],
+              "partial_alpha": 205,
+              "alpha_coverage": 5845.894117647059
+            }
+          },
+          "wire_bytes": 135339,
+          "originalTriangles": 363316,
+          "renderedTriangles": 363316,
+          "span": null,
+          "center": null,
+          "peak_rss_mib": 1019.0
+        },
+        "frame": {
+          "timings_ms": [
+            1898,
+            2281,
+            2299
+          ],
+          "images": {
+            "image": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                440,
+                58,
+                566,
+                644
+              ],
+              "partial_alpha": 819,
+              "alpha_coverage": 33838.10588235294
+            },
+            "background": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": null,
+              "partial_alpha": 0,
+              "alpha_coverage": 0.0
+            },
+            "layer": {
+              "size": [
+                1000,
+                700
+              ],
+              "bbox": [
+                440,
+                58,
+                566,
+                644
+              ],
+              "partial_alpha": 819,
+              "alpha_coverage": 33838.10588235294
+            }
+          },
+          "wire_bytes": 81816,
+          "originalTriangles": 363316,
+          "renderedTriangles": 363316,
+          "span": 1428.3682495421144,
+          "center": [
+            -28.472234725952145,
+            604.0499755859372,
+            -10.67551727294916
+          ],
+          "peak_rss_mib": 1150.3
+        }
+      }
+    }
+  },
+  "experimental_filter_comparison_2_5x": {
+    "UR16e": {
+      "box_partial_pixels": 1068,
+      "lanczos_partial_pixels": 4191,
+      "lanczos_nonzero_outside_box": 1579,
+      "lanczos_opaque_in_box_became_partial": 1545,
+      "box_coverage": 34070.53725490196,
+      "lanczos_coverage": 34072.450980392154
+    },
+    "FANUC_M710iD_50M": {
+      "box_partial_pixels": 883,
+      "lanczos_partial_pixels": 3700,
+      "lanczos_nonzero_outside_box": 1402,
+      "lanczos_opaque_in_box_became_partial": 1417,
+      "box_coverage": 24893.333333333332,
+      "lanczos_coverage": 24893.43137254902
+    },
+    "Kassow_KR810": {
+      "box_partial_pixels": 765,
+      "lanczos_partial_pixels": 3617,
+      "lanczos_nonzero_outside_box": 1487,
+      "lanczos_opaque_in_box_became_partial": 1365,
+      "box_coverage": 19032.403921568628,
+      "lanczos_coverage": 19048.274509803923
+    }
+  }
+}

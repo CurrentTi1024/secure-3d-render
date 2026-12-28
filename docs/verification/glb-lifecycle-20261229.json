@@ -1,0 +1,1326 @@
+{
+  "environment": "Dot Cloud Linux VTK 9.7.3 software offscreen, actual ASGI private HTTP render endpoints; no vendor/source files published; timings are not production SLA",
+  "note": "21 valid models previewed. Optional exact derivatives have independent texture/triangle/byte budgets; material-preservation and capacity responses are not malformed input. API uses checked original+logical metadata fallback; this file is Render-only evidence, not company E2E.",
+  "results": {
+    "ABeautifulGame.glb": {
+      "sha256": "d950162d41e0064be9dfac0c09d80c7a23719a37af37f08cd79385b8af0af0c1",
+      "bytes": 12105252,
+      "source": {
+        "normalTexture": 15,
+        "occlusionTexture": 13,
+        "baseColorTexture": 13,
+        "metallicRoughnessTexture": 15,
+        "baseColorFactor": 2
+      },
+      "ext": [
+        "KHR_draco_mesh_compression",
+        "KHR_materials_transmission",
+        "KHR_materials_volume",
+        "KHR_texture_basisu"
+      ],
+      "inspect": {
+        "ok": false,
+        "code": 422,
+        "message": "Triangle budget exceeded",
+        "seconds": 5.15
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 15.08,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB decoded preview exceeds the safe rendering resource budget.",
+        "seconds": 0.54
+      },
+      "resize": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB decoded preview exceeds the safe rendering resource budget.",
+        "seconds": 0.84
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame/glTF-Binary-KTX-ETC1S-Draco"
+    },
+    "AlphaBlendModeTest.glb": {
+      "sha256": "37c3577d143071b42dd46e9d942b157837eb25c6340112171d7faecaa987b14e",
+      "bytes": 2978812,
+      "source": {
+        "normalTexture": 1,
+        "occlusionTexture": 1,
+        "baseColorTexture": 6,
+        "metallicRoughnessTexture": 1,
+        "alphaMode": 4,
+        "doubleSided": 5,
+        "metallicFactor": 5,
+        "roughnessFactor": 5,
+        "alphaCutoff": 2
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.05
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 2.71,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "normalTexture": 1,
+          "occlusionTexture": 1,
+          "baseColorTexture": 6,
+          "metallicRoughnessTexture": 1,
+          "alphaMode": 4,
+          "doubleSided": 5,
+          "metallicFactor": 5,
+          "roughnessFactor": 5,
+          "alphaCutoff": 2
+        },
+        "geometry_nodes": 10,
+        "bytes": 2978708,
+        "seconds": 0.03
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "normalTexture": 1,
+          "occlusionTexture": 1,
+          "baseColorTexture": 6,
+          "metallicRoughnessTexture": 1,
+          "alphaMode": 4,
+          "doubleSided": 5,
+          "metallicFactor": 5,
+          "roughnessFactor": 5,
+          "alphaCutoff": 2
+        },
+        "geometry_nodes": 10,
+        "bytes": 2978788,
+        "seconds": 0.04
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AlphaBlendModeTest/glTF-Binary"
+    },
+    "AnisotropyBarnLamp.glb": {
+      "sha256": "72af4ef3acb25b8de9e1140860273ac2a26a574da1fa5ea0b69bc503f61773c6",
+      "bytes": 5223124,
+      "source": {
+        "normalTexture": 1,
+        "occlusionTexture": 1,
+        "baseColorTexture": 1,
+        "metallicRoughnessTexture": 1,
+        "emissiveFactor": 1,
+        "baseColorFactor": 1,
+        "metallicFactor": 2,
+        "roughnessFactor": 2
+      },
+      "ext": [
+        "KHR_materials_anisotropy",
+        "KHR_materials_clearcoat",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_transmission",
+        "KHR_materials_volume",
+        "KHR_texture_basisu"
+      ],
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 3.9
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 5.37,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "normalTexture": 1,
+          "occlusionTexture": 1,
+          "baseColorTexture": 1,
+          "metallicRoughnessTexture": 1,
+          "emissiveFactor": 1,
+          "baseColorFactor": 1,
+          "roughnessFactor": 2,
+          "metallicFactor": 2
+        },
+        "geometry_nodes": 4,
+        "bytes": 9795004,
+        "seconds": 4.58
+      },
+      "resize": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB exact resize would discard original material data.",
+        "seconds": 3.73
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AnisotropyBarnLamp/glTF-KTX-BasisU",
+      "source_provenance": "官方 glTF/相依 binary 與 4 張 KTX2 貼圖按原 bytes 封裝為 self-contained GLB，無重新壓縮。"
+    },
+    "BoxInterleaved.glb": {
+      "sha256": "b2ae631f118f1d13f829cdf9d9dc0fe7cb582de20b8c51d17f81f77a1cbf290c",
+      "bytes": 1632,
+      "source": {
+        "baseColorFactor": 1
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.01
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.26,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "baseColorFactor": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 1752,
+        "seconds": 0.01
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "baseColorFactor": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 1752,
+        "seconds": 0.01
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoxInterleaved/glTF-Binary"
+    },
+    "BoxTexturedNonPowerOfTwo.glb": {
+      "sha256": "624621d7885bb418ac64e99c994b45634a32c87caeefae67b06c5c0531c57115",
+      "bytes": 4696,
+      "source": {
+        "baseColorTexture": 1,
+        "metallicFactor": 1
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.01
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.91,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "baseColorTexture": 1,
+          "metallicFactor": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 4816,
+        "seconds": 0.02
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "baseColorTexture": 1,
+          "metallicFactor": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 4816,
+        "seconds": 0.01
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoxTexturedNonPowerOfTwo/glTF-Binary"
+    },
+    "BoxVertexColors.glb": {
+      "sha256": "9c48227f33b0ba2fbcf23b98ebf60d1c8ae0c6e6c5281e0aa3cc58affee10382",
+      "bytes": 1924,
+      "source": {},
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.01
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.27,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {},
+        "geometry_nodes": 2,
+        "bytes": 2016,
+        "seconds": 0.01
+      },
+      "resize": {
+        "ok": true,
+        "material": {},
+        "geometry_nodes": 2,
+        "bytes": 2020,
+        "seconds": 0.01
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoxVertexColors/glTF-Binary"
+    },
+    "ClearCoatTest.glb": {
+      "sha256": "c3a1cbe318cd043b937130af4eb83ec2ea0b03613387b1b7d769dfab4ac15948",
+      "bytes": 258048,
+      "source": {
+        "baseColorFactor": 18,
+        "roughnessFactor": 18,
+        "metallicFactor": 19,
+        "alphaMode": 1,
+        "baseColorTexture": 1,
+        "metallicRoughnessTexture": 1,
+        "normalTexture": 6,
+        "emissiveFactor": 1,
+        "emissiveTexture": 1
+      },
+      "ext": [
+        "KHR_materials_clearcoat"
+      ],
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.04
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.98,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "baseColorFactor": 18,
+          "roughnessFactor": 18,
+          "metallicFactor": 19,
+          "alphaMode": 1,
+          "baseColorTexture": 1,
+          "metallicRoughnessTexture": 1,
+          "normalTexture": 6,
+          "emissiveFactor": 1,
+          "emissiveTexture": 1
+        },
+        "geometry_nodes": 34,
+        "bytes": 257252,
+        "seconds": 0.05
+      },
+      "resize": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB exact resize would discard original material data.",
+        "seconds": 0.03
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ClearCoatTest/glTF-Binary"
+    },
+    "CompareNormal.glb": {
+      "sha256": "076ab65c1ed62ad3097766c0dc74e41783e5f44a0711f9b2755bde892ec5075f",
+      "bytes": 220900,
+      "source": {
+        "baseColorFactor": 2,
+        "metallicFactor": 2,
+        "roughnessFactor": 2,
+        "normalTexture": 1
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.01
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.94,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "baseColorFactor": 2,
+          "metallicFactor": 2,
+          "roughnessFactor": 2,
+          "normalTexture": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 220892,
+        "seconds": 0.04
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "baseColorFactor": 2,
+          "metallicFactor": 2,
+          "roughnessFactor": 2,
+          "normalTexture": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 220956,
+        "seconds": 0.04
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CompareNormal/glTF-Binary"
+    },
+    "CompareSheen.glb": {
+      "sha256": "70b6ab5ba8006aa71079b567783a81cfe778a11cca8abc44c45e5e0b1f4252cc",
+      "bytes": 883968,
+      "source": {
+        "normalTexture": 2,
+        "baseColorTexture": 2,
+        "metallicFactor": 2,
+        "roughnessFactor": 2
+      },
+      "ext": [
+        "KHR_materials_sheen"
+      ],
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.02
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.74,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "normalTexture": 2,
+          "baseColorTexture": 2,
+          "metallicFactor": 2,
+          "roughnessFactor": 2
+        },
+        "geometry_nodes": 3,
+        "bytes": 883820,
+        "seconds": 0.01
+      },
+      "resize": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB exact resize would discard original material data.",
+        "seconds": 0.02
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CompareSheen/glTF-Binary"
+    },
+    "CompareTransmission.glb": {
+      "sha256": "012a3ace61050f4aef77b416c56b3f8f313e1fa68c9040ce3d5037f67eea484f",
+      "bytes": 357024,
+      "source": {
+        "baseColorTexture": 2,
+        "metallicFactor": 3,
+        "alphaMode": 1,
+        "emissiveFactor": 2,
+        "emissiveTexture": 2,
+        "metallicRoughnessTexture": 2,
+        "doubleSided": 1,
+        "baseColorFactor": 1,
+        "roughnessFactor": 1
+      },
+      "ext": [
+        "KHR_materials_transmission"
+      ],
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.02
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 1.66,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "baseColorTexture": 2,
+          "metallicFactor": 3,
+          "alphaMode": 1,
+          "emissiveFactor": 2,
+          "emissiveTexture": 2,
+          "metallicRoughnessTexture": 2,
+          "doubleSided": 1,
+          "baseColorFactor": 1,
+          "roughnessFactor": 1
+        },
+        "geometry_nodes": 8,
+        "bytes": 356904,
+        "seconds": 0.02
+      },
+      "resize": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB exact resize would discard original material data.",
+        "seconds": 0.02
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CompareTransmission/glTF-Binary"
+    },
+    "DamagedHelmet.glb": {
+      "sha256": "a1e3b04de97b11de564ce6e53b95f02954a297f0008183ac63a4f5974f6b32d8",
+      "bytes": 3773916,
+      "source": {
+        "emissiveFactor": 1,
+        "emissiveTexture": 1,
+        "normalTexture": 1,
+        "occlusionTexture": 1,
+        "baseColorTexture": 1,
+        "metallicRoughnessTexture": 1
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.04
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 1.16,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "emissiveFactor": 1,
+          "emissiveTexture": 1,
+          "normalTexture": 1,
+          "occlusionTexture": 1,
+          "baseColorTexture": 1,
+          "metallicRoughnessTexture": 1
+        },
+        "geometry_nodes": 2,
+        "bytes": 3774000,
+        "seconds": 0.19
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "emissiveFactor": 1,
+          "emissiveTexture": 1,
+          "normalTexture": 1,
+          "occlusionTexture": 1,
+          "baseColorTexture": 1,
+          "metallicRoughnessTexture": 1
+        },
+        "geometry_nodes": 2,
+        "bytes": 3774096,
+        "seconds": 0.05
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet/glTF-Binary"
+    },
+    "MultiUVTest.glb": {
+      "sha256": "f5352cced402b595ab7f1e4971852fbf33cef8d22351e45caafb072e31d5008a",
+      "bytes": 43004,
+      "source": {
+        "emissiveFactor": 1,
+        "emissiveTexture": 1,
+        "baseColorTexture": 1
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.01
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.59,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "emissiveFactor": 1,
+          "emissiveTexture": 1,
+          "baseColorTexture": 1
+        },
+        "geometry_nodes": 4,
+        "bytes": 42888,
+        "seconds": 0.01
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "emissiveFactor": 1,
+          "emissiveTexture": 1,
+          "baseColorTexture": 1
+        },
+        "geometry_nodes": 4,
+        "bytes": 42956,
+        "seconds": 0.02
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MultiUVTest/glTF-Binary"
+    },
+    "NegativeScaleTest.glb": {
+      "sha256": "ea8c41fd0630f03adcf7a5c06bf86d7b850fa510b6f07cc51eb1fccc205a50f2",
+      "bytes": 62568,
+      "source": {
+        "baseColorTexture": 2,
+        "metallicFactor": 5,
+        "roughnessFactor": 6,
+        "baseColorFactor": 4,
+        "doubleSided": 3
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.01
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.36,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "baseColorTexture": 2,
+          "metallicFactor": 5,
+          "roughnessFactor": 6,
+          "baseColorFactor": 4,
+          "doubleSided": 3
+        },
+        "geometry_nodes": 15,
+        "bytes": 62564,
+        "seconds": 0.01
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "baseColorTexture": 2,
+          "metallicFactor": 5,
+          "roughnessFactor": 6,
+          "baseColorFactor": 4,
+          "doubleSided": 3
+        },
+        "geometry_nodes": 15,
+        "bytes": 62612,
+        "seconds": 0.01
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/NegativeScaleTest/glTF-Binary"
+    },
+    "NormalTangentMirrorTest.glb": {
+      "sha256": "31ce5f3c873fc55531a17ccacf001e3d1d482a508695aa826fa79cc196e0ce78",
+      "bytes": 1567084,
+      "source": {
+        "doubleSided": 1,
+        "normalTexture": 1,
+        "occlusionTexture": 1,
+        "baseColorTexture": 1,
+        "metallicRoughnessTexture": 1
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.02
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.47,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "doubleSided": 1,
+          "normalTexture": 1,
+          "occlusionTexture": 1,
+          "baseColorTexture": 1,
+          "metallicRoughnessTexture": 1
+        },
+        "geometry_nodes": 2,
+        "bytes": 1567016,
+        "seconds": 0.02
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "doubleSided": 1,
+          "normalTexture": 1,
+          "occlusionTexture": 1,
+          "baseColorTexture": 1,
+          "metallicRoughnessTexture": 1
+        },
+        "geometry_nodes": 2,
+        "bytes": 1567112,
+        "seconds": 0.02
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/NormalTangentMirrorTest/glTF-Binary"
+    },
+    "NormalTangentTest.glb": {
+      "sha256": "5ac0932355ae1ea05a7485eeddcc3f1fbe56c678e00b519075feced80e9e9d6a",
+      "bytes": 1796996,
+      "source": {
+        "occlusionTexture": 1,
+        "normalTexture": 1,
+        "doubleSided": 1,
+        "emissiveFactor": 1,
+        "baseColorTexture": 1,
+        "metallicRoughnessTexture": 1
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.02
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 1.21,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "occlusionTexture": 1,
+          "normalTexture": 1,
+          "doubleSided": 1,
+          "emissiveFactor": 1,
+          "baseColorTexture": 1,
+          "metallicRoughnessTexture": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 1796884,
+        "seconds": 0.02
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "occlusionTexture": 1,
+          "normalTexture": 1,
+          "doubleSided": 1,
+          "emissiveFactor": 1,
+          "baseColorTexture": 1,
+          "metallicRoughnessTexture": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 1796964,
+        "seconds": 0.02
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/NormalTangentTest/glTF-Binary"
+    },
+    "SimpleInstancing.glb": {
+      "sha256": "1c9425627481346a8c226118f7000db7cd7f80198e9f54331f8b664d16726f3f",
+      "bytes": 7356,
+      "source": {},
+      "ext": [
+        "EXT_mesh_gpu_instancing"
+      ],
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.52
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 2.86,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {},
+        "geometry_nodes": 127,
+        "bytes": 18832,
+        "seconds": 0.48
+      },
+      "resize": {
+        "ok": true,
+        "material": {},
+        "geometry_nodes": 127,
+        "bytes": 18928,
+        "seconds": 1.01
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SimpleInstancing/glTF-Binary"
+    },
+    "TextureEncodingTest.glb": {
+      "sha256": "c2f654bdf918e3cce93db3f8d8c1b008b90d3089e756c9b38149e9306b1338f4",
+      "bytes": 21612,
+      "source": {
+        "baseColorFactor": 5,
+        "baseColorTexture": 5,
+        "emissiveFactor": 6,
+        "emissiveTexture": 5,
+        "roughnessFactor": 1,
+        "metallicFactor": 1,
+        "metallicRoughnessTexture": 3,
+        "alphaMode": 2,
+        "doubleSided": 2
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.06
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.99,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "baseColorFactor": 5,
+          "baseColorTexture": 5,
+          "emissiveFactor": 6,
+          "emissiveTexture": 5,
+          "roughnessFactor": 1,
+          "metallicFactor": 1,
+          "metallicRoughnessTexture": 3,
+          "alphaMode": 2,
+          "doubleSided": 2
+        },
+        "geometry_nodes": 16,
+        "bytes": 21760,
+        "seconds": 0.03
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "baseColorFactor": 5,
+          "baseColorTexture": 5,
+          "emissiveFactor": 6,
+          "emissiveTexture": 5,
+          "roughnessFactor": 1,
+          "metallicFactor": 1,
+          "metallicRoughnessTexture": 3,
+          "alphaMode": 2,
+          "doubleSided": 2
+        },
+        "geometry_nodes": 16,
+        "bytes": 21824,
+        "seconds": 0.04
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/TextureEncodingTest/glTF-Binary"
+    },
+    "TextureTransformMultiTest.glb": {
+      "sha256": "569aedb53822d5721e7e06af5983348683d4b2ffb1d469338ad4f02bf6a74911",
+      "bytes": 388264,
+      "source": {
+        "metallicFactor": 14,
+        "baseColorTexture": 7,
+        "doubleSided": 2,
+        "baseColorFactor": 22,
+        "emissiveFactor": 3,
+        "emissiveTexture": 3,
+        "normalTexture": 3,
+        "roughnessFactor": 3,
+        "metallicRoughnessTexture": 3,
+        "occlusionTexture": 3
+      },
+      "ext": [
+        "KHR_materials_clearcoat",
+        "KHR_materials_unlit",
+        "KHR_texture_transform"
+      ],
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.61
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 1.86,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "metallicFactor": 14,
+          "baseColorTexture": 7,
+          "doubleSided": 2,
+          "baseColorFactor": 22,
+          "emissiveFactor": 3,
+          "emissiveTexture": 3,
+          "normalTexture": 3,
+          "roughnessFactor": 3,
+          "metallicRoughnessTexture": 3,
+          "occlusionTexture": 3
+        },
+        "geometry_nodes": 30,
+        "bytes": 385992,
+        "seconds": 0.59
+      },
+      "resize": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB exact resize would discard original material data.",
+        "seconds": 1.06
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/TextureTransformMultiTest/glTF-Binary"
+    },
+    "VertexColorTest.glb": {
+      "sha256": "58006bdcff8084339da0f6e24400160890638c16dbcb83c362ccaf150e8c6e10",
+      "bytes": 26220,
+      "source": {
+        "doubleSided": 1,
+        "baseColorTexture": 2,
+        "metallicFactor": 2,
+        "roughnessFactor": 2
+      },
+      "ext": null,
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.03
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.58,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "doubleSided": 1,
+          "baseColorTexture": 2,
+          "metallicFactor": 2,
+          "roughnessFactor": 2
+        },
+        "geometry_nodes": 3,
+        "bytes": 26168,
+        "seconds": 0.03
+      },
+      "resize": {
+        "ok": true,
+        "material": {
+          "doubleSided": 1,
+          "baseColorTexture": 2,
+          "metallicFactor": 2,
+          "roughnessFactor": 2
+        },
+        "geometry_nodes": 3,
+        "bytes": 26232,
+        "seconds": 0.01
+      },
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/VertexColorTest/glTF-Binary"
+    },
+    "assimp_quad.glb": {
+      "sha256": "d71f5a2bd4399edc96cefa8a8e7a90807fc0b27b8b5892e79bac4cc7bf5c99e6",
+      "bytes": 1420,
+      "source": {
+        "baseColorFactor": 1,
+        "metallicFactor": 1
+      },
+      "ext": [
+        "KHR_materials_specular",
+        "KHR_materials_volume",
+        "KHR_materials_ior",
+        "FB_ngon_encoding"
+      ],
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.01
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 0.27,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": true,
+        "material": {
+          "baseColorFactor": 1,
+          "metallicFactor": 1
+        },
+        "geometry_nodes": 3,
+        "bytes": 1240,
+        "seconds": 0.01
+      },
+      "resize": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB exact resize would discard original material data.",
+        "seconds": 0.01
+      },
+      "source_provenance": "本地自製六面四邊形立方體，以實際 Assimp 5.4 GLB2 exporter 產生，含 FB_ngon_encoding；非廠商私有檔。"
+    },
+    "coffeemat.glb": {
+      "sha256": "2cf091a8a32da5fc495f64beb02b1155fc57c0c9d3ef871ebce67981dedddf69",
+      "bytes": 4780672,
+      "source": {
+        "normalTexture": 2,
+        "occlusionTexture": 1,
+        "doubleSided": 2,
+        "baseColorTexture": 2,
+        "metallicRoughnessTexture": 1,
+        "metallicFactor": 1
+      },
+      "ext": [
+        "KHR_mesh_quantization",
+        "EXT_meshopt_compression",
+        "KHR_texture_transform",
+        "KHR_texture_basisu"
+      ],
+      "inspect": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 5.76
+      },
+      "preview-views": {
+        "ok": true,
+        "code": 0,
+        "message": "OK",
+        "seconds": 5.53,
+        "views": [
+          "iso",
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "export": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB decoded preview exceeds the safe rendering resource budget.",
+        "seconds": 0.34
+      },
+      "resize": {
+        "ok": false,
+        "code": 422,
+        "message": "GLB decoded preview exceeds the safe rendering resource budget.",
+        "seconds": 0.49
+      },
+      "source_url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/coffeemat.glb",
+      "source_provenance": "原始 gltfpack 0.15，Roman Red, CC-BY-4.0，KTX2 + Meshopt + quantization。"
+    }
+  },
+  "derived_reopen": {
+    "AlphaBlendModeTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 4.38
+    },
+    "AnisotropyBarnLamp-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 1.76
+    },
+    "BoxInterleaved-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.25
+    },
+    "BoxTexturedNonPowerOfTwo-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.43
+    },
+    "BoxVertexColors-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.32
+    },
+    "ClearCoatTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.94
+    },
+    "CompareNormal-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.37
+    },
+    "CompareSheen-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.71
+    },
+    "CompareTransmission-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 1.13
+    },
+    "DamagedHelmet-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 1.22
+    },
+    "MultiUVTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.62
+    },
+    "NegativeScaleTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.41
+    },
+    "NormalTangentMirrorTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.7
+    },
+    "NormalTangentTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.62
+    },
+    "SimpleInstancing-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.32
+    },
+    "TextureEncodingTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.73
+    },
+    "TextureTransformMultiTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 1.23
+    },
+    "VertexColorTest-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.47
+    },
+    "assimp_quad-export.glb": {
+      "ok": true,
+      "message": "OK",
+      "seconds": 0.24
+    },
+    "ABeautifulGame.glb-proxy-inspect": {
+      "ok": false,
+      "message": "Triangle budget exceeded",
+      "keys": []
+    },
+    "coffeemat.glb-proxy-inspect": {
+      "ok": false,
+      "message": "GLB decoded preview exceeds the safe rendering resource budget.",
+      "keys": []
+    }
+  },
+  "import_route": "Workspace / Robot Library actual current API validator uses preview-views interactionProxy=true and dimensionsMm; it does not require exact inspect for GLB. Evidence 21/21 preview on this private route."
+}

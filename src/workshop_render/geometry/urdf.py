@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import logging
 import os
 import posixpath
 import stat
@@ -485,10 +486,12 @@ def _articulate(data, values, scale):
     scene = tm.Scene()
     cache = {}
     faces = vertices = pixels = 0
+    fallback_links = 0
     for link in root.findall("link"):
         name = link.attrib["name"]
         part_index = 0
-        for visual in link.findall("visual"):
+        def append_visual(visual):
+            nonlocal faces, vertices, pixels, part_index
             geom = visual.find("geometry")
             require(geom is not None and len(geom) == 1)
             shape = geom[0]
@@ -534,6 +537,23 @@ def _articulate(data, values, scale):
                     mesh, node_name=f"{name}_{part_index}", transform=parent @ mesh_transform,
                 )
                 part_index += 1
+
+        for visual in link.findall("visual"):
+            append_visual(visual)
+        # Some vendor robot packages provide only the collision *mesh* for
+        # a physical link, or a line-only visual guide. If no visible triangle
+        # was authored for this link, render its collision mesh at the exact
+        # collision origin/scale instead of making the link disappear.
+        # Do not render dummy collision primitives or overlay collision on a
+        # valid visual. A broken/missing authored visual still fails above.
+        if part_index == 0:
+            for collision in link.findall("collision"):
+                if collision.find("geometry/mesh") is not None:
+                    append_visual(collision)
+            fallback_links += part_index > 0
+    if fallback_links:
+        logging.getLogger(__name__).info("urdf_collision_mesh_fallback links=%d", fallback_links)
+    scene.metadata["urdf_collision_mesh_fallback_links"] = fallback_links
     scene.metadata["urdf_glb_texture_pixels"] = pixels
     if not faces:
         raise ImportIssue(

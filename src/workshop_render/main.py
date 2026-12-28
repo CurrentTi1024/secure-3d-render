@@ -110,7 +110,11 @@ app.add_middleware(BoundedEgress)
 
 @app.get("/health/live")
 async def liveness():
-    # Never enqueue native work or read dependencies for liveness.
+    # Never enqueue native work or read dependencies for liveness. A native
+    # request that has exceeded the independent stall deadline is irrecoverable
+    # by the event loop alone; fail liveness so K8s can restart the process.
+    if getattr(app.state, "worker", _test_worker).stalled:
+        return business(503, "Render native worker stalled", status_code=503)
     return business(data={"alive": True})
 
 

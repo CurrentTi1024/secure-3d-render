@@ -69,3 +69,44 @@ GET /health/live 程序存活與 GET /health/ready native readiness 分開，舊
 - Khronos glTF-Sample-Assets 官方 7 model，實際本機 HTTP Uvicorn + multipart integrity，7/7 成功，49/49 七視角非空 PNG；每款 0.279–1.127 秒，非硬體或大場景 SLA。樣本僅驗證，不入產品庫。見 `docs/verification/glb-public-preview-20261228.json`。
 - 公司原始失敗模型與生產 K8s 尚未驗證。完整 VTK/容器 CI 結果獨立回報，不能用此短測替代生產壓測。
 - 完整 Render native pytest 回歸（VTK 9.7.3 EGL CPU）361/361 passed；原有兩項 aggregate preflight fixture 由無效 bytes 改為合法 core GLB（仍使用 mocked budget，確認 read 不被呼叫）。ruff 全 src/tests 通過；Docker CI 依遠端結果。
+
+
+### 2026-12-29 · GLB 匯入／保存、材質、URDF 連桿驗收
+
+隔離 Dot Cloud Linux、固定 Python requirements-prod（VTK 9.7.3 software EGL/llvmpipe，非公司 GPU/部署），Node 固定套件；完整 `PYTHONPATH=src VTK_DEFAULT_OPENGL_WINDOW=vtkEGLRenderWindow LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 VTK_SMP_MAX_THREADS=1 RENDER_DEVICE=auto python -m pytest -q -rs -p no:cacheprovider` **379 passed in 65.71s，0 skip**；`ruff check --no-cache src tests`、`git diff --check` 通過。
+
+- [21 組實際 GLB lifecycle](verification/glb-lifecycle-20261229.json)：Khronos 官方公開模型、Three coffeemat、實際 Assimp 5.4 FB_ngon exporter（自製 cube），**21/21 七視角（147 PNG，ISO 第一）**；standard exact inspect 20/21（匯入實際採 display preview-views，不以 exact inspect 判定）（ABeautifulGame repeated instances 為 1,499,072 faces，屬 display budget），core exact export **19/21** 且 19/19 重新開啟七視角（133 PNG），另外兩款 KTX2 超 exact texture capacity；單模型 resize **13/21 exact**，6 款 richer source metadata 與 2 款容量需 API 原檔＋logical scale，非檔案損壞。核心 `MultiUVTest` 保留 emissive texCoord、TEXCOORD_1 與 TANGENT。合成實際 Draco/Meshopt/WebP/Basis ETC1S/UASTC 及 combined-codec CI 測試經匯入、畫面、尺寸、組裝匯出及重開；損壞、外部 URI、未知 required negative cases 仍拒絕。
+- 原先 save/resize 不走 preview compatibility，實測 FB_ngon 等舊路徑可拒絕；統一後精確 core 衍生不走 LOD，也不透過 Trimesh 重新序列化靜態材質 UV。若 exact 校準可能丟掉原始作者 metadata，回專用診斷，不覆蓋來源；由 API 保留原檔。八項實際 VTK core PBR/alpha/normal/ORM/emissive 測試通過；非 base UV、切線、完整專有延伸等仍是近似預覽。原始公司 SAM3D GLB 未提供，測得 COLOR_0 等代表性輸出格式，未宣稱已跑 SAM3D model。
+- [10 個公開 URDF/連桿](verification/urdf-link-coverage-20261229.json)：實際 FANUC M710iC70、UR5 與既有 8 個 fixture，所有 authored visual links 均有面資料，70/70 七視角逐張檢查；相對 cee5978 昨日基準所有 link geometry counts/world bounds 相同。重現並修正 collision-mesh-only physical link、GLB camera 兼任幾何或 parent 的可漏畫情況；已確認原始 visual 遺失仍拒絕、不任意替換成碰撞盒。公司 M710iD/UR16e/其他指定原檔並未取得，不能稱已確認其精確異常根因。既有 MinIO 預覽 PNG 不會自動重建。
+- Basis/geometry 解碼分兩個短存活子程序；實測四張 2048² KTX2 transcode peak RSS 約 235 MiB，Coffeemat/ABeautifulGame geometry decode 各約 170/190 MiB（測試子程序峰值，並非整 Render Pod RSS），為避免 WASM 位址保留失敗採 2304/2560 MiB virtual address limit；Node heap/WASM/pixel/file/CPU budget 不取消。Coffeemat (50,855,936 original texture pixels) 和 ABeautifulGame (138,412,032) 可由較低 mip 顯示，exact 容量明確拒絕。正式 1CPU/2GiB cgroup 與 Docker release CI 尚待遠端驗證。
+- 裁切 native worker source/preview/apply replay（實際 VTK PNG、真 GLB）包含於全量回歸；雲端未掛有限 cgroup memory 檔及 Docker，因此不能把 synthetic ASGI gate 當正式啟用驗收。API/Frontend 同日分支協作，實際 deployment 仍須適用 2GiB gate 與真實素材。
+
+附加：display-capable inspect 的 source 面數上限與匯入保持 1.5M（exact 單體 1M 不變），900 個共用 geometry 實例累計 1,152,000 triangles 的原生回歸通過；不回超過 exact 上限的 optional proxy bytes。
+
+#### 2026-12-29 · 指定廠商原始公開 URDF 再驗證
+
+[13 款原廠／公開描述與逐連桿 baseline](verification/urdf-exact-vendor-20261229.json)：Universal Robots 官方 UR10、UR10e、UR12e、UR16e、UR15、UR18、UR17g-1300、UR18g-950；FANUC 官方 M-710iD/50M、P-350iA/45 左／右手；Kassow KR810、KR1018 為 b-robotized 公開 ROS2 描述（其 authored visual 為 collision STL）。以原始 Xacro 2.2.0 展開預設姿態，依原廠 package 路徑封裝原始 mesh，未重新建模。實際 HTTP ASGI Render multipart、完整性 header、VTK CPU catalog 七視角：**13/13、91/91 非空 PNG、101/101 authored visual links**，ISO 第一。UR16e 官方 `upperarm.dae` 存在一個空 geometry placeholder（position / normal accessor count=0，沒有 surface primitive），舊版把整個檔案判為錯誤；修正允許空 placeholder，不放寬非空 primitive 的索引驗證，整個無表面的模型仍拒絕。UR16e 修正後 7/7 links、129,620 triangles；其餘 12 款舊版與新版的逐連桿面數及 bounds 一致。公司曾上傳的 GLB-visual URDF 原檔未提供，不能由上述 DAE/STL 檔案推斷公司缺件均已根治；舊預覽不會自動重建。UR15／UR18 等 DAE 外部材質紋理非此 GLB core PBR 改動的範圍，此處驗證幾何完整而非所有 DAE 材質精確一致。原始廠商 mesh 與圖片未提交至 repository。
+
+完整 native pytest 重跑：380 passed in 70.33s，Ruff 全 src/tests 與 git diff --check 通過。
+
+### 2026-12-29 · 編輯與 Catalog 邊緣反鋸齒
+
+[實際三款廠商、三次 API 取樣、輸出尺寸、透明度分布、回應量及記憶體](verification/render-aa-20261229.json)：同一官方 UR16e、FANUC M-710iD/50M 和公開 Kassow KR810 URDF（之前的來源 revision），實際 CPU VTK EGL/llvmpipe、ASGI frame/preview-views multipart，before a313ce… 與 after。Editor 1000×700 透明 PNG+選取層 / 背景，面數 129,620 /72,589 /363,316 全保留，camera span/center 不變，邊緣非全透明／非全不透明像素由 0 變為有覆蓋樣本，無邊界裁切。前兩款 catalog 採樣 2→2.5×，密集 Kassow 仍 2×。兩點量測不分配放大 raster，native 點選及 camera replay、layer 對齊、重複實例採樣預算有真實回歸測試。相同高取樣原圖的 Lanczos 測試產生 1,402–1,579 個 BOX silhouette 外非零 alpha 像素，故保留 BOX coverage 避免 ringing。截圖 5× 最近鄰放大供對照（不是輸出本身的顯示比例）。
+
+CPU 1 執行緒取樣，兩次 warm frame 平均 UR16e 425→570ms、FANUC 286→523ms；密集 Kassow 約 2.10→2.29s（candidate 與其他測試並行，不能推定效能精確差值）。Peak Python RSS UR16e 489→550MiB、FANUC 443→507MiB、Kassow 1,070→1,150MiB。Catalog 768×540 未增加 wire raster；兩個中小模型 warm 約 908→954ms /624→852ms；密集模型維持 2× 採樣，時間波動不視作 SLA。雲端非 2GiB finite cgroup，數據不能代表 2GiB 正式壓測；保留 native admission=1、既有 scene face/object/texture budget 及 raster 2.8M cap。既存 MinIO PNG 不會自動重產。
+
+最終 adaptive 版全量 native 383 passed in 53.98s，0 skip，Ruff 與 git diff --check PASS。
+
+#### 2026-12-29 · 高頻 frame 成本優先（取代上一節 editor 2×）
+
+[原始實測與 policy matrix](verification/render-frame-cost-20261229.json)：原廠 UR16e、FANUC M-710iD/50M、公開 Kassow KR810 真實 selected editor frame 1000×700，native/1.25×/1.5× 各五次，PNG level2，相同幾何、camera、尺寸，首筆 cold；800×500 UR16e/FANUC native/1.25× 再比較。1000×700 的 1.25× UR16e 約 +34% warm median（同時雲端其他工作造成時間波動）及 +33MiB，FANUC 約 +39% 及 +37MiB。1.5× RSS 更高。因此依使用者並發優先原則，editor 不增加既有 700k raster budget，只有小 viewport、可精確 5:4 取樣、≤300k faces 時允許 1.25×；1000×700 或密集模型皆 native。800×500 兩組 modest AA warm median 約 +12%/+8%，覆蓋邊緣 282/276 pixels，低於原最大 framebuffer。Catalog 與一般七視角 AA 保留上一版。
+
+單 selected owner 即便有多個 link，可以重用已渲染 composite 作 layer 並用同尺寸全透明背景，native capture 3→1；多 owner 仍獨立三張圖。實際 opaque/BLEND PBR、native/1.25×、pick 回歸逐像素比對舊三 capture，三個公開原廠模型同 camera/raster 獨立交錯六次 draw 比對全部 RGBA 像素相等。只衡量 render 部分（不含 API 解碼等）：UR16e median 339→210ms，FANUC 225→176.5ms，Kassow 461→388ms。實際 API whole-process 峰值 RSS 在 final 1000×700 約 431/389/966MiB（前版 2× 實測為 550/507/1,150MiB，不把獨立環境時間直接相加或稱為正式 SLA）；800×500 約 434/388/927MiB。前端 Canvas2D 動畫與 response schema 保持不變，無新 mesh transfer。Native admission=1、幾何與材質預算仍維持；正式有限 2GiB/1CPU 及 30/75 使用者負載仍待驗收。
+
+最終成本優先版完整 native pytest：386 passed in 65.59s、0 skip；Ruff 與 git diff --check PASS。
+
+#### 2026-12-29 · 最終 Render 生產 review：native 卡住恢復
+
+既有 HTTP compute timeout 90s 不可安全中止 VTK C++ thread，stall deadline 120s 到時 readiness 原本為 503，而 liveness 仍 200，K8s 既有 livenessProbe 因此不能自動收回持續卡住的 Pod。修改 `PinnedWorker.stalled` 為既有受 lock 保護之 cached 執行狀態，不讀依賴或執行 native。liveness 僅對 sustained native stall（包含等於 deadline）HTTP 503，正常工作、啟動、drain 保持 200；readiness 語意不變。真 ASGI probe + pinned worker blocked event 回歸：deadline 前 200，deadline 503，未釋放 permit／不接新 work，原 task 真完成後 live/ready 200 且可領取下一個 slot。25 項 private transport/worker focused tests 通過。既有 K8s livenessProbe 路徑及 payload 無新增欄位，健康狀態 200 契約未變；Docker/Compose 健康狀態不會自動重啟 standalone 容器，仍須營運監督。上版 27a27d… 遠端 CI run 52356040947 已成功（native no skip、release image smoke、2GiB/1CPU surface-cut 密度驗收）。本版需重新完成 CI，隔離 cloud 無本機 Docker。
+
+全量 native 387 passed in 54.20s，0 skip；額外 intentional drain + stall 邊界兩個 focused probes 2/2 pass；Ruff / git diff --check PASS。

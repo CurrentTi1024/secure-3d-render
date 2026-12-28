@@ -62,12 +62,22 @@ class PinnedWorker:
         self.started = None
         self.draining = False
 
+    def _is_stalled(self):
+        # Call only while holding the worker state lock. HTTP timeout alone
+        # cannot interrupt a native C++ thread; a sustained stall must let the
+        # container supervisor restart the process.
+        return self.started is not None and monotonic() - self.started >= self.stall_timeout
+
+    @property
+    def stalled(self):
+        with self.lock:
+            # Startup lifecycle work and intentional shutdown are not stalls.
+            return not self.draining and self._is_stalled()
+
     @property
     def ready(self):
         with self.lock:
-            return not self.draining and (
-                self.started is None or monotonic() - self.started < self.stall_timeout
-            )
+            return not self.draining and not self._is_stalled()
 
     def execute(self, fn, *args):
         with self.lock:

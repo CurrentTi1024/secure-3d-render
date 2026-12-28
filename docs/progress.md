@@ -47,3 +47,12 @@ Render `feat/workbench-20261227-ap-prefix-rbac` 自 main `132a921` 建立。所�
 三倉共同：Render 私有 `frame` 接收 viewport，native PNG、projection/pick/measure 使用同一尺寸；Workbench API 驗證並轉傳；FE 以 ResizeObserver 取得實際畫布，非圖片反向決定布局。已在隔離雲端工作區提交候選，等待跨倉整合驗收及枝上推送；未碰公司開發機、不改 AI provider 介面。
 
 - 2026-12-28 / fix/workbench-20261228：GLB 靜態相容 adapter、Docker 固定版本依賴與回歸。公司失敗原檔未取得；未知 required codec 尚未驗證；外部 Image2CAD/Text2CAD 契約不變。
+
+
+## 2026-12-29 · fix/workbench-20261229（Render）
+
+修正靜態 GLB preview/exact save 解碼分流、FB_ngon/BasisU、core 材質 CPU 呈現、原始作者 metadata 保存與 UV/TANGENT core 衍生、ISO-first、URDF 全部 active surface 驗證及 collision mesh-only 近似 fallback。完整測試 379/379；21/21 真實 GLB 七視角、10/10 URDF 逐連桿。詳 [驗證](verification.md)。本分支與同日 API/Frontend 協作；正式公司 GLB/URDF 原檔、release Docker CI 與 cgroup 環境仍待確認；不直接合併 main，不做部署。
+
+- 2026-12-29 `fix/workbench-20261229`：Render 共用 CPU raster 邊緣 AA 改善；editor 高頻最後一幀以 native 為主、符合原 700k raster／30 萬面及精確比例時 1.25×，單 owner 重用 layer、catalog 中小模型 2.5×／密集維持 2×，Canvas2D 動畫圖層、viewport/pick/measure 與 API 契約不變。真實三款廠商前後對照及資源數據見 verification；待有限 2GiB/1CPU 及公司素材驗收。
+
+- 2026-12-29 最終 production review：修正 sustained native stall 無法被既有 K8s liveness 自動回收的缺口。正常工作/啟動/drain 不受影響；待遠端 CI。
