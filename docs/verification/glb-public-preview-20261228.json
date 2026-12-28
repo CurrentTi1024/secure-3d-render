@@ -1,0 +1,58 @@
+[
+  {
+    "model": "Avocado",
+    "code": 0,
+    "message": "OK",
+    "views": 7,
+    "all_nonempty": true,
+    "seconds": 0.948
+  },
+  {
+    "model": "BoxTextured",
+    "code": 0,
+    "message": "OK",
+    "views": 7,
+    "all_nonempty": true,
+    "seconds": 0.279
+  },
+  {
+    "model": "BoxTexturedNonPowerOfTwo",
+    "code": 0,
+    "message": "OK",
+    "views": 7,
+    "all_nonempty": true,
+    "seconds": 0.311
+  },
+  {
+    "model": "DamagedHelmet",
+    "code": 0,
+    "message": "OK",
+    "views": 7,
+    "all_nonempty": true,
+    "seconds": 0.489
+  },
+  {
+    "model": "SheenChair",
+    "code": 0,
+    "message": "OK",
+    "views": 7,
+    "all_nonempty": true,
+    "seconds": 0.97
+  },
+  {
+    "model": "SpecGlossVsMetalRough",
+    "code": 0,
+    "message": "OK",
+    "views": 7,
+    "all_nonempty": true,
+    "seconds": 0.868
+  },
+  {
+    "model": "ToyCar",
+    "code": 0,
+    "message": "OK",
+    "views": 7,
+    "all_nonempty": true,
+    "seconds": 1.127
+  }
+]

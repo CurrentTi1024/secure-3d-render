@@ -1,5 +1,6 @@
 """Validate, resolve and render private scene assets on the pinned worker."""
 
+import time
 from collections import Counter
 
 import numpy as np
@@ -15,6 +16,7 @@ from .geometry.assembly import (
     assemble,
 )
 from .geometry.glb import binary, inspect_glb, posed, read, require, resized
+from .geometry.preview_compat import GLB_COMPAT_BUDGET, prepare_render_glb
 from .geometry.proxy import optional_proxy
 from .geometry.scene_budget import display_scene
 from .protocol import PREVIEW_ACTIONS, validate_options
@@ -38,6 +40,20 @@ def compute(action, opts, payloads):
     if action in {"inspect", "resize"}:
         require(len(payloads) == 1 and not rigs, "Expected a static asset")
     proxy_request = opts.get("interactionProxy") is True
+    # Import/seven views and ordinary canvas frames accept canonical preview
+    # representations of standard extended GLBs. Original object bytes stay
+    # untouched in Workbench storage; exact geometry mutation/export remains
+    # governed by its separate authored-format contract.
+    if action in PREVIEW_ACTIONS or action in {"frame", "inspect"}:
+        deadline = time.monotonic() + 35
+        compatible = {}
+        decoded_size = 0
+        for key, raw in payloads.items():
+            result = raw if key in rigs else prepare_render_glb(raw, opts.get("cacheScope"), deadline=deadline)
+            decoded_size += len(result)
+            require(decoded_size <= 64*1024**2, GLB_COMPAT_BUDGET)
+            compatible[key] = result
+        payloads = compatible
     if proxy_request and action != "inspect":
         require(
             (action in PREVIEW_ACTIONS or action == "frame") and not opts.get("points"),

@@ -118,10 +118,10 @@ def test_private_import_and_seven_view_preview_preserve_core(monkeypatch):
                     image = Image.open(io.BytesIO(base64.b64decode(raster)))
                     assert image.mode == "RGBA" and image.size == renderer.PREVIEW_SIZE
                     np.testing.assert_array_equal(image, Image.open(io.BytesIO(base64.b64decode(baseline["data"]["views"][view]))))
-            bad = extend(original, required=True)
+            bad = extend(original, name="VENDOR_unknown_geometry", required=True)
             result = await call("inspect", "model.glb", bad)
-            assert result["code"] == 422 and result["message"] == GLB_EXTENSION
+            assert result["code"] == 422 and result["message"] == "GLB requires an extension without a supported preview decoder."
             result = await call("rig", "model.zip", archive(bad))
-            assert result["code"] == 422 and GLB_EXTENSION in result["message"]
+            assert result["code"] == 422 and "GLB requires an extension without a supported preview decoder." in result["message"]
 
     asyncio.run(scenario())

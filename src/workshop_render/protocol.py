@@ -54,6 +54,15 @@ def validate_options(opts, action, views):
     allowed = {"rigs", "nodes"}
     if action in PREVIEW_ACTIONS or action == "frame":
         allowed |= {"interactionProxy", "cacheScope"}
+    if action == "frame":
+        allowed.add("viewport")
+        viewport = opts.get("viewport", [1000, 700])
+        require(
+            isinstance(viewport, list) and len(viewport) == 2
+            and all(type(n) is int and 64 <= n <= 1600 for n in viewport)
+            and viewport[0] * viewport[1] <= 700_000,
+            "Invalid frame viewport",
+        )
     if action == "preview-views":
         allowed.add("catalogQuality")
         require(type(opts.get("catalogQuality", False)) is bool, "Invalid catalog quality option")

@@ -212,7 +212,7 @@ def pixel_coordinates(x, y, width, height):
 
 
 def render(scene, opts):
-    size = (W, H)
+    size = tuple(opts.get("viewport", (W, H)))
     with scene_renderer(scene, size) as (target, ren, owners, links):
         view = opts["view"]
         direction, right, up, span, center = set_camera(ren, scene, view, opts)
@@ -222,7 +222,7 @@ def render(scene, opts):
         for x, y in points:
             picker = vtk.vtkCellPicker()
             picker.SetTolerance(1e-6)
-            px, py = pixel_coordinates(x, y, W, H)
+            px, py = pixel_coordinates(x, y, *size)
             if not (picker.Pick(px, py, 0, ren) and picker.GetActor() in owners):
                 raise NoSurface
             selected = owners[picker.GetActor()]

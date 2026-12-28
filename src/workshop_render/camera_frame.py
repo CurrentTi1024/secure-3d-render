@@ -34,7 +34,10 @@ def camera_frame(bounds, view, opts, *, true_isometric=False):
     right /= np.linalg.norm(right)
     up = np.cross(direction, right)
     extent = bounds[1] - bounds[0]
-    span = opts.get("span", 0) / 1000 or max(float(np.linalg.norm(extent)) * 1.12, 0.01)
+    width, height = opts.get("viewport", (W, H))
+    # ParallelScale is vertical. In fit mode also reserve horizontal room on
+    # portrait displays; explicit camera replays must never auto-refit.
+    span = opts.get("span", 0) / 1000 or max(float(np.linalg.norm(extent)) * 1.12, 0.01) * max(1, height / width)
     center = np.array(opts["center"]) / 1000 if opts.get("span") else bounds.mean(axis=0)
     # All returned cameras must also be valid replay requests.
     require(

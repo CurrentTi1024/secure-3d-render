@@ -15,3 +15,6 @@ __pycache__/
 build/
 dist/
 .coverage
+glb_compat/node_modules/
+
+/glb_compat/node_modules

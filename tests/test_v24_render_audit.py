@@ -114,7 +114,7 @@ def test_exact_scene_counts_hidden_decodes_and_expanded_attributes(monkeypatch):
 
     monkeypatch.setattr(scene, "read", never_decode)
     with pytest.raises(ValueError, match="vertex or visual budget"):
-        scene.compute("frame", opts, {"a": b"x", "b": b"y"})
+        scene.compute("frame", opts, {"a": fixture("block"), "b": fixture("block")})
 
 
 

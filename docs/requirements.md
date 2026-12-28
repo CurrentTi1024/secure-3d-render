@@ -33,3 +33,6 @@
 ### 已於獨立功能分支驗證的 GLB 裁切需求（2026-12-25）
 
 使用者可在真實正交圖選擇矩形、圓／橢圓或多邊形套索，調整深度並預覽前後結果；不必輸入座標。只支援合格 Image/Video 產生 GLB 的表面裁切，不新增孔壁/底面、不下載模型，不影響 URDF；失敗保持原檔。詳見 [功能契約與限制](surface-prism-v2.md)。預設 off，未合併 main。
+
+### 2026-12-28 GLB 預覽相容性
+GLB 預覽不以 extension 白名單拒絕有完整 core fallback 的合法靜態模型；支援常見 Draco、Meshopt、quantization、WebP、UV transform 及 GPU instancing。保留原始上傳檔案，不修改 MinIO 原始 object；外部資源、無法解碼的必需 geometry/texture extension、非靜態 CAD、壞檔、資源超限必須明確回報，不能製造假預覽。精確拓撲修改和匯出仍以其獨立格式契約為準。

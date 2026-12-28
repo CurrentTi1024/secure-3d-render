@@ -23,3 +23,5 @@ GLB 視覺裁切採用 surface-prism-v2 canonical 投影 ID + 簡單閉合 2D �
 ## 2026-12-28：GLB 可選材質相容性
 
 只允許經明確 allowlist 的 optional material-only extensions，且須宣告在 extensionsUsed，僅附於 materials。保留原始檔，暫時解碼副本採標準 glTF core fallback；不執行 extension handler，以防未計入貼圖／解碼預算。原始 extension 外觀非 VTK 承諾，required/未知/幾何/UV/外部 URI 仍拒絕。禁止以 relax validation 或改檔名替代驗證。
+
+- 2026-12-28：取消預覽路徑 blanket extension rejection，已知 geometry codec 解碼後再嚴格驗證。原始資產不重寫，精確編輯與輸出不以近似 preview 代替；實際資源限額不取消。

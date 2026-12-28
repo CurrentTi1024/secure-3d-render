@@ -1,5 +1,12 @@
 # Use an approved immutable base digest via --build-arg PYTHON_BASE for release.
 ARG PYTHON_BASE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+ARG NODE_BASE=node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+FROM ${NODE_BASE} AS glb-compat
+WORKDIR /glb_compat
+COPY glb_compat/package*.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY glb_compat/normalize.mjs ./
+
 FROM ${PYTHON_BASE}
 
 WORKDIR /app
@@ -11,6 +18,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src \
     GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1 \
     VTK_SMP_MAX_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 WORKER_MAX_INFLIGHT=1 \
     WORKER_HARD_EXIT_ON_STALL=1
+COPY --from=glb-compat /usr/local/bin/node /usr/local/bin/node
+COPY --from=glb-compat /glb_compat /app/glb_compat
 COPY src ./src
 USER 10001:10001
 EXPOSE 8921

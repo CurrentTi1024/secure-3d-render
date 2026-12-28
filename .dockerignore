@@ -5,3 +5,8 @@
 !src/**
 **/__pycache__/
 **/*.pyc
+
+!glb_compat/
+!glb_compat/package.json
+!glb_compat/package-lock.json
+!glb_compat/normalize.mjs

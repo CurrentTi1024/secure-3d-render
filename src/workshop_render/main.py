@@ -23,6 +23,7 @@ from . import renderer, surface_edit
 from .errors import InvalidInput, NoSurface
 from .geometry import urdf
 from .geometry.glb import GLB_SAFE_DIAGNOSTICS, MAX_BYTES, require
+from .geometry.preview_compat import GLB_COMPAT_DIAGNOSTICS, GLBCompatibilityUnavailable
 from .ingress_integrity import AssetIntegrityError, body_diagnostic, read_asset
 from .internal_auth import configured_api_key, key_matches
 from .protocol import PREVIEW_ACTIONS, alias, validate_options
@@ -402,6 +403,9 @@ async def run(action: str, request: Request):
         except surface_edit.SurfaceChildUnavailable:
             return business(503, "Surface cut worker timed out or unavailable", status_code=503,
                             headers={"Retry-After": "1"})
+        except GLBCompatibilityUnavailable:
+            return business(503, "GLB preview decoder is temporarily unavailable.", status_code=503,
+                            headers={"Retry-After": "1"})
         except InvalidInput as exc:
             # The public error intentionally hides model details. Record only
             # code-owned function names/line numbers, never exception text or
@@ -418,7 +422,7 @@ async def run(action: str, request: Request):
                 ",".join(locations),
             )
             detail = str(exc)
-            if detail in GLB_SAFE_DIAGNOSTICS or detail in {
+            if detail in GLB_SAFE_DIAGNOSTICS | GLB_COMPAT_DIAGNOSTICS or detail in {
                 "Scene triangle budget exceeded",
                 "Scene texture pixel budget exceeded",
                 "Scene vertex or visual budget exceeded",

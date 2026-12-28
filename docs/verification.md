@@ -57,3 +57,15 @@ GET /health/live 程序存活與 GET /health/ready native readiness 分開，舊
 - 既有八個廠商 fixture ZIP 實際 native URDF articulate 8/8：Go2 398632/42/12，KUKA 8942/8/7，model 14758/8/7，OMX-F 113976/10/6，OMY-3M 367708/9/6，OpenManipulatorX 81656/9/5，Panda 102759/13/8，xArm6 100890/15/7（triangle/link/control）。公司原檔未提供，不能宣稱 UR5.zip 已驗證。
 
 - 完整 Linux EGL/llvmpipe 回歸 354 passed in 22.77s、0 skip；Ruff 全 src/tests 及 git diff --check PASS。未重建正式 Docker image，也未接觸公司環境。
+
+## 2026-12-28 · 互動畫布 viewport 協商
+
+- 隔離 Linux Dot Cloud，Python 3.12、VTK 9.6.0 EGL/llvmpipe CPU：`pytest -q tests/test_frame_viewport.py tests/test_render.py tests/test_v24_contract.py` **23 passed**。真實原生 Render multipart ASGI 端點，1200×500、400×1000、700×700、預設1000×700，逐張解碼 composite/bg/layer；透明邊界無裁切、同一相機重放 PNG 一致、pick 命中、mm 量測與實際 raster 高度吻合；拒絕超限、非整數及布林尺寸。
+- 獨立 loopback-only 真實 Uvicorn HTTP → 既有 API `PostRenderClient(strict=True)`，強 X-API-Key + per-file SHA256/bytes 完整性，health ready/backend=llvmpipe；三種比例 6 次實際 frame/pick 全成功，原生相機精確可重放。服務已結束。
+- API 輸入/嚴格輸出回歸 **43 passed**；前端 `npm run check`（Prettier/TS/78 unit）與 build 及真 Chromium editor synthetic-contract E2E 通過（量測、切換 desktop/mobile raster、gallery、保存）。瀏覽器 synthetic 資產與 real Render HTTP 是獨立測試，不宣稱 PG/MinIO/公司全鏈驗證；正式公司環境及其他分支整合待驗。
+
+### 2026-12-28 GLB 相容性實測
+- Cloud Linux VTK 9.7.3 EGL CPU：新 codec + 原生七視角 + 原本 optional materials + viewport 13/13 通過（真實 Draco/Meshopt/WebP/UV transform 解碼與 URDF 包內 Draco visual；無 mock 渲染）。
+- Khronos glTF-Sample-Assets 官方 7 model，實際本機 HTTP Uvicorn + multipart integrity，7/7 成功，49/49 七視角非空 PNG；每款 0.279–1.127 秒，非硬體或大場景 SLA。樣本僅驗證，不入產品庫。見 `docs/verification/glb-public-preview-20261228.json`。
+- 公司原始失敗模型與生產 K8s 尚未驗證。完整 VTK/容器 CI 結果獨立回報，不能用此短測替代生產壓測。
+- 完整 Render native pytest 回歸（VTK 9.7.3 EGL CPU）361/361 passed；原有兩項 aggregate preflight fixture 由無效 bytes 改為合法 core GLB（仍使用 mocked budget，確認 read 不被呼叫）。ruff 全 src/tests 通過；Docker CI 依遠端結果。

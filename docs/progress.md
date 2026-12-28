@@ -41,3 +41,9 @@ Render `feat/workbench-20261227-ap-prefix-rbac` 自 main `132a921` 建立。所�
 ## 2026-12-28：公司聯調 GLB 匯入相容性修正（候選分支）
 
 在隔離 Linux 以合成 GLB 與 URDF+GLB+STL 重現：已支援的 static binary GLB 因可選 KHR_materials_specular 一律被拒絕，修正為允許已知、僅限材質的非必需 extension，VTK 渲染核心 fallback；保留原始檔、貼圖／幾何預算及安全限制，不開放 required／未知／幾何壓縮／外部 URI。回傳安全且可操作的原因。精確公司 GLB 及 UR5.zip 未提供，實際檔案仍須交叉驗證。詳見 [驗證](verification.md)。
+
+### 2026-12-28 · 互動畫布尺寸同步（fix/workbench-20261228）
+
+三倉共同：Render 私有 `frame` 接收 viewport，native PNG、projection/pick/measure 使用同一尺寸；Workbench API 驗證並轉傳；FE 以 ResizeObserver 取得實際畫布，非圖片反向決定布局。已在隔離雲端工作區提交候選，等待跨倉整合驗收及枝上推送；未碰公司開發機、不改 AI provider 介面。
+
+- 2026-12-28 / fix/workbench-20261228：GLB 靜態相容 adapter、Docker 固定版本依賴與回歸。公司失敗原檔未取得；未知 required codec 尚未驗證；外部 Image2CAD/Text2CAD 契約不變。

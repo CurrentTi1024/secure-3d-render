@@ -184,10 +184,10 @@ def test_exact_preflight_rejects_combined_budget_before_decode(monkeypatch):
     monkeypatch.setattr(scene, "inspect_glb", lambda *a, **k: DecodeBudget(900_000, 0, 3, 1, 3, 1, 72))
     options = {"nodes": [node("a", "a"), node("b", "b")], "view": "front"}
     with pytest.raises(ValueError, match="Scene triangle budget exceeded"):
-        compute("frame", options, {"a": b"x", "b": b"y"})
+        compute("frame", options, {"a": fixture("block"), "b": fixture("block")})
     monkeypatch.setattr(scene, "inspect_glb", lambda *a, **k: DecodeBudget(12, 20_000_000, 3, 1, 3, 1, 72))
     with pytest.raises(ValueError, match="Scene texture pixel budget exceeded"):
-        compute("frame", options, {"a": b"x", "b": b"y"})
+        compute("frame", options, {"a": fixture("block"), "b": fixture("block")})
 
 
 def test_native_metadata_cache_scopes_pose_and_eviction(monkeypatch):

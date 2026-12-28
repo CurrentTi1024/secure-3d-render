@@ -370,8 +370,10 @@ def mesh_file(name, data):
 
 
 def decode_glb_visual(data):
+    from .preview_compat import GLB_COMPAT_DIAGNOSTICS, prepare_render_glb
+
     try:
-        src, pixels = read_visual_mesh(data, max_texture_pixels=MAX_GLB_MESH_PIXELS,
+        src, pixels = read_visual_mesh(prepare_render_glb(data), max_texture_pixels=MAX_GLB_MESH_PIXELS,
                                        max_vertices=1_500_000)
         parts = []
         rendered_pixels = 0
@@ -393,7 +395,7 @@ def decode_glb_visual(data):
     except (ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError, OSError) as exc:
         message = "Use a valid static GLB visual mesh with embedded resources within texture limits."
         # Only stable diagnostics owned by our validation boundary are exposed.
-        if isinstance(exc, InvalidInput) and str(exc) in GLB_SAFE_DIAGNOSTICS:
+        if isinstance(exc, InvalidInput) and str(exc) in GLB_SAFE_DIAGNOSTICS | GLB_COMPAT_DIAGNOSTICS:
             message += " " + str(exc)
         raise ImportIssue(message) from exc
 

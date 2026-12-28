@@ -23,7 +23,7 @@ flowchart LR
 - actions：inspect、resize、urdf、rig、frame、preview-views、export；preview-six 暫為原生舊客戶和六張歷史資產的相容路徑，非新設計。JSON code/message/data，成功 binary 只在 private resize/export/urdf/demo/surface-cut-derive；HTTP transport errors 保留。嚴格 multipart、JSON、有限數值、Content-Length 及資產 size/SHA；RENDER_REQUIRE_ASSET_INTEGRITY=1 在內部 caller 對齊後啟用。摘要不符先拒絕再執行 native，明確 precompute HTTP503 + X-Render-Reject-Reason: asset-integrity，只有 caller 按其現行有限次重試規則重送。
 - GLB 為靜態自包含，不取外部 URL。URDF 可獨立內置幾何，或包含唯一已展開 URDF 與依賴的 ZIP/未加密 7z；相依路徑必須唯一合法。GLB/DAE/STL/OBJ/PLY 視覺網格支援範圍、材質與座標見 [技術鏈路](technical-pipeline.md)、[URDF 示例](urdf-worked-example.md) 及 [封裝規則](urdf-archives.md)。
 - 場景 API 座標 mm、Euler 角度 deg；內部 GLB m、Y-up、+Z-front；URDF source m/rad，ROS Z-up 轉 Y-up。FK Tchild=Tparent×Torigin×Tjoint，支援 fixed/revolute/continuous/prismatic 與有效 mimic，工具依指定父連桿跟隨。量測為同一 scene/revision、同相機的兩個可見表面點間 Euclidean distance，無命中不回 0mm。不做 IK、物理碰撞或實機控制。
-- 新 preview-views 渲染 front、back、left、right、top、bottom、iso 共七張 PNG；標準輸出 512×360，Robot Library 單節點匯入以私有 catalogQuality=true 產生 768×540 RGBA（2× supersampling，超 7 MiB base64 集合時整組降為 512×360，不改視角數）；舊資產不自動重建。前六方向保留精確相機及原畫面，top/bottom up=-Z；iso 自正 XYZ 等軸正交視角。互動 frame 為 1000×700，舊 editor iso preset 不變。可選背景/選中層及有限相機 metadata 實現 2D 拖曳，解碼後原子換幀。
+- 新 preview-views 渲染 front、back、left、right、top、bottom、iso 共七張 PNG；標準輸出 512×360，Robot Library 單節點匯入以私有 catalogQuality=true 產生 768×540 RGBA（2× supersampling，超 7 MiB base64 集合時整組降為 512×360，不改視角數）；舊資產不自動重建。前六方向保留精確相機及原畫面，top/bottom up=-Z；iso 自正 XYZ 等軸正交視角。互動 frame 採實際 CSS viewport 比例（每軸 64..1600，最大 700000 像素，省略維持 1000×700）；縱向 span 為 mm，auto fit 同時包含橫向界限，精確 pick/measure 使用同一 viewport 與相機。舊 editor iso preset 與獨立裁切/七視角固定投影不變。可選背景/選中層及有限相機 metadata 實現 2D 拖曳，解碼後原子換幀。
 
 ## 資源預算與動態 LOD
 
@@ -77,3 +77,6 @@ src/workshop_render/main.py 統一 HTTP 邊界；protocol.py/strict_json.py/ingr
 ## GLB 真實正交影像裁切（2026-12-25 功能分支）
 
 surface-prism-v2 以 canonical source PNG + projectionId 將瀏覽器 2D 框選映射至模型 authored frame，使用有深度的矩形、圓／橢圓或簡單凹多邊形 prism，僅移除表面。共用 GLB writer，保留材質、UV、SHA/revision fence、anchor 守衛、native 資源限制。完整 [私有契約與流程](surface-prism-v2.md)，正式服務預設關閉，V1 留作相容，不提供 solid cavity。
+
+### 2026-12-28 GLB preview compatibility
+原始 GLB → framing/URI/graph/decoded budget preflight → 已知壓縮/UV/instancing 由離線固定版本 Node/WASM 子進程解碼（每檔最多 28s，場景轉換累計 35s 減少服務卡死風險）→ Python/WebP PNG conversion → 既有核心 geometry/texture 檢查 → VTK preview/inspect/frame。原檔不被改寫。未知 optional extension 僅當 core fallback 驗證通過才忽略；物理材質預覽採 base-color 近似，非完整 glTF PBR。未知 required codec（如無 fallback 的 BasisU/KTX2）、動畫、skin、morph 不假裝支援；對應診斷區分資料、資源及暫時不可用。
