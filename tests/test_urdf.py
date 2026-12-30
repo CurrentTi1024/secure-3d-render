@@ -1,6 +1,7 @@
 import io
 from zipfile import ZipFile
 
+import numpy as np
 import pytest
 import trimesh as tm
 from defusedxml.common import DefusedXmlException
@@ -40,11 +41,73 @@ def test_unsupported_joint_type_has_actionable_error():
         convert(xml)
 
 
-def test_negative_visual_scale_has_actionable_error():
+@pytest.mark.parametrize("scale", [(-2, 1, 3), (2, -1, -3), (-2, -1, -3)])
+def test_mirrored_visual_preserves_world_geometry_and_winding(scale):
+    from workshop_render.geometry.urdf import articulate
+
+    # Deliberately asymmetric fixture to distinguish true reflection from
+    # abs(scale), not merely similar dimensions on a symmetric box.
+    source = tm.creation.box(extents=[.1, .2, .3])
+    source.apply_translation([.05, .2, .15])
+    mesh = source.export(file_type="stl")
+    xml = robot('<mesh filename="mesh.stl" scale="%s"/>' % " ".join(map(str, scale)))
+    raw = package(xml, "kit/mesh.stl", mesh)
+    scene, links, controls = articulate(raw)
+    assert list(links) == ["base"] and not controls
+    expected = source.copy()
+    expected.apply_transform(links["base"] @ np.diag([*scale, 1]))
+    actual = scene.to_geometry()
+    assert actual.bounds == pytest.approx(expected.bounds)
+    assert actual.volume == pytest.approx(expected.volume)
+    assert actual.is_winding_consistent
+    assert actual.volume > 0
+    assert all(np.linalg.det(scene.graph[node][0][:3, :3]) > 0
+               for node in scene.graph.nodes_geometry)
+    # Exercise private URDF conversion and GLB ingestion, not only FK math.
+    saved = read(convert(raw))
+    assert saved.extents == pytest.approx(expected.extents)
+    assert saved.to_geometry().volume == pytest.approx(expected.volume)
+    # Cached source geometry is unchanged by applying reflection to a copy.
+    original, _, _ = articulate(package(
+        robot('<mesh filename="mesh.stl"/>'), "kit/mesh.stl", mesh
+    ))
+    assert original.to_geometry().volume == pytest.approx(source.volume)
+
+
+def test_zero_visual_scale_is_not_supported():
     mesh = tm.creation.box().export(file_type="stl")
-    xml = robot('<mesh filename="mesh.stl" scale="-1 1 1"/>')
-    with pytest.raises(ValueError, match="mesh scale must be positive"):
+    xml = robot('<mesh filename="mesh.stl" scale="0 1 1"/>')
+    with pytest.raises(ValueError, match="mesh scale must be nonzero"):
         convert(package(xml, "kit/mesh.stl", mesh))
+
+
+def test_zip_keeps_arbitrary_inert_attachments_without_opening_them():
+    from workshop_render.geometry.urdf import bundle
+
+    nested = io.BytesIO()
+    with ZipFile(nested, "w") as z:
+        # Inner path traversal cannot escape: the attachment is never parsed.
+        z.writestr("../../not-expanded", b"unsafe if extracted")
+    content = nested.getvalue()
+    out = io.BytesIO()
+    xml = robot('<box size="1 2 3"/>')
+    attachments = {
+        "firmware.py": b'raise RuntimeError("must not execute")',
+        "metadata.json": b'{"arbitrary":"application metadata"}',
+        "backup.zip": content,
+        "manual.pdf": b"%PDF-inert",
+        "payload.unknown": content,
+        "empty.txt": b"",
+    }
+    with ZipFile(out, "w") as z:
+        z.writestr("robot.urdf", xml)
+        for name, data in attachments.items():
+            z.writestr(name, data)
+    _, _, files = bundle(out.getvalue())
+    assert {name: files[name] for name in attachments} == attachments
+    assert read(convert(out.getvalue())).extents == pytest.approx([1, 3, 2])
+    with pytest.raises(ValueError, match="Use STL, OBJ"):
+        convert(package(robot('<mesh filename="backup.zip"/>'), "kit/backup.zip", content))
 
 
 def test_joint_origin():

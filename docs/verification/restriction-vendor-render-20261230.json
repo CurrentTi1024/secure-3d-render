@@ -1,0 +1,725 @@
+{
+  "env": "Isolated cloud Linux; direct private HTTP ASGI, VTK EGL/CPU; existing public vendor source packages, no formal cgroup SLA. Original package retained, modified copies add inert attachments in memory only.",
+  "models": {
+    "UR16e": {
+      "result": "PASS, 7/7 identical decoded image pixels, link/control and triangle counts unchanged",
+      "original": {
+        "name": "original",
+        "source_sha256": "d95a94837390a076e5b6d388b02872ca307bba795e5889514a87848609490b78",
+        "links": [
+          "world",
+          "base_link",
+          "base",
+          "base_link_inertia",
+          "shoulder_link",
+          "upper_arm_link",
+          "forearm_link",
+          "wrist_1_link",
+          "wrist_2_link",
+          "wrist_3_link",
+          "flange",
+          "tool0",
+          "ft_frame"
+        ],
+        "controls": [
+          {
+            "name": "shoulder_pan_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "shoulder_lift_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "elbow_joint",
+            "type": "revolute",
+            "lower": -3.141592653589793,
+            "upper": 3.141592653589793,
+            "default": 0.0
+          },
+          {
+            "name": "wrist_1_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "wrist_2_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "wrist_3_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          }
+        ],
+        "rendered_triangles": 129620,
+        "views": {
+          "iso": {
+            "pixel_sha256": "08b95f5995c7d3283693b870e8ef7df419a178ebbb0efb74a58a0858da9377c5",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "front": {
+            "pixel_sha256": "b39a813e916ca08dcb600ed104658ebadfd814c6060dd5389e7ad9ef1ce1f5e7",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "back": {
+            "pixel_sha256": "4090c15fdded95b6ab11431f2020cacbcae01f00ae2b803018792fede656be7f",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "left": {
+            "pixel_sha256": "ddeecf28f4f7e272841ed0b6da6722ba6a6cf22933f8240701ce112ff31aaeb4",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "right": {
+            "pixel_sha256": "b1e61a99e94db2b049cc1b5da8fd56180a3eeea43211068716d5c810b82ca073",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "top": {
+            "pixel_sha256": "023d4ae94f8c6e14fac15ca0b445d74b5306c1c496f3c2442aa73f0270ec820c",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "bottom": {
+            "pixel_sha256": "7effe954e43a6d1b4fa294b126d6139a2c5bb937838e828eccf4167056fe1bab",
+            "size": [
+              768,
+              540
+            ]
+          }
+        },
+        "elapsed_s": 8.83
+      },
+      "opaque_annex": {
+        "name": "opaque_annex",
+        "source_sha256": "6b2b5c3d7292750a0c22c8bfd9753085a716121d6cbcf0909ea001b9dd196dc6",
+        "links": [
+          "world",
+          "base_link",
+          "base",
+          "base_link_inertia",
+          "shoulder_link",
+          "upper_arm_link",
+          "forearm_link",
+          "wrist_1_link",
+          "wrist_2_link",
+          "wrist_3_link",
+          "flange",
+          "tool0",
+          "ft_frame"
+        ],
+        "controls": [
+          {
+            "name": "shoulder_pan_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "shoulder_lift_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "elbow_joint",
+            "type": "revolute",
+            "lower": -3.141592653589793,
+            "upper": 3.141592653589793,
+            "default": 0.0
+          },
+          {
+            "name": "wrist_1_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "wrist_2_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "wrist_3_joint",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          }
+        ],
+        "rendered_triangles": 129620,
+        "views": {
+          "iso": {
+            "pixel_sha256": "08b95f5995c7d3283693b870e8ef7df419a178ebbb0efb74a58a0858da9377c5",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "front": {
+            "pixel_sha256": "b39a813e916ca08dcb600ed104658ebadfd814c6060dd5389e7ad9ef1ce1f5e7",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "back": {
+            "pixel_sha256": "4090c15fdded95b6ab11431f2020cacbcae01f00ae2b803018792fede656be7f",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "left": {
+            "pixel_sha256": "ddeecf28f4f7e272841ed0b6da6722ba6a6cf22933f8240701ce112ff31aaeb4",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "right": {
+            "pixel_sha256": "b1e61a99e94db2b049cc1b5da8fd56180a3eeea43211068716d5c810b82ca073",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "top": {
+            "pixel_sha256": "023d4ae94f8c6e14fac15ca0b445d74b5306c1c496f3c2442aa73f0270ec820c",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "bottom": {
+            "pixel_sha256": "7effe954e43a6d1b4fa294b126d6139a2c5bb937838e828eccf4167056fe1bab",
+            "size": [
+              768,
+              540
+            ]
+          }
+        },
+        "elapsed_s": 3.26
+      }
+    },
+    "FANUC_M710iD_50M": {
+      "result": "PASS, 7/7 identical decoded image pixels, link/control and triangle counts unchanged",
+      "original": {
+        "name": "original",
+        "source_sha256": "bb3cf6c9f17c47878c4e97607a98f350be8244a368912c5cbb0a78303627c970",
+        "links": [
+          "world",
+          "base_link",
+          "wbase",
+          "J1_link",
+          "J2_link",
+          "J3_link",
+          "J4_link",
+          "J5_link",
+          "J6_link",
+          "flange",
+          "ee_link",
+          "fanuc_flange"
+        ],
+        "controls": [
+          {
+            "name": "J1",
+            "type": "revolute",
+            "lower": -3.2288591161895095,
+            "upper": 3.2288591161895095,
+            "default": 0.0
+          },
+          {
+            "name": "J2",
+            "type": "revolute",
+            "lower": -1.3089969389957472,
+            "upper": 2.6179938779914944,
+            "default": 0.0
+          },
+          {
+            "name": "J3",
+            "type": "revolute",
+            "lower": -1.4049900478554354,
+            "upper": 3.5779249665883754,
+            "default": 0.0
+          },
+          {
+            "name": "J4",
+            "type": "revolute",
+            "lower": -6.981317007977318,
+            "upper": 6.981317007977318,
+            "default": 0.0
+          },
+          {
+            "name": "J5",
+            "type": "revolute",
+            "lower": -2.181661564992912,
+            "upper": 2.181661564992912,
+            "default": 0.0
+          },
+          {
+            "name": "J6",
+            "type": "revolute",
+            "lower": -6.981317007977318,
+            "upper": 6.981317007977318,
+            "default": 0.0
+          }
+        ],
+        "rendered_triangles": 72589,
+        "views": {
+          "iso": {
+            "pixel_sha256": "414b5b45b32d3c1ce2ad209f0ea24d94f45d0fa01d307a1e8aa66a7ea9e37412",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "front": {
+            "pixel_sha256": "71a2871b11f47955738881775ba35863d8a432f262d299e39ed5561b940035e9",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "back": {
+            "pixel_sha256": "d56e72102c46ca3b123cf290467a35d457a2d429c0f9abbdfbc1fc148cef8a36",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "left": {
+            "pixel_sha256": "de27c584d16039ff8d91c6f63a8f574184d7a3bcc2f648e5493a9b3e60989bf7",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "right": {
+            "pixel_sha256": "65c764b604ea5ed07ddbbfbb44b4dc6c94fb0be1701f411fa25134f8f791f26e",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "top": {
+            "pixel_sha256": "ad37a582e3c082b9223af40d880291526ffc5daf9c71a99651ed13f83e2b1529",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "bottom": {
+            "pixel_sha256": "7e6eb1b3d282b9cbe5c5cd82390e2cb8456a797bca4d988b0d0dc9dfd1300df0",
+            "size": [
+              768,
+              540
+            ]
+          }
+        },
+        "elapsed_s": 3.22
+      },
+      "opaque_annex": {
+        "name": "opaque_annex",
+        "source_sha256": "29638e8843703f22e6f0e6cdd82244f45ff69d74f576292f3f36d9ba16412d9c",
+        "links": [
+          "world",
+          "base_link",
+          "wbase",
+          "J1_link",
+          "J2_link",
+          "J3_link",
+          "J4_link",
+          "J5_link",
+          "J6_link",
+          "flange",
+          "ee_link",
+          "fanuc_flange"
+        ],
+        "controls": [
+          {
+            "name": "J1",
+            "type": "revolute",
+            "lower": -3.2288591161895095,
+            "upper": 3.2288591161895095,
+            "default": 0.0
+          },
+          {
+            "name": "J2",
+            "type": "revolute",
+            "lower": -1.3089969389957472,
+            "upper": 2.6179938779914944,
+            "default": 0.0
+          },
+          {
+            "name": "J3",
+            "type": "revolute",
+            "lower": -1.4049900478554354,
+            "upper": 3.5779249665883754,
+            "default": 0.0
+          },
+          {
+            "name": "J4",
+            "type": "revolute",
+            "lower": -6.981317007977318,
+            "upper": 6.981317007977318,
+            "default": 0.0
+          },
+          {
+            "name": "J5",
+            "type": "revolute",
+            "lower": -2.181661564992912,
+            "upper": 2.181661564992912,
+            "default": 0.0
+          },
+          {
+            "name": "J6",
+            "type": "revolute",
+            "lower": -6.981317007977318,
+            "upper": 6.981317007977318,
+            "default": 0.0
+          }
+        ],
+        "rendered_triangles": 72589,
+        "views": {
+          "iso": {
+            "pixel_sha256": "414b5b45b32d3c1ce2ad209f0ea24d94f45d0fa01d307a1e8aa66a7ea9e37412",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "front": {
+            "pixel_sha256": "71a2871b11f47955738881775ba35863d8a432f262d299e39ed5561b940035e9",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "back": {
+            "pixel_sha256": "d56e72102c46ca3b123cf290467a35d457a2d429c0f9abbdfbc1fc148cef8a36",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "left": {
+            "pixel_sha256": "de27c584d16039ff8d91c6f63a8f574184d7a3bcc2f648e5493a9b3e60989bf7",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "right": {
+            "pixel_sha256": "65c764b604ea5ed07ddbbfbb44b4dc6c94fb0be1701f411fa25134f8f791f26e",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "top": {
+            "pixel_sha256": "ad37a582e3c082b9223af40d880291526ffc5daf9c71a99651ed13f83e2b1529",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "bottom": {
+            "pixel_sha256": "7e6eb1b3d282b9cbe5c5cd82390e2cb8456a797bca4d988b0d0dc9dfd1300df0",
+            "size": [
+              768,
+              540
+            ]
+          }
+        },
+        "elapsed_s": 1.67
+      }
+    },
+    "Kassow_KR810": {
+      "result": "PASS, 7/7 identical decoded image pixels, link/control and triangle counts unchanged",
+      "original": {
+        "name": "original",
+        "source_sha256": "b64c248b10d6df6fab2d14c4b8d2a31803c430f4df73793a2467bd491adf4ec7",
+        "links": [
+          "world",
+          "kr810_base",
+          "kr810_link1",
+          "kr810_linkJ2",
+          "kr810_link2",
+          "kr810_link3",
+          "kr810_linkJ4",
+          "kr810_link4",
+          "kr810_link5",
+          "kr810_linkJ6",
+          "kr810_link6",
+          "kr810_end_effector"
+        ],
+        "controls": [
+          {
+            "name": "kr810_joint_1",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_2",
+            "type": "revolute",
+            "lower": -1.2217304763960306,
+            "upper": 3.141592653589793,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_3",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_4",
+            "type": "revolute",
+            "lower": -1.2217304763960306,
+            "upper": 3.141592653589793,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_5",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_6",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_7",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          }
+        ],
+        "rendered_triangles": 363316,
+        "views": {
+          "iso": {
+            "pixel_sha256": "1ba61694f02da86198b291ab38142e9639fad4e7f321bf6301a0bcbb05e5efcb",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "front": {
+            "pixel_sha256": "f055730866a7c97ab96728e5275f063b61c6ec257fe6f1e7e9a0fbd1ab537188",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "back": {
+            "pixel_sha256": "8fc6cf090a799a6657121c47624c5602699a9f8f54a9647aafe155598f238c4a",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "left": {
+            "pixel_sha256": "4988d5ba55dcfd354c6ef55a6e595618ac316bd4bc54912f476b06ceefaaa0a1",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "right": {
+            "pixel_sha256": "73511faedbec28b9e706ec20518af062498288b78a0fdfa20526a7cd9c630105",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "top": {
+            "pixel_sha256": "9fc3db22045f89fba99e469d3d9de0bf613497a41252786c1ba6ab668a543c16",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "bottom": {
+            "pixel_sha256": "bf3cbd7eebfed98eb45a3992840f52d4805190cd0a8804bc6be8832972dcbdb0",
+            "size": [
+              768,
+              540
+            ]
+          }
+        },
+        "elapsed_s": 5.95
+      },
+      "opaque_annex": {
+        "name": "opaque_annex",
+        "source_sha256": "502163fe102a56088e892c67cc8d730ca58be4dbd635c2433b9f26b2c0da6c90",
+        "links": [
+          "world",
+          "kr810_base",
+          "kr810_link1",
+          "kr810_linkJ2",
+          "kr810_link2",
+          "kr810_link3",
+          "kr810_linkJ4",
+          "kr810_link4",
+          "kr810_link5",
+          "kr810_linkJ6",
+          "kr810_link6",
+          "kr810_end_effector"
+        ],
+        "controls": [
+          {
+            "name": "kr810_joint_1",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_2",
+            "type": "revolute",
+            "lower": -1.2217304763960306,
+            "upper": 3.141592653589793,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_3",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_4",
+            "type": "revolute",
+            "lower": -1.2217304763960306,
+            "upper": 3.141592653589793,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_5",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_6",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          },
+          {
+            "name": "kr810_joint_7",
+            "type": "revolute",
+            "lower": -6.283185307179586,
+            "upper": 6.283185307179586,
+            "default": 0.0
+          }
+        ],
+        "rendered_triangles": 363316,
+        "views": {
+          "iso": {
+            "pixel_sha256": "1ba61694f02da86198b291ab38142e9639fad4e7f321bf6301a0bcbb05e5efcb",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "front": {
+            "pixel_sha256": "f055730866a7c97ab96728e5275f063b61c6ec257fe6f1e7e9a0fbd1ab537188",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "back": {
+            "pixel_sha256": "8fc6cf090a799a6657121c47624c5602699a9f8f54a9647aafe155598f238c4a",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "left": {
+            "pixel_sha256": "4988d5ba55dcfd354c6ef55a6e595618ac316bd4bc54912f476b06ceefaaa0a1",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "right": {
+            "pixel_sha256": "73511faedbec28b9e706ec20518af062498288b78a0fdfa20526a7cd9c630105",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "top": {
+            "pixel_sha256": "9fc3db22045f89fba99e469d3d9de0bf613497a41252786c1ba6ab668a543c16",
+            "size": [
+              768,
+              540
+            ]
+          },
+          "bottom": {
+            "pixel_sha256": "bf3cbd7eebfed98eb45a3992840f52d4805190cd0a8804bc6be8832972dcbdb0",
+            "size": [
+              768,
+              540
+            ]
+          }
+        },
+        "elapsed_s": 6.9
+      }
+    }
+  },
+  "source_revisions": {
+    "UR": "https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/d2d53bb3dd80ff343852c01464474fd2aee18453",
+    "FANUC": "https://github.com/FANUC-CORPORATION/fanuc_description/tree/fb40c9803a826ba68c7c8e28ba904a25efa7fcd2",
+    "Kassow": "https://github.com/b-robotized/kassow_kord_driver/tree/4a951df40982a75a8f2bdf07c0ae532c9d0cdf76"
+  }
+}

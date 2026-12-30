@@ -69,6 +69,7 @@ _TOKEN = re.compile(r"^[A-Za-z0-9_]{1,96}$")
 _DATA_URI = re.compile(r"^data:(?:image/(?:png|jpeg|webp)|application/(?:octet-stream|gltf-buffer));base64,([A-Za-z0-9+/]*={0,2})$")
 _WIDTHS = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
 _COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+MAX_GLTF_TABLE_ENTRIES = 8192
 _CACHE_BYTES = 16 * 1024**2
 _cache = OrderedDict()
 _cache_bytes = 0
@@ -89,14 +90,25 @@ def _parse(raw):
     doc = strict_loads(raw[20:20+length])
     require(isinstance(doc, dict) and isinstance(doc.get("asset"), dict)
             and doc["asset"].get("version") == "2.0", GLB_FRAMING)
-    bin_offset = 20 + length
-    if bin_offset == total:
-        return doc, b""
-    require(bin_offset + 8 <= total, GLB_FRAMING)
-    size, kind = struct.unpack_from("<I4s", raw, bin_offset)
-    require(kind == b"BIN\0" and size % 4 == 0 and bin_offset + 8 + size == total,
-            GLB_FRAMING)
-    return doc, raw[bin_offset + 8:]
+    offset = 20 + length
+    binary = None
+    # glTF consumers ignore unknown chunks. Validate every chunk boundary;
+    # only return the known binary chunk, without touching opaque bytes.
+    while offset < total:
+        require(offset + 8 <= total, GLB_FRAMING)
+        size, kind = struct.unpack_from("<I4s", raw, offset)
+        end = offset + 8 + size
+        require(size % 4 == 0 and end <= total and kind != b"JSON", GLB_FRAMING)
+        if kind == b"BIN\0":
+            require(binary is None, GLB_FRAMING)
+            binary = raw[offset + 8:end]
+        offset = end
+    return doc, binary or b""
+
+
+def _has_opaque_chunks(raw, binary):
+    size = struct.unpack_from("<I", raw, 12)[0]
+    return len(raw) != 20 + size + (8 + len(binary) if binary else 0)
 
 
 def _pack(doc, binary):
@@ -135,15 +147,15 @@ def _num(v, low=0, high=MAX_DECODED_ATTRIBUTE_BYTES):
 def _walk(doc, used):
     # Check original URIs before stripping optional metadata, and bound
     # structural depth/count independent of codec implementations.
-    pending = [(doc, 0)]
+    pending = [(doc, 0, False)]
     items = inline_bytes = 0
     embedded = False
     while pending:
-        value, depth = pending.pop()
+        value, depth, opaque = pending.pop()
         items += 1
         require(depth <= 64 and items <= 400_000, GLB_COMPAT_BUDGET)
         if isinstance(value, dict):
-            if "uri" in value:
+            if not opaque and "uri" in value:
                 uri = value["uri"]
                 pattern = _DATA_URI.fullmatch(uri) if isinstance(uri, str) else None
                 require(pattern is not None, GLB_EXTERNAL)
@@ -153,13 +165,14 @@ def _walk(doc, used):
                     raise InvalidInput(GLB_COMPAT_INVALID) from exc
                 require(inline_bytes <= MAX_BYTES, GLB_COMPAT_BUDGET)
                 embedded = True
-            if "extensions" in value:
+            if not opaque and "extensions" in value:
                 ext = value["extensions"]
                 require(isinstance(ext, dict) and set(ext) <= used
                         and all(isinstance(v, dict) for v in ext.values()), GLB_COMPAT_INVALID)
-            pending.extend((x, depth+1) for x in value.values())
+            pending.extend((x, depth+1, opaque or key == "extras")
+                           for key, x in value.items())
         elif isinstance(value, list):
-            pending.extend((x, depth+1) for x in value)
+            pending.extend((x, depth+1, opaque) for x in value)
     return embedded
 
 
@@ -169,8 +182,8 @@ def _preflight(doc, binary):
     nodes = _tables(doc, "nodes", 1000, True)
     meshes = _tables(doc, "meshes", 512, True)
     buffers = _tables(doc, "buffers", 16, True)
-    views = _tables(doc, "bufferViews", 8192, True)
-    accessors = _tables(doc, "accessors", 8192, True)
+    views = _tables(doc, "bufferViews", MAX_GLTF_TABLE_ENTRIES, True)
+    accessors = _tables(doc, "accessors", MAX_GLTF_TABLE_ENTRIES, True)
     require(nodes and meshes and buffers and accessors, GLB_COMPAT_INVALID)
     lengths = [_num(b.get("byteLength"), 1) for b in buffers]
     if binary:
@@ -322,7 +335,7 @@ def _strip_extensions(doc, used, required):
                     x["extensions"] = ext
                 else:
                     x.pop("extensions")
-            pending.extend(x.values())
+            pending.extend(v for key, v in x.items() if key != "extras")
         elif isinstance(x, list):
             pending.extend(x)
     for key,names in (("extensionsUsed",used),("extensionsRequired",required)):
@@ -406,7 +419,7 @@ def _bounded_preview_images(raw):
     images=_tables(doc,"images",1000)
     if not images:
         return raw
-    views=_tables(doc,"bufferViews",8192,True)
+    views=_tables(doc,"bufferViews",MAX_GLTF_TABLE_ENTRIES,True)
     textures=_tables(doc,"textures",1000)
     materials=_tables(doc,"materials",1000)
     meshes=_tables(doc,"meshes",512,True)
@@ -465,7 +478,7 @@ def _bounded_preview_images(raw):
                 max_expanded_texture_pixels=256_000_000,max_texture_edge=8192)
     # Image views may legally be shared. Retain geometry view bytes/offsets;
     # replace image-only views and preserve all material references.
-    accessor_views={a.get("bufferView") for a in _tables(doc,"accessors",8192,True)}
+    accessor_views={a.get("bufferView") for a in _tables(doc,"accessors",MAX_GLTF_TABLE_ENTRIES,True)}
     replacement={}
     appended=[]
     for i,image in enumerate(images):
@@ -513,6 +526,10 @@ def _bounded_preview_images(raw):
 
 def _normalize(raw, deadline=None, *, preserve_uv=False):
     doc,binary=_parse(raw)
+    if _has_opaque_chunks(raw, binary):
+        # Native core readers expect exactly JSON + optional BIN. Use a
+        # canonical transient copy, never rewrite the archived original.
+        raw = _pack(doc, binary)
     used,required=_names(doc,"extensionsUsed"),_names(doc,"extensionsRequired")
     require(required<=used, GLB_COMPAT_INVALID)
     require(not required-CODECS-APPEARANCE-CORE_FALLBACK_HINTS,GLB_COMPAT_REQUIRED)
@@ -520,7 +537,7 @@ def _normalize(raw, deadline=None, *, preserve_uv=False):
     # are standard static geometry and can be canonicalized without loss.
     primitives=[p for m in _tables(doc,"meshes",512,True)
                 for p in _tables(m,"primitives",1000,True)]
-    accessors = _tables(doc,"accessors",8192,True)
+    accessors = _tables(doc,"accessors",MAX_GLTF_TABLE_ENTRIES,True)
     materials = _tables(doc,"materials",1000)
     for m in materials:
         pbr = m.get("pbrMetallicRoughness", {})
@@ -578,8 +595,8 @@ def needs_material_preserving_resize(raw):
     tools. Other optional or richer appearance data remains there too,
     with the Workbench caller applying a checked logical scale instead.
     """
-    doc,_=_parse(raw)
-    return bool(_names(doc,"extensionsUsed")-CODECS)
+    doc,binary=_parse(raw)
+    return _has_opaque_chunks(raw, binary) or bool(_names(doc,"extensionsUsed")-CODECS)
 
 
 def prepare_render_glb(raw,scope=None,*,deadline=None,preserve_uv=False):

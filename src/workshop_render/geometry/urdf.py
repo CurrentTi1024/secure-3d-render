@@ -32,6 +32,7 @@ from .glb import (
 from .surfaces import FACE_LIMIT, ImportIssue, dae_surface, obj_surface
 
 XML_LIMIT = 2 * 1024**2
+MAX_NATIVE_NAME_LENGTH = 255  # Existing API catalog identifier envelope.
 
 
 _archive_cache = None
@@ -41,7 +42,7 @@ _SEVENZIP_ERRORS = {
     sevenzip.ENCRYPTED: "Encrypted 7z is not supported. Repack without a password.",
     sevenzip.INVALID_CONTENTS: (
         "Use exactly one expanded .urdf with relative dependencies. "
-        "Links, nested archives and unsafe paths are not supported."
+        "Links and unsafe paths are not supported."
     ),
     sevenzip.LIMIT: "7z exceeds import limits. Use a smaller archive or repack as ZIP.",
     sevenzip.UNAVAILABLE: "7z decoder unavailable. Repack the URDF dependencies as ZIP.",
@@ -140,8 +141,8 @@ def bundle(data):
             require(info.compress_type in (ZIP_STORED, ZIP_DEFLATED) and not info.flag_bits & 1)
             if info.is_dir():
                 continue
-            require(not name.lower().endswith((".zip", ".7z", ".rar", ".tar", ".gz",
-                                               ".bz2", ".xz", ".tgz")))
+            # Retain unrelated attachments as bounded opaque bytes. Never
+            # unpack archives recursively or execute their content.
             total += info.file_size
             require(total <= 64 * 1024**2 and info.file_size <= MAX_BYTES)
             if name.lower().endswith(".urdf"):
@@ -149,7 +150,6 @@ def bundle(data):
             with archive.open(info) as member:
                 payload = member.read(info.file_size + 1)
             require(len(payload) == info.file_size)
-            require(not payload.startswith((b"PK\x03\x04", sevenzip.MAGIC)))
             files[name] = payload
     urdfs = [name for name in files if name.lower().endswith(".urdf")]
     if len(urdfs) != 1:
@@ -285,7 +285,7 @@ def controls(root, values):
 
 
 def native_name(value):
-    return isinstance(value, str) and 0 < len(value) <= 64 and value.isprintable()
+    return isinstance(value, str) and 0 < len(value) <= MAX_NATIVE_NAME_LENGTH and value.isprintable()
 
 
 def poses(root, values=None, scale=None):
@@ -501,11 +501,8 @@ def _articulate(data, values, scale):
                     cache[path] = mesh_file(path, files[path])
                 decoded = cache[path]
                 mesh_scale = numbers(shape.get("scale", "1 1 1"))
-                if not (mesh_scale > 0).all():
-                    raise ImportIssue(
-                        "URDF mesh scale must be positive. Export mirrored visuals "
-                        "as geometry instead of negative scale."
-                    )
+                if (mesh_scale == 0).any():
+                    raise ImportIssue("URDF mesh scale must be nonzero.")
             else:
                 decoded = VisualMesh(((primitive(shape), IDENTITY),))
                 mesh_scale = np.ones(3)
@@ -533,8 +530,17 @@ def _articulate(data, values, scale):
                 mesh = mesh.copy()
                 if rgba is not None:
                     mesh.visual.vertex_colors = np.rint(rgba * 255).astype(np.uint8)
+                matrix = parent @ mesh_transform
+                # Factor a local reflection into this per-instance mesh copy.
+                # Trimesh corrects face winding and normals. The remaining
+                # affine preserves world vertices, UV associations, link
+                # transforms and the cached source without reversing winding.
+                if np.linalg.slogdet(matrix[:3, :3])[0] < 0:
+                    reflect = np.diag([-1.0, 1.0, 1.0, 1.0])
+                    mesh.apply_transform(reflect)
+                    matrix = matrix @ reflect
                 scene.add_geometry(
-                    mesh, node_name=f"{name}_{part_index}", transform=parent @ mesh_transform,
+                    mesh, node_name=f"{name}_{part_index}", transform=matrix,
                 )
                 part_index += 1
 

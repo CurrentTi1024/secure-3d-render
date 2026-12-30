@@ -56,3 +56,7 @@ Render `feat/workbench-20261227-ap-prefix-rbac` 自 main `132a921` 建立。所�
 - 2026-12-29 `fix/workbench-20261229`：Render 共用 CPU raster 邊緣 AA 改善；editor 高頻最後一幀以 native 為主、符合原 700k raster／30 萬面及精確比例時 1.25×，單 owner 重用 layer、catalog 中小模型 2.5×／密集維持 2×，Canvas2D 動畫圖層、viewport/pick/measure 與 API 契約不變。真實三款廠商前後對照及資源數據見 verification；待有限 2GiB/1CPU 及公司素材驗收。
 
 - 2026-12-29 最終 production review：修正 sustained native stall 無法被既有 K8s liveness 自動回收的缺口。正常工作/啟動/drain 不受影響；待遠端 CI。
+
+## 2026-12-30 · 限制風險／收益整改（fix/workbench-20261230 候選）
+
+Render 工作流依 [十輪決議與 R01–R23](verification/restriction-review-20261230.md) 完成：安全非引用附件（含 nested archives 之 opaque bytes）不因副檔名拒絕；非零 negative mesh scale 正確 mirror/winding；native link/joint identifier 對齊既有 API catalog 255；compose table 預算由原 4096 與 import 8192 不一致改為共同 8192。無新增 Render action、provider Verify 不重畫亦不新增強制 native 依賴；API/Frontend 同版協作。未自行提高 native memory/幾何/texture 上限。正式公司檔案與有限 cgroup 壓測仍屬發布驗收，非本次局部測試結果。

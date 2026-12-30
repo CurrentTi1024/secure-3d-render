@@ -121,8 +121,9 @@ def inspect_glb(data, *, max_texture_pixels=32_000_000, max_faces=EXACT_FACE_LIM
                 require(isinstance(ext, dict) and all(isinstance(v, dict) for v in ext.values())
                         and (not ext or (id(obj) in material_ids
                                          and set(ext) <= set(used))), GLB_EXTENSION)
-            for v in obj.values():
-                check(v)
+            for key, v in obj.items():
+                if key != "extras":
+                    check(v)
         elif isinstance(obj, list):
             for v in obj:
                 check(v)
@@ -327,7 +328,22 @@ def _core_material_fallback(data):
     """
     size = struct.unpack_from("<I", data, 12)[0]
     meta = strict_loads(data[20:20 + size])
-    if not meta.get("extensionsUsed"):
+    # Arbitrary application extras are not real glTF URI/codec declarations.
+    # Keep them in the source and exact compatible representation. Strip
+    # them only from the native decode copy so native loader metadata hooks
+    # (e.g. extra extension metadata) cannot reinterpret their keys.
+    pending = [meta]
+    has_extras = False
+    while pending:
+        obj = pending.pop()
+        if isinstance(obj, dict):
+            if "extras" in obj:
+                obj.pop("extras")
+                has_extras = True
+            pending.extend(obj.values())
+        elif isinstance(obj, list):
+            pending.extend(obj)
+    if not meta.get("extensionsUsed") and not has_extras:
         return data
     for material in meta.get("materials", []):
         material.pop("extensions", None)

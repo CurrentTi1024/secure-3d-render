@@ -10,7 +10,7 @@ from copy import deepcopy
 import numpy as np
 
 from .glb import MAX_BYTES, inspect_glb, require
-from .preview_compat import _pack, _parse
+from .preview_compat import MAX_GLTF_TABLE_ENTRIES, _pack, _parse
 
 _TABLES = ("bufferViews", "accessors", "samplers", "images", "textures", "materials", "meshes")
 _MATERIAL_MAPS = ("normalTexture", "occlusionTexture", "emissiveTexture")
@@ -43,6 +43,11 @@ def compose_instances(instances):
         # be composed by index offsets, not opaque extension reference graphs.
         require(not doc.get("extensionsUsed") and not doc.get("extensionsRequired"))
         offsets = {name: len(result[name]) for name in _TABLES}
+        # Exported sources must pass the same input table budget on re-import.
+        # Guard accumulated allocations before copying a source's tables.
+        for table in ("bufferViews", "accessors"):
+            require(offsets[table] + len(doc.get(table, [])) <= MAX_GLTF_TABLE_ENTRIES,
+                    "Scene vertex or visual budget exceeded")
         base = len(binary)
         length = doc["buffers"][0]["byteLength"]
         require(type(length) is int and 0 < length <= len(source) <= length+3)
@@ -112,8 +117,6 @@ def compose_instances(instances):
     for name in ("samplers", "images", "textures", "materials"):
         if not result[name]:
             result.pop(name)
-    require(len(result["bufferViews"]) <= 4096 and len(result["accessors"]) <= 4096,
-            "Scene vertex or visual budget exceeded")
     raw = _pack(result, bytes(binary))
     inspect_glb(raw)
     return raw

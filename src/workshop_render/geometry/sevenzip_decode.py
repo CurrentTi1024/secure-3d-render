@@ -171,8 +171,8 @@ def _decode(data, output):
                 seen.add(name)
                 if member.is_directory:
                     continue
-                if name.casefold().endswith((".7z", ".zip", ".rar", ".tar", ".gz", ".xz", ".bz2")):
-                    raise BundleProblem(INVALID_CONTENTS)
+                # Other archives are opaque bounded members, not recursively
+                # decoded by this helper.
                 length = member.uncompressed
                 max_size = MAX_XML if name.casefold().endswith(".urdf") else MAX_MEMBER
                 total += length

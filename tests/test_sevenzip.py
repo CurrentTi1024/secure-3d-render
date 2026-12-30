@@ -2,6 +2,7 @@
 
 import io
 from concurrent.futures import ThreadPoolExecutor
+from zipfile import ZipFile
 
 import pytest
 
@@ -23,16 +24,23 @@ def make_bundle(files, *, password=None):
 
 
 def test_sevenzip_mesh_dependencies_and_concurrent_reuse():
+    nested = io.BytesIO()
+    with ZipFile(nested, "w") as archive:
+        archive.writestr("../../not-expanded", b"opaque")
     data = make_bundle({
         "arm/model.urdf": XML,
         "arm/meshes/body.obj": OBJ,
         "arm/README": b"",
+        "arm/backup.zip": nested.getvalue(),
+        "arm/metadata.json": b'{"value":42}',
     })
     xml, entry, files = urdf.bundle(data)
     assert xml == XML and entry == "arm/model.urdf"
     assert urdf.resolve("meshes/body.obj", entry, files) == "arm/meshes/body.obj"
     assert files["arm/meshes/body.obj"] == OBJ
     assert files["arm/README"] == b""
+    assert files["arm/backup.zip"] == nested.getvalue()
+    assert files["arm/metadata.json"] == b'{"value":42}'
     parts, links, controls = urdf.articulate(data)
     assert len(parts.geometry) == 1 and list(links) == ["base"] and not controls
     with ThreadPoolExecutor(max_workers=2) as threads:
@@ -43,7 +51,6 @@ def test_sevenzip_mesh_dependencies_and_concurrent_reuse():
     ("files", "match"),
     [
         ({"arm.urdf": XML, "copy.urdf": XML}, "exactly one"),
-        ({"arm.urdf": XML, "parts.zip": b"nested"}, "nested archives"),
         ({"arm.urdf": b" " * (sevenzip_decode.MAX_XML + 1)}, "exceeds import limits"),
     ],
 )

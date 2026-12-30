@@ -23,3 +23,10 @@ GLB 視覺裁切採用 surface-prism-v2 canonical 投影 ID + 簡單閉合 2D �
 ## D27：一致的靜態 GLB 讀取、精確衍生及原始資料保留（2026-12-29）
 
 禁止匯入先放行合法 FB_ngon／Draco／Meshopt／BasisU 等 GLB，保存卻以未解碼 extension 白名單拒絕。顯示及精確儲存共用 compatibility preflight；精確衍生保留 core GLB UV、tangent、材質貼圖及原 graph，顯示資源調節不覆蓋來源。單檔校準有作者材質／n-gon 提示會丟失時使用 API logical scale 保持原檔；組裝 core 衍生為交換表示，非任意專屬擴充保真。明確拒絕未知 required extension、外部 URI、壞檔及實際超額。七視角排序 ISO 第一，舊六視角不虛構。URDF 缺 visual 表面才使用 collision mesh 近似，不掩蓋壞 visual，不做碰撞模擬。詳 [設計](design.md#glb-匯入編輯儲存相容性)。
+
+### 2026-12-30 · 限制以必要性和風險收益排序
+- 取消非引用附件因副檔名或 nested archive magic 被拒絕；外層仍具傳輸、完整性、合法路徑和解壓資源防護，內層從不解壓或執行。
+- 取消正 scale-only 的業務限制：合法非零負 scale 可鏡射，正確保留 world geometry 和 winding。native link/joint identifier 對齊既有 catalog 255，scene alias 64 不變。
+- Exact compose 的 view/accessor 表數對齊既有 input 8192；byte、面、vertex、texture 等物理安全預算不增。保留原始資料，輸出無默默丟 geometry。
+- Provider Verify 不硬卡 Render 自產七視角尺寸，不強制額外調用 Render，避免搶占使用者 native slot 或造成生成成功後因 Render 故障被判失敗。實際模型操作仍以同一 Render 相容解碼和資源診斷為準。
+- DB 動態調整是 API 的營運責任；Render 不新增 PG、保留硬體及 Native 保護。逐項取捨見 [十輪審查與決議](verification/restriction-review-20261230.md)。所有新增或變更限制都必須事前列出值、理由、代價、替代及對功能影響，交由 Owner 決策。

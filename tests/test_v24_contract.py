@@ -95,7 +95,7 @@ def test_native_timeout_does_not_release_permit_and_readiness_recovers(monkeypat
         worker.close(lambda: None)
 
 
-@pytest.mark.parametrize("name", ["../x", "/a", "a/../x", "a//x", "a\\x", "nested.zip"])
+@pytest.mark.parametrize("name", ["../x", "/a", "a/../x", "a//x", "a\\x"])
 def test_zip_path_rejection(name):
     stream = io.BytesIO()
     with ZipFile(stream, "w") as archive:

@@ -4,6 +4,7 @@ from math import isfinite
 from uuid import UUID
 
 from .geometry.glb import require
+from .geometry.urdf import MAX_NATIVE_NAME_LENGTH
 
 PREVIEW_ACTIONS = frozenset({"preview-six", "preview-views"})
 
@@ -22,7 +23,7 @@ def vector(value, size, lower, upper):
 
 def identifier(value):
     return (
-        isinstance(value, str) and 0 < len(value) <= 64
+        isinstance(value, str) and 0 < len(value) <= MAX_NATIVE_NAME_LENGTH
         and not any(ord(char) < 32 or ord(char) == 127 or 0xD800 <= ord(char) <= 0xDFFF for char in value)
     )
 

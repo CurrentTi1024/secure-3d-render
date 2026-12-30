@@ -15,13 +15,13 @@ flowchart LR
   V --> Render
 ```
 
-生成服務自行提供七張真實視角，不呼叫此 Render。平台先驗證資料再轉交私有 Render；所有正式瀏覽器只接收 PNG 與批准的 scalar metadata。可接合法公開示範素材的離線原型不是正式幾何路徑。庫件尺寸鎖定、範圍/來源授權由 API 強制。權威來源和組裝固定依賴不因代理網格變更；邏輯保存覆蓋同一 asset ID，舊候選僅保留原子更新/依賴/回收需要，不提供可見歷史版本。
+生成服務自行提供七張真實視角，不呼叫此 Render。平台驗證 provider 交付檔案時不要求 Render 自產固定尺寸，也不增加強制 native 解碼或重畫依賴；使用者實際匯入、檢視、操作時，沿用私有 Render 能力與可理解的錯誤診斷。所有正式瀏覽器只接收 PNG 與批准的 scalar metadata。可接合法公開示範素材的離線原型不是正式幾何路徑。庫件尺寸鎖定、範圍/來源授權由 API 強制。權威來源和組裝固定依賴不因代理網格變更；邏輯保存覆蓋同一 asset ID，舊候選僅保留原子更新/依賴/回收需要，不提供可見歷史版本。
 
 ## 私有 API 與幾何
 
 - 權威 schema 參閱上述 API 文件。POST /api/render/v1/{action}（舊 /api/v1/render/{action} 回 404）；GET /health/live、/health/ready、/health 是私有運維例外，所有其他 GET 不提供業務。私有 POST 使用單一 `X-API-Key`，API 與 Render 的 `WORKSHOP_INTERNAL_API_KEY` 必須一致。預設 `WORKSHOP_ENV=production`，僅接受 32–512 字元 URL-safe ASCII（A–Z/a–z/0–9/_/-）強金鑰；明確 development 可用 `test-internal`，不得使用瀏覽器端 API key。正式由 Vault 經 K8s Secret 注入，不寫入程式或瀏覽器；缺少、錯誤、重複 header 回 401，Bearer 不相容。GET /health/live、/health/ready 及舊 /health 不回任何憑證，只供私有探針。LOCAL_DEMO 只供隔離本機示範。
 - actions：inspect、resize、urdf、rig、frame、preview-views、export；preview-six 暫為原生舊客戶和六張歷史資產的相容路徑，非新設計。JSON code/message/data，成功 binary 只在 private resize/export/urdf/demo/surface-cut-derive；HTTP transport errors 保留。嚴格 multipart、JSON、有限數值、Content-Length 及資產 size/SHA；RENDER_REQUIRE_ASSET_INTEGRITY=1 在內部 caller 對齊後啟用。摘要不符先拒絕再執行 native，明確 precompute HTTP503 + X-Render-Reject-Reason: asset-integrity，只有 caller 按其現行有限次重試規則重送。
-- GLB 為靜態自包含，不取外部 URL。URDF 可獨立內置幾何，或包含唯一已展開 URDF 與依賴的 ZIP/未加密 7z；相依路徑必須唯一合法。GLB/DAE/STL/OBJ/PLY 視覺網格支援範圍、材質與座標見 [技術鏈路](technical-pipeline.md)、[URDF 示例](urdf-worked-example.md) 及 [封裝規則](urdf-archives.md)。
+- GLB 為靜態自包含，不取外部 URL。URDF 可獨立內置幾何，或包含唯一已展開 URDF 與依賴的 ZIP/未加密 7z；相依路徑必須唯一合法。非引用附件可為任意安全檔名／類型（含內嵌壓縮檔 bytes），不執行、不遞迴解壓；原始包不改寫。Native link / joint name 與 API catalog 同為 1–255 個可列印字元；scene instance ID／multipart alias 仍為 1–64 個 ASCII 安全字元。GLB/DAE/STL/OBJ/PLY 視覺網格支援範圍、材質與座標見 [技術鏈路](technical-pipeline.md)、[URDF 示例](urdf-worked-example.md) 及 [封裝規則](urdf-archives.md)。
 - 場景 API 座標 mm、Euler 角度 deg；內部 GLB m、Y-up、+Z-front；URDF source m/rad，ROS Z-up 轉 Y-up。FK Tchild=Tparent×Torigin×Tjoint，支援 fixed/revolute/continuous/prismatic 與有效 mimic，工具依指定父連桿跟隨。量測為同一 scene/revision、同相機的兩個可見表面點間 Euclidean distance，無命中不回 0mm。不做 IK、物理碰撞或實機控制。
 - 新 preview-views 依 iso、front、back、left、right、top、bottom 共七張 PNG；標準輸出 512×360，Robot Library 單節點匯入以私有 catalogQuality=true 產生 768×540 RGBA（2× supersampling，超 7 MiB base64 集合時整組降為 512×360，不改視角數）；舊資產不自動重建。前六方向保留精確相機及原畫面，top/bottom up=-Z；iso 自正 XYZ 等軸正交視角。互動 frame 採實際 CSS viewport 比例（每軸 64..1600，最大 700000 像素，省略維持 1000×700）；縱向 span 為 mm，auto fit 同時包含橫向界限，精確 pick/measure 使用同一 viewport 與相機。舊 editor iso preset 與獨立裁切/七視角固定投影不變。可選背景/選中層及有限相機 metadata 實現 2D 拖曳，解碼後原子換幀。
 
@@ -81,6 +81,8 @@ surface-prism-v2 以 canonical source PNG + projectionId 將瀏覽器 2D 框選�
 ### GLB 匯入編輯儲存相容性
 
 原始 GLB → 結構/URI/graph/展開預算檢查 → 離線固定版本 KTX2 Basis 紋理解碼子程式（ETC1S/UASTC；必要時採檔案已有較低 mip） → 獨立 Draco/Meshopt/quantization/sparse/strip/fan/instancing/UV 解碼子程式 → core GLB 驗證 → VTK CPU。預覽及 exact 幾何操作從同一份完整三角表面出發；不以減面的 display proxy 作精確量測／匯出。來源相機不控制 Workbench 相機，不可吞掉同一 node 的 mesh/children；驗證 active scene 原始 primitive/triangle 計數等於載入後計數。已知材質擴充在合法 core fallback 下提供近似；`FB_ngon_encoding` 是多邊形重建提示，不是材質；可使用已存在三角面，不宣稱重建原始 n-gon。未知 required geometry/texture extension 保持明確不支援；不對外取得 URI。
+
+不將作者自訂 GLB `extras` 內碰巧同名的 URI、extensions、sparse、targets 當作真實資源或幾何宣告；實際 resource URI 檢查不變。原始包帶未知 chunk 時，compat 驗證每個 chunk 長度、對齊、唯一 JSON/BIN，再只將 JSON/BIN 傳入核心 decoder。Opaque chunk 不解析、不執行；原始 bytes 永不改寫。含 opaque chunk 的尺寸校準以既有原始物件＋經驗證 logical scale 保存，避免 metadata 丟失。精確 surface-cut 仍受既有 core capability 與資源邊界限制。Exact compose 的 bufferViews/accessors 8192 與 import envelope 對齊，其他 native 預算不變。
 
 - 顯示：每 GLB 32 MiB、靜態 display source 150 萬三角、scene 原始 300 萬/顯示 100 萬，實際 native 貼圖 32M 像素，單邊 4096；高解析 PNG/JPEG 在原始 metadata 超額前受驗證（最大 8192 px、128M unique pixels）後僅製造 bounded display texture。KTX2 使用已有 mip 降低顯示紋理負載，未提供安全 mip 或仍超額則回明確資源錯誤。所有 core map reference 均計入每 primitive、instance 展開預算。原始物件不被 Render 更新；真實來源仍是 MinIO。
 - 匯出/尺寸：exact GLB 未減面。以已驗證 core GLB 原始 binary accessor 與索引重定位組裝，保留所有 core PBR 參數／貼圖、TEXCOORD_n、TANGENT、node transform；重複 source 共用資料，實例各自 world transform。exact UV transform 可烘成新的 UV channel，不覆寫既有通道。來源超出 exact 貼圖/面數/檔案容量回明確 budget；API 以原始內容與已驗證 logical scale/組裝 manifest 為權威，不默默降低原檔。若單模型尺寸校準會去掉原始 FB_ngon 或豐富/未知 optional 材質 metadata，專用診斷 `GLB exact resize would discard original material data.` 交由 API 保存原始物件與尺寸 scale。組裝的可選衍生 GLB 為 core 靜態交換用途，原始來源仍保留。URDF articulated exporter 經 native mesh/rig 轉換，不保證保留所有 authoring GLB 擴充 metadata。

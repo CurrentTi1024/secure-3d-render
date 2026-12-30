@@ -11,8 +11,14 @@ parts or mating constraints; existing URDF links and joints remain intact.
 
 The upload limit is 32 MiB, archive contents are limited to 64 MiB expanded,
 each member is at most 32 MiB, and one URDF is limited to 2 MiB. The 7z reader
-accepts at most 256 paths. Encrypted, split or nested archives and links are not
-accepted. 7z never extracts to disk. An ordinary unencrypted 7z archive is
+accepts at most 256 paths. Encrypted or split outer archives, symbolic links
+and unsafe or ambiguous paths are not accepted. Unreferenced auxiliary files
+of any extension (including scripts, metadata and nested archive bytes) are
+opaque bounded members, retained in the original private source archive.
+They are never executed, fetched, extracted to disk or recursively unpacked.
+Only actual URDF references use the supported mesh decoders. A referenced
+unsupported mesh still receives an actionable import error. 7z never extracts
+to disk. An ordinary unencrypted 7z archive is
 recommended; if a particular method, metadata or limit prevents import, repackage
 the same dependencies as ZIP rather than renaming the file.
 
