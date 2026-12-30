@@ -21,6 +21,7 @@ from defusedxml.ElementTree import fromstring
 
 from ..errors import InvalidInput, decode_input
 from . import sevenzip_decode as sevenzip
+from . import urdf_axis
 from .glb import (
     GLB_SAFE_DIAGNOSTICS,
     MAX_BYTES,
@@ -474,6 +475,50 @@ def articulate(data, values=None, scale=None):
         return _articulate(data, values, scale)
 
 
+def _glb_axis_scores(link, visual, decoded, mesh_scale, local, origin, files):
+    """Optional link-local comparison with the authored binary STL collision.
+
+    Do not decode otherwise-unused collision geometry through a native loader.
+    Unusable collision references are not an import failure when valid visual
+    geometry exists; they merely cannot corroborate this coordinate inference.
+    """
+    if len(link.findall("visual")) != 1 or not decoded.parts:
+        return None
+    collisions = link.findall("collision")
+    if not collisions:
+        return None
+    try:
+        references = []
+        for item in collisions:
+            shape = item.find("geometry/mesh")
+            if shape is None:
+                return None
+            path = resolve(shape.attrib["filename"], origin, files)
+            if not path.lower().endswith(".stl"):
+                return None
+            cs = numbers(shape.get("scale", "1 1 1"))
+            if (cs == 0).any():
+                return None
+            cm = transform(item) @ np.diag([*cs, 1])
+            references.append(urdf_axis.binary_stl_bounds(files[path], cm))
+        reference = urdf_axis.combine_bounds(references)
+        parent = local @ np.diag([*mesh_scale, 1])
+        scores = []
+        for axis in (IDENTITY, urdf_axis.GLTF_TO_ROS):
+            parts = [
+                urdf_axis.transformed_bounds(mesh.vertices, parent @ axis @ matrix)
+                for mesh, matrix in decoded.parts
+            ]
+            scores.append(urdf_axis.comparison_score(
+                urdf_axis.combine_bounds(parts), reference,
+            ))
+        return tuple(scores)
+    except (ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError, OSError):
+        # Existing authored visual parsing remains authoritative, including the
+        # previous behavior for an unused broken/missing collision reference.
+        return None
+
+
 def _articulate(data, values, scale):
     xml, origin, files = bundle(data)
     root = fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True)
@@ -487,16 +532,28 @@ def _articulate(data, values, scale):
     cache = {}
     faces = vertices = pixels = 0
     fallback_links = 0
+    glb_links = {
+        link.attrib["name"] for link in root.findall("link")
+        if any(mesh.get("filename", "").lower().endswith(".glb")
+               for mesh in link.findall("visual/geometry/mesh"))
+    }
+    axis_key = hashlib.sha256(data).digest() if glb_links else None
+    axis_decision = urdf_axis.cached_axis(axis_key) if axis_key is not None else None
+    pending_axis = axis_key is not None and axis_decision is None
+    scores = {}
+    alternates = {}
     for link in root.findall("link"):
         name = link.attrib["name"]
         part_index = 0
-        def append_visual(visual):
+        def append_visual(visual, authored_visual=False):
             nonlocal faces, vertices, pixels, part_index
+            is_glb_visual = False
             geom = visual.find("geometry")
             require(geom is not None and len(geom) == 1)
             shape = geom[0]
             if shape.tag == "mesh":
                 path = resolve(shape.attrib["filename"], origin, files)
+                is_glb_visual = authored_visual and path.lower().endswith(".glb")
                 if path not in cache:
                     cache[path] = mesh_file(path, files[path])
                 decoded = cache[path]
@@ -516,11 +573,17 @@ def _articulate(data, values, scale):
                 require((rgba >= 0).all() and (rgba <= 1).all())
             else:
                 rgba = None
-            local = transform(visual)
+            authored_local = transform(visual)
+            local = authored_local.copy()
             if scale is not None:
                 axes = rest[name][:3, :3]
                 local[:3, :] = (axes.T @ np.diag(scale) @ axes) @ local[:3, :]
             parent = world[name] @ local @ np.diag([*mesh_scale, 1])
+            axis = (
+                urdf_axis.GLTF_TO_ROS
+                if is_glb_visual and axis_decision is not None and axis_decision.corrected
+                else IDENTITY
+            )
             for mesh, mesh_transform in decoded.parts:
                 require_triangle_mesh(mesh, vertex_limit=1_500_000, face_limit=FACE_LIMIT)
                 faces += len(mesh.faces)
@@ -530,7 +593,11 @@ def _articulate(data, values, scale):
                 mesh = mesh.copy()
                 if rgba is not None:
                     mesh.visual.vertex_colors = np.rint(rgba * 255).astype(np.uint8)
-                matrix = parent @ mesh_transform
+                matrix = parent @ axis @ mesh_transform
+                alternate = (
+                    parent @ urdf_axis.GLTF_TO_ROS @ mesh_transform
+                    if is_glb_visual and pending_axis else None
+                )
                 # Factor a local reflection into this per-instance mesh copy.
                 # Trimesh corrects face winding and normals. The remaining
                 # affine preserves world vertices, UV associations, link
@@ -539,13 +606,27 @@ def _articulate(data, values, scale):
                     reflect = np.diag([-1.0, 1.0, 1.0, 1.0])
                     mesh.apply_transform(reflect)
                     matrix = matrix @ reflect
+                    if alternate is not None:
+                        alternate = alternate @ reflect
+                node_name = f"{name}_{part_index}"
                 scene.add_geometry(
-                    mesh, node_name=f"{name}_{part_index}", transform=matrix,
+                    mesh, node_name=node_name, transform=matrix,
                 )
+                if alternate is not None:
+                    alternates[node_name] = alternate
                 part_index += 1
+            if is_glb_visual and pending_axis:
+                # Evidence uses the raw link-local visual, independent of
+                # current joint pose or user scale. Compute only after normal
+                # native geometry budgets have admitted these parts.
+                score = _glb_axis_scores(
+                    link, visual, decoded, mesh_scale, authored_local, origin, files,
+                )
+                if score is not None:
+                    scores[name] = score
 
         for visual in link.findall("visual"):
-            append_visual(visual)
+            append_visual(visual, authored_visual=True)
         # Some vendor robot packages provide only the collision *mesh* for
         # a physical link, or a line-only visual guide. If no visible triangle
         # was authored for this link, render its collision mesh at the exact
@@ -557,6 +638,23 @@ def _articulate(data, values, scale):
                 if collision.find("geometry/mesh") is not None:
                     append_visual(collision)
             fallback_links += part_index > 0
+    if pending_axis:
+        axis_decision = urdf_axis.decide_axis(glb_links, scores)
+        if axis_decision.corrected:
+            # Same admitted meshes, no re-decode, no source mutation. Updating
+            # graph matrices gives the identical result to a cache hit.
+            for node_name, matrix in alternates.items():
+                _, geometry_name = scene.graph[node_name]
+                scene.graph.update(
+                    frame_to=node_name, frame_from=scene.graph.base_frame,
+                    geometry=geometry_name, matrix=matrix,
+                )
+        urdf_axis.store_axis(axis_key, axis_decision)
+        logging.getLogger(__name__).info(
+            "urdf_glb_visual_axis corrected=%s glb_links=%d paired_links=%d inverse_votes=%d reason=%s",
+            axis_decision.corrected, len(glb_links), axis_decision.evidence_links,
+            axis_decision.inverse_votes, axis_decision.reason,
+        )
     if fallback_links:
         logging.getLogger(__name__).info("urdf_collision_mesh_fallback links=%d", fallback_links)
     scene.metadata["urdf_collision_mesh_fallback_links"] = fallback_links

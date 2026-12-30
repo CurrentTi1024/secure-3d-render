@@ -93,3 +93,7 @@ surface-prism-v2 以 canonical source PNG + projectionId 將瀏覽器 2D 框選�
 ### 2026-12-29 · 共用 CPU raster 反鋸齒
 
 Catalog 七視角與 3D 編輯最後一幀使用同一 `scene_renderer / set_camera / capture`；純 Canvas2D 前端保留 PNG、相機資料、圖層供操作動畫，永不為繪圖傳回原始 GLB/URDF。既有 catalog ISO 為真正等角、editor ISO 為既有斜視角，不因 AA 變更相機。Regular preview 512×360 維持 2× 樣本；catalog 768×540 根據實際渲染（含重複實例）面數 ≤300,000 採 2.5×（1920×1350），較密集仍採 2×（1536×1080）。Editor 最終高頻 frame 優先成本與並發：native viewport 直接輸出；僅在實際渲染 ≤300,000 faces、viewport 寬高皆可被 4 整除且 1.25× 採樣後仍 ≤原有 700,000 pixels 時採 1.25×。1000×700 預設 viewport、密集場景及非精確比例一律 native。Catalog 最大 2,800,000 採樣像素限制不變。Editor 採快速 PNG level 2，選取單一 owner（可含多個 URDF links）且場景無其他 owner 時直接重用 composite image 為 selected layer，以同尺寸透明 PNG 為背景，避免兩次重複 native Render；多 owner 保留原本獨立圖層。兩點量測不增加 raster；native pick、camera、viewport、視角與回應欄位保持不變。Pillow premultiplied RGBA BOX 面積採樣保留透明邊緣，不用 Lanczos ring；七視角 response fallback 與現有 8MiB envelope 不變。無新 API 欄位、無瀏覽器 3D engine、無幾何降面變更。有限 2GiB/1CPU cgroup 正式壓測仍須執行；單 native admission 不變，512MiB/1GiB 不應承諾支援密集模型。
+
+### URDF GLB visual 局部座標相容（2026-12-31）
+
+[真實型號七視角復現與決策](verification/glb-urdf-axis-20261231.md)。URDF root 仍是 ROS Z-up → Render glTF Y-up。標準 Y-up GLB 內嵌 visual 的局部輸入如需逆轉換，僅於有多個一致且完整有效 collision STL 證據時套用；舊 raw ROS GLB 或代償 origin、缺乏/衝突證據保留原行為。原始 bytes、joint/FK、模型三角面與 standalone GLB 不變。preview、rig、frame、attachment 和 export 共用同一 articulation，不允許按視角變動 convention。
