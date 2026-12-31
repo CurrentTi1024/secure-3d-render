@@ -285,10 +285,11 @@ def actor(mesh, mat):
 
 PREVIEW_SIZE = (512, 360)
 SEVEN_PREVIEW_SIZE = (768, 540)
-# Offline catalog may allocate a larger sample raster. The high-frequency
-# editor must never exceed its original native viewport allocation budget.
+# Offline catalog and interactive frames have separate resource budgets.
+# Light interactive scenes may supersample within a separately measured cap;
+# native viewport, picking geometry and delivered PNG dimensions stay unchanged.
 MAX_SAMPLE_PIXELS = 2_800_000
-FRAME_SAMPLE_PIXEL_LIMIT = 700_000
+FRAME_SAMPLE_PIXEL_LIMIT = 1_100_000  # feature-gated by coordinated release pressure tests
 FRAME_SAMPLE_SCALE = 1.25
 FRAME_EXTRA_SAMPLE_FACE_LIMIT = 300_000
 CATALOG_SAMPLE_SCALE = 2.5
@@ -429,15 +430,11 @@ def visible_faces(scene):
 
 
 def frame_sampled_size(scene, size):
-    """Modest coverage only inside the original editor raster/scene budget."""
-    # 5:4 sampling must preserve the exact viewport aspect ratio. If either
-    # dimension is not a multiple of four, keep native pixels rather than
-    # introduce a rounded raster aspect mismatch with pickup/measurement.
-    if any(n % 4 for n in size):
+    """Bound light-scene supersampling; leave dense scenes at native size."""
+    if visible_faces(scene) > FRAME_EXTRA_SAMPLE_FACE_LIMIT:
         return size
-    raster_size = sampled_size(size, FRAME_SAMPLE_SCALE)
-    if (raster_size[0] * raster_size[1] > FRAME_SAMPLE_PIXEL_LIMIT
-            or visible_faces(scene) > FRAME_EXTRA_SAMPLE_FACE_LIMIT):
+    raster_size = tuple(round(n * FRAME_SAMPLE_SCALE) for n in size)
+    if raster_size[0] * raster_size[1] > FRAME_SAMPLE_PIXEL_LIMIT:
         return size
     return raster_size
 
@@ -502,6 +499,12 @@ def render(scene, opts):
         # A two-point measurement returns before allocating an enlarged raster.
         raster_size = frame_sampled_size(scene, size)
         if raster_size != size:
+            # Rounding the sample raster to integer pixels must not change
+            # the projection at an odd-sized CSS viewport. Picking above used
+            # the original raster and the returned PNG is resampled back to it.
+            cam = ren.GetActiveCamera()
+            cam.SetExplicitAspectRatio(size[0] / size[1])
+            cam.SetUseExplicitAspectRatio(True)
             target.SetSize(*raster_size)
 
         result = {

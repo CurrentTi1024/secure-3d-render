@@ -31,7 +31,7 @@ def test_real_raster_viewport_pick_measure(monkeypatch):
             async def request(opts):
                 return await client.post("/api/render/v1/frame",
                     data={"options": json.dumps(opts)}, files={"a": ("a.glb", raw)})
-            for size in ([1200, 500], [400, 1000], [700, 700], [1000, 700]):
+            for size in ([1200, 500], [400, 1000], [700, 700], [1000, 700], [799, 500], [997, 701]):
                 response = await request({**base, "viewport": size})
                 assert response.json()["code"] == 0, response.text
                 frame = response.json()["data"]
@@ -88,6 +88,14 @@ def test_final_frame_has_coverage_antialiasing_without_changing_layers_or_pick(m
     selected = renderer.render(scene, replay)
     assert selected["selected"] == "ball" and selected["image"] == frame["image"]
 
+    # Default and odd viewports previously fell through to binary alpha edges.
+    for size in ((1000, 700), (799, 500)):
+        detail = renderer.render(scene, {**opts, "viewport": list(size)})
+        values = np.asarray(Image.open(io.BytesIO(base64.b64decode(detail["layer"]))))[..., 3]
+        assert values.shape == (size[1], size[0])
+        assert np.any((values > 0) & (values < 255))
+        assert detail["span"] == frame["span"]
+
     # Two-point measurement is native-size, never needs a sampled image buffer.
     def unexpected_sampling(*args):
         raise AssertionError("measurement must not allocate supersampled raster")
@@ -124,16 +132,16 @@ def test_catalog_sampling_cost_accounts_for_repeated_geometry(monkeypatch):
 
 
 
-def test_frame_sample_budget_prefers_native_for_large_dense_or_odd_viewport(monkeypatch):
+def test_frame_sample_budget_applies_to_light_odd_and_default_viewports(monkeypatch):
     import trimesh as tm
 
     from workshop_render import renderer
 
     scene = tm.Scene(tm.creation.box())
     assert renderer.frame_sampled_size(scene, (800, 500)) == (1000, 625)
-    assert renderer.frame_sampled_size(scene, (1000, 700)) == (1000, 700)
-    assert renderer.frame_sampled_size(scene, (799, 500)) == (799, 500)
-    assert renderer.frame_sampled_size(scene, (320, 199)) == (320, 199)
+    assert renderer.frame_sampled_size(scene, (1000, 700)) == (1250, 875)
+    assert renderer.frame_sampled_size(scene, (799, 500)) == (999, 625)
+    assert renderer.frame_sampled_size(scene, (320, 199)) == (400, 249)
     monkeypatch.setattr(renderer, "FRAME_EXTRA_SAMPLE_FACE_LIMIT", 11)
     assert renderer.frame_sampled_size(scene, (800, 500)) == (800, 500)
 
@@ -218,3 +226,25 @@ def test_multiple_owners_keep_independent_render_layers(monkeypatch):
     for key in ("background", "layer"):
         image = Image.open(io.BytesIO(base64.b64decode(result[key])))
         assert image.getchannel("A").getbbox()
+
+
+def test_rounded_sample_raster_preserves_normalized_world_projection():
+    import trimesh as tm
+    from workshop_render import renderer
+
+    scene = tm.Scene(tm.creation.icosphere(subdivisions=2))
+    size = (799, 500)
+    def normpos(ren, size):
+        ren.SetWorldPoint(0.2, 0.3, 0.4, 1.0)
+        ren.WorldToDisplay()
+        return np.asarray(ren.GetDisplayPoint()[:2]) / size
+    with renderer.scene_renderer(scene, size) as (target, ren, _, _):
+        renderer.set_camera(ren, scene, "iso", {})
+        before = normpos(ren, size)
+        raster = renderer.frame_sampled_size(scene, size)
+        cam = ren.GetActiveCamera()
+        cam.SetExplicitAspectRatio(size[0] / size[1])
+        cam.SetUseExplicitAspectRatio(True)
+        target.SetSize(*raster)
+        after = normpos(ren, raster)
+        assert np.allclose(before, after, atol=1e-6)
