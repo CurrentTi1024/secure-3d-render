@@ -124,3 +124,6 @@ GLB 作者 opaque metadata 補充複審後 focused regression：`tests/test_comp
 ## 2026-12-31：Fab 場景 48 實例候選
 
 [可重跑的私有 Render 48 邊界及近 100 萬顯示面數據](verification/fab-capacity-48-candidate-20261231.md)，包含現有 24 基準與 48/49 數量邊界、真實 PNG、KUKA 原生關節、低模不能繞過原始保護、busy 後恢復。未執行正式公司 K8s/PG/MinIO/SSO/Provider 驗收，不能使用短測宣稱正式 48 支援。
+
+## 2027-01-01：場景品質優先的更新（取代 48 候選）
+本版有效上限24，保留資產、持久 LOD、來源去重與權限；48 歷史測試結論不作正式放行。初次 editor frame 使用對應 viewport aspect 的投影包圍盒 fit，留 12% 邊距；顯式 center/span、canonical cut、固定七視圖相機不變。輕場景≤300k 可 1.5×（≤1.6M 採樣像素），中場景≤600k 可 1.25×（≤1.1M），其他 native。顯式 `detailPreview:true` 僅不選中且無 points 的 display-only frame 允許≤1.8M 輸出像素，單張 PNG；輕／中場景額外採樣仍受2.8M總採樣上限。普通編輯 viewport ≤700k 不變，不增加拖曳請求。見 [同源場景畫質／負載測試](verification/fab-quality-20270101.md)。

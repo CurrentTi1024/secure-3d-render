@@ -110,7 +110,7 @@ def test_supersampling_raster_budget_is_bounded():
 
     from workshop_render import renderer
 
-    assert renderer.sampled_size((800, 500), renderer.FRAME_SAMPLE_SCALE) == (1000, 625)
+    assert renderer.sampled_size((800, 500), renderer.FRAME_SAMPLE_SCALE) == (1200, 750)
     assert renderer.sampled_size(renderer.SEVEN_PREVIEW_SIZE, renderer.CATALOG_SAMPLE_SCALE) == (1920, 1350)
     with pytest.raises(ValueError, match="sampling budget"):
         renderer.sampled_size((1600, 1000), renderer.CATALOG_SAMPLE_SCALE)
@@ -138,11 +138,13 @@ def test_frame_sample_budget_applies_to_light_odd_and_default_viewports(monkeypa
     from workshop_render import renderer
 
     scene = tm.Scene(tm.creation.box())
-    assert renderer.frame_sampled_size(scene, (800, 500)) == (1000, 625)
-    assert renderer.frame_sampled_size(scene, (1000, 700)) == (1250, 875)
-    assert renderer.frame_sampled_size(scene, (799, 500)) == (999, 625)
-    assert renderer.frame_sampled_size(scene, (320, 199)) == (400, 249)
+    assert renderer.frame_sampled_size(scene, (800, 500)) == (1200, 750)
+    assert renderer.frame_sampled_size(scene, (1000, 700)) == (1500, 1050)
+    assert renderer.frame_sampled_size(scene, (799, 500)) == (1198, 750)
+    assert renderer.frame_sampled_size(scene, (320, 199)) == (480, 298)
     monkeypatch.setattr(renderer, "FRAME_EXTRA_SAMPLE_FACE_LIMIT", 11)
+    assert renderer.frame_sampled_size(scene, (800, 500)) == (1000, 625)
+    monkeypatch.setattr(renderer, "FRAME_MEDIUM_SAMPLE_FACE_LIMIT", 11)
     assert renderer.frame_sampled_size(scene, (800, 500)) == (800, 500)
 
 
@@ -186,7 +188,7 @@ def test_single_owner_capture_reuses_layer_without_changing_opaque_or_translucen
             # same viewport, camera, pixels and material, not a mock.
             raster = renderer.frame_sampled_size(scene, size)
             with renderer.scene_renderer(scene, raster) as (target, ren, owners, _):
-                renderer.set_camera(ren, scene, opts["view"], opts)
+                renderer.set_camera(ren, scene, opts["view"], opts, fit_projected=True)
                 expected_image = renderer.capture(target, raster, output_size=size, compress_level=2)
                 for obj in owners:
                     obj.SetVisibility(False)
@@ -249,3 +251,64 @@ def test_rounded_sample_raster_preserves_normalized_world_projection():
         target.SetSize(*raster)
         after = normpos(ren, raster)
         assert np.allclose(before, after, atol=1e-6)
+
+
+def test_projected_fit_reclaims_canvas_preserving_all_corners_and_saved_camera():
+    """Fit orthographic bounds, not diagonal length; legacy projections stay fixed."""
+    from itertools import product
+
+    from workshop_render.camera_frame import camera_frame
+
+    bounds = np.array([[-5., 0., -3.], [5., 2., 3.]])
+    corners = np.array(list(product(*bounds.T)))
+    for width, height in ((1000, 700), (700, 1000), (799, 503)):
+        for view in ("iso", "front", "right", "top", "bottom", "orbit"):
+            options = {"viewport": [width, height], "azimuth": 37, "elevation": 29}
+            old = camera_frame(bounds, view, options)
+            direction, right, up, span, center = camera_frame(
+                bounds, view, options, fit_projected=True
+            )
+            assert span <= old[3] + 1e-9
+            xy = (corners - center) @ np.stack((right, up)).T
+            assert np.abs(xy[:, 0]).max() <= span / 2 * width / height / 1.12 + 1e-9
+            assert np.abs(xy[:, 1]).max() <= span / 2 / 1.12 + 1e-9
+            replay = camera_frame(
+                bounds, view, {**options, "span": 1000 * span, "center": (center * 1000).tolist()},
+                fit_projected=True,
+            )
+            for actual, expected in zip(replay, (direction, right, up, span, center), strict=True):
+                assert np.allclose(actual, expected)
+    assert np.isclose(camera_frame(bounds, "iso", {}, true_isometric=True)[3],
+                      np.linalg.norm(bounds[1] - bounds[0]) * 1.12)
+
+
+def test_detail_preview_native_single_png_requires_explicit_display_only(monkeypatch):
+    monkeypatch.setenv("WORKSHOP_INTERNAL_API_KEY", "local-synthetic-token-for-worker-tests")
+    from workshop_render import main
+
+    options = {
+        "nodes": [{"id": "box", "asset": "a", "position": [0, 0, 0], "rotation": [0, 0, 0]}],
+        "view": "iso", "interactionProxy": True, "viewport": [1600, 1120],
+        "detailPreview": True,
+    }
+
+    async def exercise():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app),
+                                     base_url="http://renderer",
+                                     headers={"X-API-Key": main.API_KEY}) as client:
+            async def request(opts):
+                return (await client.post("/api/render/v1/frame",
+                    data={"options": json.dumps(opts)},
+                    files={"a": ("a.glb", fixture("block"))})).json()
+            result = await request(options)
+            assert result["code"] == 0
+            data = result["data"]
+            assert not ({"layer", "background"} & data.keys())
+            im = Image.open(io.BytesIO(base64.b64decode(data["image"])))
+            assert im.size == (1600, 1120) and im.mode == "RGBA"
+            assert im.getchannel("A").getbbox()
+            for change in ({"detailPreview": False}, {"selected": "box"},
+                           {"points": [[.5, .5]]}, {"interactionProxy": False},
+                           {"viewport": [1600, 1200]}):
+                assert (await request({**options, **change}))["code"] == 422
+    asyncio.run(exercise())

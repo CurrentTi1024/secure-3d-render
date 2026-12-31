@@ -29,14 +29,14 @@ flowchart LR
 
 | 範圍 | 目前保護上限 |
 |---|---|
-| 單檔 / 私有請求 | 32 MiB；scene aggregate 64 MiB；multipart body 68 MiB；48 場景實例／rigs／獨立 parts／display LOD descriptors（本 feature 候選；未合併 main，原 main 為 24） |
+| 單檔 / 私有請求 | 32 MiB；scene aggregate 64 MiB；multipart body 68 MiB；24 場景實例／rigs／獨立 parts／display LOD descriptors（品質優先） |
 | Static GLB exact | 1M faces/source；exact scene 1.5M；exact merged GLB optional ≤32 MiB |
 | Static GLB display-only | 1.5M original faces/source；3M per-occurrence original scene、1M rendered scene；原始 >1M 的 cap ≤750k |
 | 解碼 | 7M accessor 元素、4.5M decoded vertices、aggregate 2048 scene visuals；embedded texture 最大邊長4096，generic unique 和 expanded pixel budgets 各32M；更多細則見 glb.py 與 assembly.py |
 | Native URDF | FK/links/visual 原樣使用；protected floor 超過 display budget 直接拒絕，不偷偷降低 native geometry |
 | 私有 surface cut | [獨立限制及安全 gate](surface-cut.md)，預設關閉 |
 
-候選分支以私有協議的 `MAX_SCENE_INSTANCES` 統一上方四個數量校驗。這不是面數、模型 bytes、texture、vertex、archive expansion 或 worker 並行上限的放寬；48 不是對任意素材的保證。API 與 Web 必須協同使用有效容量並完成三倉正式放行，否則不得從使用者端開啟 48。見 [48 候選實測](verification/fab-capacity-48-candidate-20261231.md)。
+候選分支以私有協議的 `MAX_SCENE_INSTANCES` 統一上方四個數量校驗。這不是面數、模型 bytes、texture、vertex、archive expansion 或 worker 並行上限的放寬；48 候選歷史壓測仍保留；2027-01-01 因畫質與近百萬面負載回落至24，API與Web必須使用相同有效容量。見 [48 候選實測](verification/fab-capacity-48-candidate-20261231.md)。
 
 Display `frame` / `preview-views`（舊 `preview-six`）透過 `interactionProxy:true` 選用。傳回 approximate/originalTriangles/renderedTriangles；原始 AABB envelope dimensionsMm 保守、非精確表面量測。Exact pick/measure/export 不用 proxy，超 exact ceiling 時拒絕，可隔離較小模型操作。
 
@@ -99,3 +99,6 @@ Catalog 七視角與 3D 編輯最後一幀使用同一 `scene_renderer / set_cam
 ### URDF GLB visual 局部座標相容（2026-12-31）
 
 [真實型號七視角復現與決策](verification/glb-urdf-axis-20261231.md)。URDF root 仍是 ROS Z-up → Render glTF Y-up。標準 Y-up GLB 內嵌 visual 的局部輸入如需逆轉換，僅於有多個一致且完整有效 collision STL 證據時套用；舊 raw ROS GLB 或代償 origin、缺乏/衝突證據保留原行為。原始 bytes、joint/FK、模型三角面與 standalone GLB 不變。preview、rig、frame、attachment 和 export 共用同一 articulation，不允許按視角變動 convention。
+
+## 2027-01-01：場景品質優先的更新（取代 48 候選）
+本版有效上限24，保留資產、持久 LOD、來源去重與權限；48 歷史測試結論不作正式放行。初次 editor frame 使用對應 viewport aspect 的投影包圍盒 fit，留 12% 邊距；顯式 center/span、canonical cut、固定七視圖相機不變。輕場景≤300k 可 1.5×（≤1.6M 採樣像素），中場景≤600k 可 1.25×（≤1.1M），其他 native。顯式 `detailPreview:true` 僅不選中且無 points 的 display-only frame 允許≤1.8M 輸出像素，單張 PNG；輕／中場景額外採樣仍受2.8M總採樣上限。普通編輯 viewport ≤700k 不變，不增加拖曳請求。見 [同源場景畫質／負載測試](verification/fab-quality-20270101.md)。

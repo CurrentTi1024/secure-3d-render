@@ -8,7 +8,7 @@ from .geometry.urdf import MAX_NATIVE_NAME_LENGTH
 
 PREVIEW_ACTIONS = frozenset({"preview-six", "preview-views"})
 # Coordinated Fab feature candidate; all other native/transport budgets unchanged.
-MAX_SCENE_INSTANCES = 48
+MAX_SCENE_INSTANCES = 24
 
 
 def number(value, lower, upper):
@@ -62,12 +62,18 @@ def validate_options(opts, action, views):
     if action in PREVIEW_ACTIONS or action == "frame":
         allowed |= {"interactionProxy", "cacheScope", "displayLods"}
     if action == "frame":
-        allowed.add("viewport")
+        allowed |= {"viewport", "detailPreview"}
+        detail = opts.get("detailPreview", False)
+        require(
+            type(detail) is bool and (not detail or (
+                not opts.get("selected") and not opts.get("points") and opts.get("interactionProxy") is True
+            )), "Detail preview requires unselected display-only frame",
+        )
         viewport = opts.get("viewport", [1000, 700])
         require(
             isinstance(viewport, list) and len(viewport) == 2
             and all(type(n) is int and 64 <= n <= 1600 for n in viewport)
-            and viewport[0] * viewport[1] <= 700_000,
+            and viewport[0] * viewport[1] <= (1_800_000 if detail else 700_000),
             "Invalid frame viewport",
         )
     if action == "preview-views":

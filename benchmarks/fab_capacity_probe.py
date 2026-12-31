@@ -592,7 +592,7 @@ def main():
     parser.add_argument("--density", action="store_true", help="1M/3M/10M logical repeats")
     parser.add_argument("--no-contract", action="store_true")
     parser.add_argument("--contract-only", action="store_true")
-    parser.add_argument("--expected-cap", choices=(24, 48), type=int, default=48)
+    parser.add_argument("--expected-cap", choices=(24, 48), type=int, default=24)
     parser.add_argument("--case-timeout", type=positive_int, default=120)
     parser.add_argument("--max-rss-mib", type=positive_int, default=1536)
     parser.add_argument("--worker", help=argparse.SUPPRESS)

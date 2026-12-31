@@ -175,11 +175,12 @@ def test_display_lod_count_tracks_scene_count_without_relaxing_geometry(prepared
     nodes = [node(f"n{i}", f"src{i}") for i in range(MAX_SCENE_INSTANCES)]
     metadata = {n["asset"]: desc for n in nodes}
     opts = {"nodes": nodes, "view": "iso", "interactionProxy": True, "displayLods": metadata}
-    # Contract count allows the full number of descriptors, but cannot override
-    # the real original source budget (48 distinct 125k sources exceed 3M).
+    # Count and geometry are distinct limits. A full descriptor set is legal
+    # at 24; the independent real 10M-source guard is exercised below.
     validate_options(opts, "frame", renderer.ANGLES)
-    with pytest.raises(ValueError, match="Original scene exceeds display capacity"):
-        scene_budget.display_scene(nodes, {n["asset"]: lod for n in nodes}, set(), opts)
+    display_lod.validate_scene_options(opts)
+    with pytest.raises(ValueError, match="Invalid scene node count"):
+        validate_options({**opts, "nodes":[*nodes, node("overflow","src0")]}, "frame", renderer.ANGLES)
     with pytest.raises(ValueError, match=display_lod.BAD_LOD):
         display_lod.validate_scene_options(
             {**opts, "displayLods": {**metadata, "extra": desc}}

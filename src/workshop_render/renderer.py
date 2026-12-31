@@ -289,9 +289,12 @@ SEVEN_PREVIEW_SIZE = (768, 540)
 # Light interactive scenes may supersample within a separately measured cap;
 # native viewport, picking geometry and delivered PNG dimensions stay unchanged.
 MAX_SAMPLE_PIXELS = 2_800_000
-FRAME_SAMPLE_PIXEL_LIMIT = 1_100_000  # feature-gated by coordinated release pressure tests
-FRAME_SAMPLE_SCALE = 1.25
+FRAME_SAMPLE_PIXEL_LIMIT = 1_600_000
+FRAME_SAMPLE_SCALE = 1.5
 FRAME_EXTRA_SAMPLE_FACE_LIMIT = 300_000
+FRAME_MEDIUM_SAMPLE_SCALE = 1.25
+FRAME_MEDIUM_SAMPLE_PIXEL_LIMIT = 1_100_000
+FRAME_MEDIUM_SAMPLE_FACE_LIMIT = 600_000
 CATALOG_SAMPLE_SCALE = 2.5
 CATALOG_EXTRA_SAMPLE_FACE_LIMIT = 300_000
 PREVIEW_SAMPLE_SCALE = 2
@@ -374,12 +377,12 @@ def scene_renderer(scene, size):
         ren.RemoveAllViewProps()
 
 
-def set_camera(ren, scene, view, opts, *, true_isometric=False):
+def set_camera(ren, scene, view, opts, *, true_isometric=False, fit_projected=False):
     bounds = scene.metadata.get("authoritative_bounds")
     if bounds is None:
         bounds = scene.bounds
     direction, right, up, span, center = camera_frame(
-        bounds, view, opts, true_isometric=true_isometric
+        bounds, view, opts, true_isometric=true_isometric, fit_projected=fit_projected
     )
     extent = bounds[1] - bounds[0]
     cam = ren.GetActiveCamera()
@@ -430,11 +433,24 @@ def visible_faces(scene):
 
 
 def frame_sampled_size(scene, size):
-    """Bound light-scene supersampling; leave dense scenes at native size."""
-    if visible_faces(scene) > FRAME_EXTRA_SAMPLE_FACE_LIMIT:
+    """Adaptive coverage sampling within separate light/medium pixel budgets."""
+    faces = visible_faces(scene)
+    # A high-resolution single image is available only through the explicitly
+    # validated detail-preview contract; no extra selection layers or picking.
+    if size[0] * size[1] > 700_000:
+        if faces <= FRAME_MEDIUM_SAMPLE_FACE_LIMIT:
+            raster = tuple(round(n * FRAME_MEDIUM_SAMPLE_SCALE) for n in size)
+            if raster[0] * raster[1] <= MAX_SAMPLE_PIXELS:
+                return raster
         return size
-    raster_size = tuple(round(n * FRAME_SAMPLE_SCALE) for n in size)
-    if raster_size[0] * raster_size[1] > FRAME_SAMPLE_PIXEL_LIMIT:
+    if faces <= FRAME_EXTRA_SAMPLE_FACE_LIMIT:
+        scale, budget = FRAME_SAMPLE_SCALE, FRAME_SAMPLE_PIXEL_LIMIT
+    elif faces <= FRAME_MEDIUM_SAMPLE_FACE_LIMIT:
+        scale, budget = FRAME_MEDIUM_SAMPLE_SCALE, FRAME_MEDIUM_SAMPLE_PIXEL_LIMIT
+    else:
+        return size
+    raster_size = tuple(round(n * scale) for n in size)
+    if raster_size[0] * raster_size[1] > budget:
         return size
     return raster_size
 
@@ -478,7 +494,7 @@ def render(scene, opts):
     size = tuple(opts.get("viewport", (W, H)))
     with scene_renderer(scene, size) as (target, ren, owners, links):
         view = opts["view"]
-        direction, right, up, span, center = set_camera(ren, scene, view, opts)
+        direction, right, up, span, center = set_camera(ren, scene, view, opts, fit_projected=True)
         points = opts.get("points", [])
         selected = opts.get("selected", "")
         hits = []

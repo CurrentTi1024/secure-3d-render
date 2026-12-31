@@ -16,7 +16,7 @@ ANGLES = {
 }
 
 
-def camera_frame(bounds, view, opts, *, true_isometric=False):
+def camera_frame(bounds, view, opts, *, true_isometric=False, fit_projected=False):
     if view == "orbit":
         yaw, pitch = np.radians([opts["azimuth"], opts["elevation"]])
         direction = np.array(
@@ -37,7 +37,17 @@ def camera_frame(bounds, view, opts, *, true_isometric=False):
     width, height = opts.get("viewport", (W, H))
     # ParallelScale is vertical. In fit mode also reserve horizontal room on
     # portrait displays; explicit camera replays must never auto-refit.
-    span = opts.get("span", 0) / 1000 or max(float(np.linalg.norm(extent)) * 1.12, 0.01) * max(1, height / width)
+    if fit_projected:
+        # Fit the conservative world AABB in the camera's actual projected
+        # axes. This uses the existing raster more efficiently without changing
+        # physical dimensions, direction, aspect or explicit camera replays.
+        projected_width = float(np.abs(right) @ extent)
+        projected_height = float(np.abs(up) @ extent)
+        fit_span = max(projected_height, projected_width * height / width) * 1.12
+    else:
+        # Fixed-scale catalog and canonical surface-cut projection remain stable.
+        fit_span = float(np.linalg.norm(extent)) * 1.12 * max(1, height / width)
+    span = opts.get("span", 0) / 1000 or max(fit_span, 0.01)
     center = np.array(opts["center"]) / 1000 if opts.get("span") else bounds.mean(axis=0)
     # All returned cameras must also be valid replay requests.
     require(
