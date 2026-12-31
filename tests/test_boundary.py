@@ -73,10 +73,13 @@ def test_frame_contract(endpoint):
         "right",
         "up",
         "selected",
+        "selectedWorldPose",
         "background",
         "layer",
         "approximate", "originalTriangles", "renderedTriangles",
     }
+    assert data["selectedWorldPose"] == {"positionMm": [0, 0, 0], "rotationDeg": [0, 0, 0]}
+    assert "selectedWorldPose" not in frame([node]).json()["data"]
     for key in ["image", "layer", "background"]:
         assert base64.b64decode(data[key], validate=True).startswith(b"\x89PNG\r\n\x1a\n")
     assert frame(

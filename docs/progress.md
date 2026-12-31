@@ -67,3 +67,7 @@ Render 工作流依 [十輪決議與 R01–R23](verification/restriction-review-
 
 ## 2027-01-01：場景品質優先的更新（取代 48 候選）
 本版有效上限24，保留資產、持久 LOD、來源去重與權限；48 歷史測試結論不作正式放行。初次 editor frame 使用對應 viewport aspect 的投影包圍盒 fit，留 12% 邊距；顯式 center/span、canonical cut、固定七視圖相機不變。輕場景≤300k 可 1.5×（≤1.6M 採樣像素），中場景≤600k 可 1.25×（≤1.1M），其他 native。顯式 `detailPreview:true` 僅不選中且無 points 的 display-only frame 允許≤1.8M 輸出像素，單張 PNG；輕／中場景額外採樣仍受2.8M總採樣上限。普通編輯 viewport ≤700k 不變，不增加拖曳請求。見 [同源場景畫質／負載測試](verification/fab-quality-20270101.md)。
+
+## 2027-01-01：末端工具安裝（沿用 feature/fab-environment-lod-20261231）
+
+完成 Render 選中實例的世界位姿資料與 API 推薦法蘭及前端 inline 預覽設計；本次不新建或刪除分支、不修改 AI provider、PG schema 或原始幾何。Render 完整 regression 428/428 通過；三倉聯調、最終 UI 截圖及使用者確認須在發布前完成。前置 [三階段評審](verification/mount-design-review-20270101.md)。

@@ -13,6 +13,7 @@ Render 接受 API 伺服器授權的模型與操作，回傳 PNG 或私有處理
 | [GLB 表面裁切](docs/surface-cut.md) · [表面棱柱裁切](docs/surface-prism-v2.md) | 功能邊界與驗收（功能預設關閉） |
 | [容量與面數預算](docs/capacity.md) · [CPU/RSS 實測](docs/verification/render-2g-capacity-20261224.md) · [動態面數實測](docs/verification/vertex-budget-sweep-20261224.md) | 配置、效能與邊界 |
 | [決策](docs/decisions.md) · [交付狀態](docs/progress.md) · [放行門檻](docs/release-todo.md) | 維護與交付 |
+| [末端安裝產品評審](docs/verification/mount-design-review-20270101.md) | 需求、功能、UI/UX 三階段及複合驗收 |
 | [驗收證據](docs/verification.md) · [12/29 抗鋸齒測量](docs/verification/render-aa-20261229.json) · [壓測工具](benchmarks/README.md) | 可重現測試與測量 |
 | [官網整合指南](docs/workshop-website-integration.md) · [開發協作規範](AGENTS.md) | 部署與協作 |
 

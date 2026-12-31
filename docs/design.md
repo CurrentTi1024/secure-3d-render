@@ -102,3 +102,9 @@ Catalog 七視角與 3D 編輯最後一幀使用同一 `scene_renderer / set_cam
 
 ## 2027-01-01：場景品質優先的更新（取代 48 候選）
 本版有效上限24，保留資產、持久 LOD、來源去重與權限；48 歷史測試結論不作正式放行。初次 editor frame 使用對應 viewport aspect 的投影包圍盒 fit，留 12% 邊距；顯式 center/span、canonical cut、固定七視圖相機不變。輕場景≤300k 可 1.5×（≤1.6M 採樣像素），中場景≤600k 可 1.25×（≤1.1M），其他 native。顯式 `detailPreview:true` 僅不選中且無 points 的 display-only frame 允許≤1.8M 輸出像素，單張 PNG；輕／中場景額外採樣仍受2.8M總採樣上限。普通編輯 viewport ≤700k 不變，不增加拖曳請求。見 [同源場景畫質／負載測試](verification/fab-quality-20270101.md)。
+
+### 末端工具安裝
+
+API 從已驗證 URDF rig.links 推薦明確的法蘭名稱（包括可判定的左右法蘭）；不把 tool0、感測器、全部 leaf 或不明廠牌別名直接定義為相同安裝面。推薦是 UI 提示，不是新的合法連杆白名單。普通 GLB 可作為 child，不能當作無明確 link 的父件。已有 parentId/linkId 的組裝與 pin 模型仍可讀。
+
+Scene manifest 維持 parentId/linkId/positionMm/rotationDeg，不增加 PG 表；掛載時局部座標由預覽確認，Render 已有 FK＋世界轉換。選中實例的 frame 附帶由同一實際場景解析的 selectedWorldPose（mm / XYZ Euler degree），供解除安裝時保留世界位姿。前端僅接受與當前 instance/場景/相機請求一致的結果；取消預覽不更改 manifest；正式儲存仍是唯一資產更新入口。不新增高頻 HTTP 或暴露模型 bytes。

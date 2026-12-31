@@ -127,3 +127,7 @@ GLB 作者 opaque metadata 補充複審後 focused regression：`tests/test_comp
 
 ## 2027-01-01：場景品質優先的更新（取代 48 候選）
 本版有效上限24，保留資產、持久 LOD、來源去重與權限；48 歷史測試結論不作正式放行。初次 editor frame 使用對應 viewport aspect 的投影包圍盒 fit，留 12% 邊距；顯式 center/span、canonical cut、固定七視圖相機不變。輕場景≤300k 可 1.5×（≤1.6M 採樣像素），中場景≤600k 可 1.25×（≤1.1M），其他 native。顯式 `detailPreview:true` 僅不選中且無 points 的 display-only frame 允許≤1.8M 輸出像素，單張 PNG；輕／中場景額外採樣仍受2.8M總採樣上限。普通編輯 viewport ≤700k 不變，不增加拖曳請求。見 [同源場景畫質／負載測試](verification/fab-quality-20270101.md)。
+
+## 2027-01-01：末端工具安裝
+
+Render 78e9174 本機完整 native regression 428 passed，約 61 秒。新增選中實例的世界位姿真實 HTTP 測試，精確和 interaction proxy frame 皆驗證位姿，含嵌套父子圖及拆卸矩陣一致；無選擇的 frame 不輸出位姿。11 份既有公開 UR、Techman、FANUC URDF 的真實 links 經 API 推薦策略逐一確認 canonical flange，非最後 leaf。此處不宣稱公司生產驗收；端到端結果待 API/Frontend 協作回歸。見 [設計與複合驗收矩陣](verification/mount-design-review-20270101.md)。

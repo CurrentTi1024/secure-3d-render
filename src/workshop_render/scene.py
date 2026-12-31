@@ -4,6 +4,7 @@ import time
 from collections import Counter
 
 import numpy as np
+from trimesh.transformations import euler_from_matrix
 from fastapi import Response
 
 from . import renderer
@@ -176,7 +177,15 @@ def compute(action, opts, payloads):
         result.update(approximate=False, originalTriangles=original,
                       renderedTriangles=original)
     for node, _ in parts:
-        if node.get("parentId") and node["id"] == result.get("selected"):
+        if node["id"] != result.get("selected"):
+            continue
+        if not opts.get("points"):
+            world = node["world"]
+            result["selectedWorldPose"] = {
+                "positionMm": (world[:3, 3] * 1000).tolist(),
+                "rotationDeg": np.degrees(euler_from_matrix(world)).tolist(),
+            }
+        if node.get("parentId"):
             for axis in ("right", "up"):
                 result["local" + axis.title()] = (node["basis"].T @ result[axis]).tolist()
     return result

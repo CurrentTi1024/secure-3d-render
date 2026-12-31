@@ -37,3 +37,7 @@
 ### GLB 匯入、編輯及保存相容性
 
 相同靜態 GLB 必須通過匯入、七視角（ISO 第一）、精確 frame、尺寸校正及組裝儲存流程；支援 FB_ngon、Draco、Meshopt、quantization、WebP、BasisU/KTX2、稀疏／strip/fan、UV transform 和 instancing。來源不因顯示降面／降貼圖而改寫，core 衍生保留實際材質與 UV 參照；不支援的 required extension、壞檔、外部 URI、非靜態 CAD 或明確資源超額以不同診斷回應。單模型校準若原始材質／拓撲 metadata 會被丟失，保存原檔與經驗證尺寸 scale。URDF 保留 authored visual，只有缺少可顯示三角 visual 的連桿才可使用其實際 collision mesh 作近似，不吞掉破損依賴。
+
+## R13 末端工具安裝與一般裝配
+
+當場景存在可裝配目标 URDF，選取 GLB/URDF 物件可在右側屬性面板安裝至目標。明確法蘭預設推薦，一般連杆位置仍可手動選擇；不從 GLB 本身猜測末端。實際後端渲染預覽保持相機，確認前不變更工作副本；可微調相對位置/方向，安裝後隨父件運動。解除安裝保持世界位姿，支援撤銷重做和保存重開；禁止循環與未授權資產，不引入新業務容量限制。參考 [產品設計評審](verification/mount-design-review-20270101.md)。
