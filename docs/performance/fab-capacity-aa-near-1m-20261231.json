@@ -1,0 +1,807 @@
+{
+  "scope": "Linux single-core diagnostic; synthetic GLB, public KUKA; not production SLA",
+  "commit": "6099f204bd7c47c739e9de3cd7a6b16e85402f1d",
+  "viewport": [
+    800,
+    600
+  ],
+  "native_path_is_not_HTTP_acceptance": true,
+  "shared_remote_cache_disabled": true,
+  "watchdog_rss_mib": 1536,
+  "cgroup_cpu_max_if_visible": null,
+  "cgroup_memory_max_if_visible": null,
+  "cases": [
+    {
+      "spec": {
+        "kind": "instances",
+        "mode": "shared",
+        "nodes": 48,
+        "faces": 1000000,
+        "warm_samples": 2
+      },
+      "watchdog_peak_rss_mib": 396.93,
+      "elapsed_s": 2.911,
+      "status": "ok",
+      "data": {
+        "backend": {
+          "driver": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "window": "vtkEGLRenderWindow",
+          "vtk": "9.7.3",
+          "cpu_affinity": [
+            0
+          ]
+        },
+        "facts": {
+          "original_faces": 998784
+        },
+        "unique_sources": 1,
+        "source_bytes": 377708,
+        "render": {
+          "samples": [
+            {
+              "wall_ms": 484.16,
+              "preflight_assembly_ms": 10.21,
+              "draw_encode_ms": 473.95,
+              "cpu_s": 0.4841,
+              "png_bytes": {
+                "image": 65698,
+                "background": 64171,
+                "layer": 10237
+              },
+              "full_png_sha256": "36337a8eb1a5cc06a6b3b2ee475bbcc166da57a65784adccbf54fd9fb5c7b751",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  500.0,
+                  7800.0
+                ],
+                "span_mm": 25722.60328818779
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 998784,
+                "renderedTriangles": 998784,
+                "dimensionsMm": [
+                  16600.0,
+                  1000.0,
+                  15839.9867
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 1
+            },
+            {
+              "wall_ms": 319.66,
+              "preflight_assembly_ms": 6.9,
+              "draw_encode_ms": 312.75,
+              "cpu_s": 0.3196,
+              "png_bytes": {
+                "image": 65698,
+                "background": 64171,
+                "layer": 10237
+              },
+              "full_png_sha256": "36337a8eb1a5cc06a6b3b2ee475bbcc166da57a65784adccbf54fd9fb5c7b751",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  500.0,
+                  7800.0
+                ],
+                "span_mm": 25722.60328818779
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 998784,
+                "renderedTriangles": 998784,
+                "dimensionsMm": [
+                  16600.0,
+                  1000.0,
+                  15839.9867
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 1
+            },
+            {
+              "wall_ms": 353.69,
+              "preflight_assembly_ms": 6.43,
+              "draw_encode_ms": 347.25,
+              "cpu_s": 0.3537,
+              "png_bytes": {
+                "image": 65698,
+                "background": 64171,
+                "layer": 10237
+              },
+              "full_png_sha256": "36337a8eb1a5cc06a6b3b2ee475bbcc166da57a65784adccbf54fd9fb5c7b751",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  500.0,
+                  7800.0
+                ],
+                "span_mm": 25722.60328818779
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 998784,
+                "renderedTriangles": 998784,
+                "dimensionsMm": [
+                  16600.0,
+                  1000.0,
+                  15839.9867
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 1
+            }
+          ],
+          "summary": {
+            "cold_ms": 484.16,
+            "warm_p50_ms": 336.675,
+            "warm_p95_ms": 353.69,
+            "warm_cpu_core_s_median": 0.33665
+          }
+        },
+        "display_budget": 1000000,
+        "rss_hwm_mib": 396.77
+      }
+    },
+    {
+      "spec": {
+        "kind": "instances",
+        "mode": "distinct",
+        "nodes": 48,
+        "faces": 1000000,
+        "warm_samples": 2
+      },
+      "watchdog_peak_rss_mib": 568.09,
+      "elapsed_s": 5.797,
+      "status": "ok",
+      "data": {
+        "backend": {
+          "driver": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "window": "vtkEGLRenderWindow",
+          "vtk": "9.7.3",
+          "cpu_affinity": [
+            0
+          ]
+        },
+        "facts": {
+          "original_faces": 998784
+        },
+        "unique_sources": 48,
+        "source_bytes": 18129980,
+        "render": {
+          "samples": [
+            {
+              "wall_ms": 1453.49,
+              "preflight_assembly_ms": 407.76,
+              "draw_encode_ms": 1045.73,
+              "cpu_s": 1.4527,
+              "png_bytes": {
+                "image": 66113,
+                "background": 64613,
+                "layer": 10212
+              },
+              "full_png_sha256": "c58b77a1140705d57c85a5acf83fce6db8899e56615867e1c37fc00eacce7b98",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  500.0,
+                  7802.459865063429
+                ],
+                "span_mm": 25727.51638100571
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 998784,
+                "renderedTriangles": 998784,
+                "dimensionsMm": [
+                  16600.0,
+                  1000.0,
+                  15846.3463
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 32
+            },
+            {
+              "wall_ms": 1202.92,
+              "preflight_assembly_ms": 386.86,
+              "draw_encode_ms": 816.06,
+              "cpu_s": 1.2028,
+              "png_bytes": {
+                "image": 66113,
+                "background": 64613,
+                "layer": 10212
+              },
+              "full_png_sha256": "c58b77a1140705d57c85a5acf83fce6db8899e56615867e1c37fc00eacce7b98",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  500.0,
+                  7802.459865063429
+                ],
+                "span_mm": 25727.51638100571
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 998784,
+                "renderedTriangles": 998784,
+                "dimensionsMm": [
+                  16600.0,
+                  1000.0,
+                  15846.3463
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 32
+            },
+            {
+              "wall_ms": 1191.31,
+              "preflight_assembly_ms": 378.56,
+              "draw_encode_ms": 812.75,
+              "cpu_s": 1.1826,
+              "png_bytes": {
+                "image": 66113,
+                "background": 64613,
+                "layer": 10212
+              },
+              "full_png_sha256": "c58b77a1140705d57c85a5acf83fce6db8899e56615867e1c37fc00eacce7b98",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  500.0,
+                  7802.459865063429
+                ],
+                "span_mm": 25727.51638100571
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 998784,
+                "renderedTriangles": 998784,
+                "dimensionsMm": [
+                  16600.0,
+                  1000.0,
+                  15846.3463
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 32
+            }
+          ],
+          "summary": {
+            "cold_ms": 1453.49,
+            "warm_p50_ms": 1197.115,
+            "warm_p95_ms": 1202.92,
+            "warm_cpu_core_s_median": 1.1927
+          }
+        },
+        "display_budget": 1000000,
+        "rss_hwm_mib": 567.86
+      }
+    },
+    {
+      "spec": {
+        "kind": "instances",
+        "mode": "mixed-shared",
+        "nodes": 48,
+        "faces": 1000000,
+        "warm_samples": 2
+      },
+      "watchdog_peak_rss_mib": 410.28,
+      "elapsed_s": 3.527,
+      "status": "ok",
+      "data": {
+        "backend": {
+          "driver": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "window": "vtkEGLRenderWindow",
+          "vtk": "9.7.3",
+          "cpu_affinity": [
+            0
+          ]
+        },
+        "facts": {
+          "native_fixture": {
+            "name": "kuka.zip",
+            "sha256": "c712aa2c5277f420fbbf923a0731f40c19e0485965e8b1b422a903254dade144",
+            "triangles_per_instance": 8942,
+            "tested_joint": {
+              "name": "kuka_arm_0_joint",
+              "value": -1.483529864195
+            }
+          },
+          "original_faces": 993912
+        },
+        "unique_sources": 2,
+        "source_bytes": 770076,
+        "render": {
+          "samples": [
+            {
+              "wall_ms": 582.81,
+              "preflight_assembly_ms": 58.01,
+              "draw_encode_ms": 524.8,
+              "cpu_s": 0.5828,
+              "png_bytes": {
+                "image": 64224,
+                "background": 63709,
+                "layer": 9059
+              },
+              "full_png_sha256": "eff15c34fd45f0ecbe5965f4e2c8e28d3a60ed56e7361b60587b78d23fb6637f",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  589.0,
+                  7800.0
+                ],
+                "span_mm": 25732.016135381862
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 993912,
+                "renderedTriangles": 993912,
+                "dimensionsMm": [
+                  16600.0,
+                  1178.0,
+                  15839.937
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 2
+            },
+            {
+              "wall_ms": 417.19,
+              "preflight_assembly_ms": 36.36,
+              "draw_encode_ms": 380.83,
+              "cpu_s": 0.4169,
+              "png_bytes": {
+                "image": 64224,
+                "background": 63709,
+                "layer": 9059
+              },
+              "full_png_sha256": "eff15c34fd45f0ecbe5965f4e2c8e28d3a60ed56e7361b60587b78d23fb6637f",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  589.0,
+                  7800.0
+                ],
+                "span_mm": 25732.016135381862
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 993912,
+                "renderedTriangles": 993912,
+                "dimensionsMm": [
+                  16600.0,
+                  1178.0,
+                  15839.937
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 2
+            },
+            {
+              "wall_ms": 545.53,
+              "preflight_assembly_ms": 42.14,
+              "draw_encode_ms": 503.38,
+              "cpu_s": 0.5248,
+              "png_bytes": {
+                "image": 64224,
+                "background": 63709,
+                "layer": 9059
+              },
+              "full_png_sha256": "eff15c34fd45f0ecbe5965f4e2c8e28d3a60ed56e7361b60587b78d23fb6637f",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  589.0,
+                  7800.0
+                ],
+                "span_mm": 25732.016135381862
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 993912,
+                "renderedTriangles": 993912,
+                "dimensionsMm": [
+                  16600.0,
+                  1178.0,
+                  15839.937
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 2
+            }
+          ],
+          "summary": {
+            "cold_ms": 582.81,
+            "warm_p50_ms": 481.36,
+            "warm_p95_ms": 545.53,
+            "warm_cpu_core_s_median": 0.47085
+          }
+        },
+        "display_budget": 1000000,
+        "rss_hwm_mib": 410.18
+      }
+    },
+    {
+      "spec": {
+        "kind": "instances",
+        "mode": "mixed-distinct",
+        "nodes": 48,
+        "faces": 1000000,
+        "warm_samples": 2
+      },
+      "watchdog_peak_rss_mib": 573.37,
+      "elapsed_s": 6.243,
+      "status": "ok",
+      "data": {
+        "backend": {
+          "driver": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "window": "vtkEGLRenderWindow",
+          "vtk": "9.7.3",
+          "cpu_affinity": [
+            0
+          ]
+        },
+        "facts": {
+          "native_fixture": {
+            "name": "kuka.zip",
+            "sha256": "c712aa2c5277f420fbbf923a0731f40c19e0485965e8b1b422a903254dade144",
+            "triangles_per_instance": 8942,
+            "tested_joint": {
+              "name": "kuka_arm_0_joint",
+              "value": -1.483529864195
+            }
+          },
+          "original_faces": 993912
+        },
+        "unique_sources": 47,
+        "source_bytes": 18100092,
+        "render": {
+          "samples": [
+            {
+              "wall_ms": 1483.81,
+              "preflight_assembly_ms": 523.95,
+              "draw_encode_ms": 959.85,
+              "cpu_s": 1.3766,
+              "png_bytes": {
+                "image": 64377,
+                "background": 63885,
+                "layer": 9062
+              },
+              "full_png_sha256": "ae9d8a3a7db6d1aa40f8de688d8865b25018939a043ea5769d3c86992510f959",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  589.0,
+                  7802.459354698658
+                ],
+                "span_mm": 25736.926391627057
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 993912,
+                "renderedTriangles": 993912,
+                "dimensionsMm": [
+                  16600.0,
+                  1178.0,
+                  15846.2953
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 32
+            },
+            {
+              "wall_ms": 1225.85,
+              "preflight_assembly_ms": 422.24,
+              "draw_encode_ms": 803.61,
+              "cpu_s": 1.1931,
+              "png_bytes": {
+                "image": 64377,
+                "background": 63885,
+                "layer": 9062
+              },
+              "full_png_sha256": "ae9d8a3a7db6d1aa40f8de688d8865b25018939a043ea5769d3c86992510f959",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  589.0,
+                  7802.459354698658
+                ],
+                "span_mm": 25736.926391627057
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 993912,
+                "renderedTriangles": 993912,
+                "dimensionsMm": [
+                  16600.0,
+                  1178.0,
+                  15846.2953
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 32
+            },
+            {
+              "wall_ms": 1150.32,
+              "preflight_assembly_ms": 372.55,
+              "draw_encode_ms": 777.77,
+              "cpu_s": 1.1421,
+              "png_bytes": {
+                "image": 64377,
+                "background": 63885,
+                "layer": 9062
+              },
+              "full_png_sha256": "ae9d8a3a7db6d1aa40f8de688d8865b25018939a043ea5769d3c86992510f959",
+              "camera": {
+                "center_mm": [
+                  7800.000000000001,
+                  589.0,
+                  7802.459354698658
+                ],
+                "span_mm": 25736.926391627057
+              },
+              "report": {
+                "approximate": false,
+                "originalTriangles": 993912,
+                "renderedTriangles": 993912,
+                "dimensionsMm": [
+                  16600.0,
+                  1178.0,
+                  15846.2953
+                ]
+              },
+              "proxy_cache_bytes": 0,
+              "stats_cache_entries": 32
+            }
+          ],
+          "summary": {
+            "cold_ms": 1483.81,
+            "warm_p50_ms": 1188.085,
+            "warm_p95_ms": 1225.85,
+            "warm_cpu_core_s_median": 1.1676
+          }
+        },
+        "display_budget": 1000000,
+        "rss_hwm_mib": 573.17
+      }
+    },
+    {
+      "spec": {
+        "kind": "contract",
+        "expected_cap": 24
+      },
+      "watchdog_peak_rss_mib": 504.9,
+      "elapsed_s": 4.387,
+      "status": "ok",
+      "data": {
+        "backend": {
+          "driver": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "window": "vtkEGLRenderWindow",
+          "vtk": "9.7.3",
+          "cpu_affinity": [
+            0
+          ]
+        },
+        "samples": [
+          {
+            "case": "instance_contract",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 2075,
+            "response_bytes": 20586,
+            "wall_ms": 147.65,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 15160
+            }
+          },
+          {
+            "case": "instance_contract",
+            "instances": 24,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 3349,
+            "response_bytes": 24977,
+            "wall_ms": 43.58,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 18452
+            }
+          },
+          {
+            "case": "instance_contract",
+            "instances": 25,
+            "http": 200,
+            "code": 422,
+            "wire_bytes": 3431,
+            "response_bytes": 63,
+            "wall_ms": 3.95,
+            "retry_after": null,
+            "message": "Unsupported model or scene"
+          },
+          {
+            "case": "instance_contract",
+            "instances": 48,
+            "http": 200,
+            "code": 422,
+            "wire_bytes": 5289,
+            "response_bytes": 63,
+            "wall_ms": 3.98,
+            "retry_after": null,
+            "message": "Unsupported model or scene"
+          },
+          {
+            "case": "instance_contract",
+            "instances": 96,
+            "http": 200,
+            "code": 422,
+            "wire_bytes": 9183,
+            "response_bytes": 63,
+            "wall_ms": 4.67,
+            "retry_after": null,
+            "message": "Unsupported model or scene"
+          },
+          {
+            "case": "accepted_mixed_boundary",
+            "instances": 24,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 5519801,
+            "response_bytes": 182406,
+            "wall_ms": 774.56,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 63922,
+              "background": 62969,
+              "layer": 9595
+            }
+          },
+          {
+            "case": "invalid_geometry",
+            "instances": 8,
+            "http": 200,
+            "code": 422,
+            "wire_bytes": 1157,
+            "response_bytes": 81,
+            "wall_ms": 4.27,
+            "retry_after": null,
+            "message": "GLB is not a complete binary glTF 2.0 model."
+          },
+          {
+            "case": "after_invalid_geometry",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 2075,
+            "response_bytes": 20586,
+            "wall_ms": 40.01,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 15160
+            }
+          },
+          {
+            "case": "invalid_integrity",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 2075,
+            "response_bytes": 74,
+            "wall_ms": 4.05,
+            "retry_after": "1",
+            "message": "Asset transfer integrity check failed"
+          },
+          {
+            "case": "after_invalid_integrity",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 2075,
+            "response_bytes": 20586,
+            "wall_ms": 39.94,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 15160
+            }
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 5470377,
+            "response_bytes": 167348,
+            "wall_ms": 579.87,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 58172,
+              "background": 55734,
+              "layer": 11290
+            }
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 20.39,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 0.54,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 0.54,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 0.52,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 0.49,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "after_overload",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 5470377,
+            "response_bytes": 167348,
+            "wall_ms": 494.33,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 58172,
+              "background": 55734,
+              "layer": 11290
+            }
+          }
+        ],
+        "health": {
+          "/health/live": 200,
+          "/health/ready": 200
+        },
+        "rss_hwm_mib": 504.94,
+        "expected_instance_cap": 24
+      }
+    }
+  ]
+}
