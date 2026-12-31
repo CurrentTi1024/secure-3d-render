@@ -8,7 +8,7 @@ from fastapi import Response
 
 from . import renderer
 from .errors import decode_input
-from .geometry import urdf
+from .geometry import display_lod, urdf
 from .geometry.assembly import (
     SCENE_FACE_LIMIT,
     SCENE_VERTEX_LIMIT,
@@ -49,7 +49,15 @@ def compute(action, opts, payloads):
             return {"links": list(links), "controls": sliders}
         return Response(urdf.convert(upload), media_type="model/gltf-binary")
     validate_options(opts, action, renderer.ANGLES)
+    if action == "lod-build":
+        require(set(payloads) == {"asset"}, "Expected exactly one GLB file")
+        return display_lod.build(payloads["asset"], opts)
     rigs = set(opts.get("rigs", []))
+    lods = opts.get("displayLods", {})
+    require(set(lods) <= set(payloads), display_lod.BAD_LOD)
+    for alias, raw in payloads.items():
+        if alias not in lods and alias not in rigs:
+            display_lod.authoritative(raw)
     require(not rigs.difference(payloads), "Missing rig upload")
     if action in {"inspect", "resize"}:
         require(len(payloads) == 1 and not rigs, "Expected a static asset")
@@ -65,7 +73,7 @@ def compute(action, opts, payloads):
         compatible = {}
         decoded_size = 0
         for key, raw in payloads.items():
-            result = raw if key in rigs else prepare_render_glb(
+            result = raw if key in rigs or key in lods else prepare_render_glb(
                 raw, opts.get("cacheScope"), deadline=deadline,
                 preserve_uv=action in {"export", "resize"},
             )

@@ -328,6 +328,8 @@ def compute_private(action, opts, payloads):
     validate(opts, action)
     require(set(payloads) == {"file"}, "Expected exactly one GLB file")
     data = payloads["file"]
+    from .geometry.display_lod import authoritative
+    authoritative(data)
     require(type(data) is bytes and 0 < len(data) <= MAX_BYTES, "Invalid GLB file size")
     require(hashlib.sha256(data).hexdigest() == opts["sourceSha256"], "Source digest mismatch")
     max_faces = face_limit()

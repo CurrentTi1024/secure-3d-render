@@ -372,9 +372,11 @@ def mesh_file(name, data):
 
 
 def decode_glb_visual(data):
+    from .display_lod import authoritative
     from .preview_compat import GLB_COMPAT_DIAGNOSTICS, prepare_render_glb
 
     try:
+        authoritative(data)
         src, pixels = read_visual_mesh(prepare_render_glb(data), max_texture_pixels=MAX_GLB_MESH_PIXELS,
                                        max_vertices=1_500_000)
         parts = []

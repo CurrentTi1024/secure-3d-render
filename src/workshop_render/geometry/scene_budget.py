@@ -333,6 +333,9 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
     target = DISPLAY_FACE_LIMIT if target is None else target
     original_limit = ORIGINAL_VISIBLE_LIMIT if original_limit is None else original_limit
     scope = validated_scope(opts.get("cacheScope"))
+    from . import display_lod
+
+    lods = opts.get("displayLods", {})
     repeats = Counter(n["asset"] for n in nodes)
     stats, keys, areas = {}, {}, {}
     original = 0
@@ -341,10 +344,13 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
             # Counts and rest-pose salience are source-invariant. Final assembly
             # always articulates the original bytes at the requested joint pose.
             stats[asset] = native_stats(raw, scope)
+        elif asset in lods:
+            stats[asset] = display_lod.preflight(raw, lods[asset])
         else:
             keys[asset] = source_key(raw)
             stats[asset] = static_stats(raw, keys[asset], scope)
-        original += stats[asset].triangles * repeats[asset]
+        source_faces = lods[asset]["sourceFaces"] if asset in lods else stats[asset].triangles
+        original += source_faces * repeats[asset]
         require(
             original <= original_limit,
             "Original scene exceeds display capacity; isolate a subset",
@@ -359,7 +365,15 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
         k: min(n, 750_000) if k not in rigs and n > EXACT_FACE_LIMIT else n
         for k, n in counts.items()
     }
-    caps = allocate(ceilings, repeats, areas, set(rigs), min(target, original))
+    # A prepared LOD is a fixed candidate, never fed into the decimator. If
+    # the chosen levels cannot satisfy a scene, the API may retry once with
+    # L0 originals through the existing independent dynamic reduction path.
+    try:
+        caps = allocate(ceilings, repeats, areas, set(rigs) | set(lods), min(target, original))
+    except InvalidInput as exc:
+        if lods and str(exc) == "Protected model minimum exceeds display capacity; isolate a subset":
+            raise InvalidInput(display_lod.REBUILD_REQUIRED) from exc
+        raise
     # Coarse 32k bins stabilize cache keys for unequal multi-source budgets.
     # Never round exact/native sources, a sole reduced source, or below floor.
     reduced = [k for k in caps if caps[k] < counts[k]]
@@ -398,6 +412,8 @@ def display_scene(nodes, payloads, rigs, opts, *, target=None, original_limit=No
     for asset, raw in payloads.items():
         if asset in rigs:
             assets[asset] = raw
+        elif asset in lods:
+            assets[asset], _ = display_lod.restore(raw, lods[asset], stats[asset])
         elif caps[asset] < counts[asset]:
             assets[asset] = proxy_model(raw, keys[asset], stats[asset], caps[asset], scope)
             visible_pixels += assets[asset].metadata["glb_texture_pixels"] * repeats[asset]

@@ -44,6 +44,10 @@ def valid_scope(value):
 
 def validate_options(opts, action, views):
     require(isinstance(opts, dict), "options must be an object")
+    if action == "lod-build":
+        from .geometry.display_lod import validate_build_options
+        validate_build_options(opts)
+        return
     if action == "resize":
         require(set(opts) == {"dimensions"}, "Invalid resize options")
         require(vector(opts.get("dimensions"), 3, .01, 100_000), "Invalid dimensions")
@@ -54,7 +58,7 @@ def validate_options(opts, action, views):
         return
     allowed = {"rigs", "nodes"}
     if action in PREVIEW_ACTIONS or action == "frame":
-        allowed |= {"interactionProxy", "cacheScope"}
+        allowed |= {"interactionProxy", "cacheScope", "displayLods"}
     if action == "frame":
         allowed.add("viewport")
         viewport = opts.get("viewport", [1000, 700])
@@ -114,6 +118,9 @@ def validate_options(opts, action, views):
         require(not node.get("parentId") or (
             node["parentId"] in ids and node["parentId"] != node["id"]
         ), "Unknown or self parent")
+    if "displayLods" in opts:
+        from .geometry.display_lod import validate_scene_options
+        validate_scene_options(opts)
     view = opts.get("view")
     if action == "frame" or "view" in opts:
         require(isinstance(view, str) and (view in views or view == "orbit"), "Invalid view")
