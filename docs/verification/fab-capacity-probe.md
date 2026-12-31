@@ -2,7 +2,7 @@
 
 ## What this diagnostic proves, and what it does not
 
-The historical 24-instance ceiling is an admission/transport boundary, not a measured
+The historical main 24-instance ceiling is an admission/transport boundary, not a measured
 performance cliff. This independent tool measures the native work of 8, 24, 25,
 48 and 96 instances without changing that ceiling in any product source. In the
 native lower-layer cases, an instance count above the deployed limit demonstrates
@@ -33,7 +33,7 @@ From Render root:
 
 ```bash
 PYTHONPATH=src:. python -B -m benchmarks.fab_capacity_probe \
-  /tmp/fab-capacity-unique-report.json --warm-samples 3 --density
+  /tmp/fab-capacity-unique-report.json --warm-samples 3 --density --expected-cap 48
 ```
 
 Use a new output filename each time; the tool refuses to overwrite an existing
@@ -47,7 +47,7 @@ PYTHONPATH=src:. python -B -m benchmarks.fab_capacity_probe \
   /tmp/fab-candidate-route-unique-report.json --contract-only --expected-cap 48
 ```
 
-On the original 24-instance version this second command must fail. A quick smoke
+On the original 24-instance version this second command must fail. On the coordinated Render feature candidate it checks 48 (its default) and 49; that remains a private Render check, not an API/MinIO/Frontend integration pass. A quick smoke
 run can select fewer cases, e.g. `--nodes 8 48 --modes shared mixed-distinct
 --warm-samples 1 --density`. A higher-density sensitivity run may use
 `--faces 1000000` or `--faces 3000000`; do not infer support if the unchanged
@@ -175,3 +175,5 @@ The same baseline deliberately failed the expected-48 gate, and a 1-second
 child watchdog terminated only its own process and returned a failing report.
 These negative probes establish that the harness cannot silently convert
 candidate rejection or an abandoned test into a passing result.
+
+For the newer isolated 48-candidate evidence and exact 49/96 rejection, see [coordinated candidate results](fab-capacity-48-candidate-20261231.md). The earlier 24-baseline evidence above remains historical and has not been re-labelled.

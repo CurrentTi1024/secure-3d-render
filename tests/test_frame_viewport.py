@@ -230,6 +230,7 @@ def test_multiple_owners_keep_independent_render_layers(monkeypatch):
 
 def test_rounded_sample_raster_preserves_normalized_world_projection():
     import trimesh as tm
+
     from workshop_render import renderer
 
     scene = tm.Scene(tm.creation.icosphere(subdivisions=2))

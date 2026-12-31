@@ -29,12 +29,14 @@ flowchart LR
 
 | 範圍 | 目前保護上限 |
 |---|---|
-| 單檔 / 私有請求 | 32 MiB；scene aggregate 64 MiB；multipart body 68 MiB；24 場景實例 |
+| 單檔 / 私有請求 | 32 MiB；scene aggregate 64 MiB；multipart body 68 MiB；48 場景實例／rigs／獨立 parts／display LOD descriptors（本 feature 候選；未合併 main，原 main 為 24） |
 | Static GLB exact | 1M faces/source；exact scene 1.5M；exact merged GLB optional ≤32 MiB |
 | Static GLB display-only | 1.5M original faces/source；3M per-occurrence original scene、1M rendered scene；原始 >1M 的 cap ≤750k |
 | 解碼 | 7M accessor 元素、4.5M decoded vertices、aggregate 2048 scene visuals；embedded texture 最大邊長4096，generic unique 和 expanded pixel budgets 各32M；更多細則見 glb.py 與 assembly.py |
 | Native URDF | FK/links/visual 原樣使用；protected floor 超過 display budget 直接拒絕，不偷偷降低 native geometry |
 | 私有 surface cut | [獨立限制及安全 gate](surface-cut.md)，預設關閉 |
+
+候選分支以私有協議的 `MAX_SCENE_INSTANCES` 統一上方四個數量校驗。這不是面數、模型 bytes、texture、vertex、archive expansion 或 worker 並行上限的放寬；48 不是對任意素材的保證。API 與 Web 必須協同使用有效容量並完成三倉正式放行，否則不得從使用者端開啟 48。見 [48 候選實測](verification/fab-capacity-48-candidate-20261231.md)。
 
 Display `frame` / `preview-views`（舊 `preview-six`）透過 `interactionProxy:true` 選用。傳回 approximate/originalTriangles/renderedTriangles；原始 AABB envelope dimensionsMm 保守、非精確表面量測。Exact pick/measure/export 不用 proxy，超 exact ceiling 時拒絕，可隔離較小模型操作。
 

@@ -7,6 +7,8 @@ from .geometry.glb import require
 from .geometry.urdf import MAX_NATIVE_NAME_LENGTH
 
 PREVIEW_ACTIONS = frozenset({"preview-six", "preview-views"})
+# Coordinated Fab feature candidate; all other native/transport budgets unchanged.
+MAX_SCENE_INSTANCES = 48
 
 
 def number(value, lower, upper):
@@ -82,12 +84,12 @@ def validate_options(opts, action, views):
     require(type(opts.get("interactionProxy", False)) is bool, "Invalid proxy option")
     rigs = opts.get("rigs", [])
     require(
-        isinstance(rigs, list) and len(rigs) <= 24 and all(alias(x) for x in rigs)
+        isinstance(rigs, list) and len(rigs) <= MAX_SCENE_INSTANCES and all(alias(x) for x in rigs)
         and len(set(rigs)) == len(rigs),
         "Invalid rig references",
     )
     nodes = opts.get("nodes")
-    require(isinstance(nodes, list) and 0 < len(nodes) <= 24, "Invalid scene node count")
+    require(isinstance(nodes, list) and 0 < len(nodes) <= MAX_SCENE_INSTANCES, "Invalid scene node count")
     require(not opts.get("catalogQuality") or len(nodes) == 1, "Catalog preview requires one model")
     ids = set()
     for node in nodes:

@@ -12,6 +12,7 @@ import struct
 import numpy as np
 
 from ..errors import InvalidInput
+from ..protocol import MAX_SCENE_INSTANCES
 from ..strict_json import strict_loads
 from .glb import DISPLAY_SOURCE_FACE_LIMIT, binary, inspect_glb, read, read_visual_mesh, require
 from .preview_compat import _pack, _parse, prepare_render_glb
@@ -101,7 +102,7 @@ def validate_build_options(opts):
 
 def validate_scene_options(opts):
     lods = opts.get("displayLods", {})
-    require(type(lods) is dict and len(lods) <= 24, BAD_LOD)
+    require(type(lods) is dict and len(lods) <= MAX_SCENE_INSTANCES, BAD_LOD)
     if lods:
         require(opts.get("interactionProxy") is True and not opts.get("points"), FORBIDDEN)
         aliases = {node["asset"] for node in opts["nodes"]}

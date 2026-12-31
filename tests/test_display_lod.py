@@ -165,3 +165,76 @@ def test_public_native_urdf_mixed_with_persistent_lod(prepared):
     with pytest.raises(urdf.ImportIssue):
         urdf.decode_glb_visual(proxy)
     assert sha(raw) == desc["sourceSha256"]
+
+
+def test_display_lod_count_tracks_scene_count_without_relaxing_geometry(prepared):
+    from workshop_render import renderer
+    from workshop_render.protocol import MAX_SCENE_INSTANCES, validate_options
+
+    _, lod, desc = prepared
+    nodes = [node(f"n{i}", f"src{i}") for i in range(MAX_SCENE_INSTANCES)]
+    metadata = {n["asset"]: desc for n in nodes}
+    opts = {"nodes": nodes, "view": "iso", "interactionProxy": True, "displayLods": metadata}
+    # Contract count allows the full number of descriptors, but cannot override
+    # the real original source budget (48 distinct 125k sources exceed 3M).
+    validate_options(opts, "frame", renderer.ANGLES)
+    with pytest.raises(ValueError, match="Original scene exceeds display capacity"):
+        scene_budget.display_scene(nodes, {n["asset"]: lod for n in nodes}, set(), opts)
+    with pytest.raises(ValueError, match=display_lod.BAD_LOD):
+        display_lod.validate_scene_options(
+            {**opts, "displayLods": {**metadata, "extra": desc}}
+        )
+
+
+def test_private_persisted_lod_keeps_original_ten_million_guard(monkeypatch):
+    """Real derivative + private HTTP: count limit is not an original face waiver."""
+    from test_private_transport import execute
+
+    source = binary(surface(500))
+    src_digest = sha(source)
+
+    def files(raw):
+        return {"asset": ("asset.glb", raw, "model/gltf-binary", {
+            "X-Render-Asset-Bytes": str(len(raw)),
+            "X-Render-Asset-SHA256": sha(raw),
+        })}
+
+    monkeypatch.setenv("RENDER_REQUIRE_ASSET_INTEGRITY", "1")
+
+    async def scenario(app, client):
+        built = await client.post("/api/render/v1/lod-build",
+            data={"options": json.dumps({"sourceSha256": src_digest})}, files=files(source))
+        assert built.status_code == 200 and built.json()["code"] == 0, built.text[:400]
+        proxy, desc = unpack(built.json()["data"])
+        assert desc["sourceFaces"] == 500_000 and desc["proxyFaces"] <= 100_000
+
+        def opts(n, persisted):
+            data = {"nodes": [node(f"n{i}", "asset", position=[1200*i, 0, 0])
+                              for i in range(n)], "view": "iso", "interactionProxy": True}
+            if persisted:
+                data["displayLods"] = {"asset": desc}
+            return data
+
+        for persisted, payload in ((False, source), (True, proxy)):
+            rejected = await client.post("/api/render/v1/frame",
+                data={"options":json.dumps(opts(20, persisted))}, files=files(payload))
+            assert rejected.json()["code"] == 422
+            assert rejected.json()["message"] == "Original scene exceeds display capacity; isolate a subset"
+        exact = await client.post("/api/render/v1/export",
+            data={"options":json.dumps({"nodes": opts(6, False)["nodes"]})}, files=files(proxy))
+        assert exact.json()["code"] == 422 and exact.json()["message"] == display_lod.FORBIDDEN
+
+        # Capacity rejection cannot poison the authorized worker or lose source provenance.
+        shown = await client.post("/api/render/v1/frame",
+            data={"options":json.dumps(opts(6, True))}, files=files(proxy))
+        assert shown.json()["code"] == 0, shown.text[:400]
+        data = shown.json()["data"]
+        assert data["originalTriangles"] == 3_000_000
+        assert data["renderedTriangles"] == desc["proxyFaces"] * 6
+        assert data["approximate"] is True
+        with Image.open(io.BytesIO(base64.b64decode(data["image"], validate=True))) as image:
+            assert image.format == "PNG" and image.size == (1000, 700)
+            image.verify()
+        assert sha(source) == src_digest == desc["sourceSha256"]
+
+    execute(monkeypatch, scenario)

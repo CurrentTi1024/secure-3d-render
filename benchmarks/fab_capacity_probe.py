@@ -378,8 +378,8 @@ async def contract_case(spec):
             headers={"X-API-Key": main.API_KEY},
         ) as client:
 
-            def workload(n):
-                nodes, blobs, rigs, _ = data_fixture(n, 300_000, "mixed-distinct")
+            def workload(n, mode="mixed-distinct"):
+                nodes, blobs, rigs, _ = data_fixture(n, spec.get("faces", 300_000), mode)
                 return nodes, blobs, rigs
 
             mixed8 = workload(8)
@@ -454,6 +454,10 @@ async def contract_case(spec):
                 else:
                     assert row["code"] == 422, row
                 results.append(row)
+            distinct = await request(cap, "accepted_distinct_boundary",
+                                     mixed=workload(cap, "distinct"))
+            assert ok(distinct), distinct
+            results.append(distinct)
             mixed = await request(cap, "accepted_mixed_boundary", mixed=mixed_cap)
             assert ok(mixed), mixed
             results.append(mixed)
@@ -588,7 +592,7 @@ def main():
     parser.add_argument("--density", action="store_true", help="1M/3M/10M logical repeats")
     parser.add_argument("--no-contract", action="store_true")
     parser.add_argument("--contract-only", action="store_true")
-    parser.add_argument("--expected-cap", choices=(24, 48), type=int, default=24)
+    parser.add_argument("--expected-cap", choices=(24, 48), type=int, default=48)
     parser.add_argument("--case-timeout", type=positive_int, default=120)
     parser.add_argument("--max-rss-mib", type=positive_int, default=1536)
     parser.add_argument("--worker", help=argparse.SUPPRESS)
@@ -623,7 +627,8 @@ def main():
                 for n in (2, 6, 20)
             )
     if not args.no_contract:
-        specs.append({"kind": "contract", "expected_cap": args.expected_cap})
+        specs.append({"kind": "contract", "expected_cap": args.expected_cap,
+                      "faces": args.faces})
     rows = []
     report = {
         "scope": "Linux single-core diagnostic; synthetic GLB, public KUKA; not production SLA",

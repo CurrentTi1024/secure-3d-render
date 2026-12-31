@@ -30,3 +30,7 @@ GLB 視覺裁切採用 surface-prism-v2 canonical 投影 ID + 簡單閉合 2D �
 - Exact compose 的 view/accessor 表數對齊既有 input 8192；byte、面、vertex、texture 等物理安全預算不增。保留原始資料，輸出無默默丟 geometry。
 - Provider Verify 不硬卡 Render 自產七視角尺寸，不強制額外調用 Render，避免搶占使用者 native slot 或造成生成成功後因 Render 故障被判失敗。實際模型操作仍以同一 Render 相容解碼和資源診斷為準。
 - DB 動態調整是 API 的營運責任；Render 不新增 PG、保留硬體及 Native 保護。逐項取捨見 [十輪審查與決議](verification/restriction-review-20261230.md)。所有新增或變更限制都必須事前列出值、理由、代價、替代及對功能影響，交由 Owner 決策。
+
+## 2026-12-31：Fab 場景數量候選（未放行）
+
+24/25 之間未觀察到底層 native 效能斷崖；48 真實私有 ASGI 獨立源及 KUKA 混合場景在既有顯示／資源限制內通過。feature Render 可設定統一 48 count contract；不提高原始/顯示/精確面數、模型/請求 bytes、texture/vertex/visual、cache 或 worker admission 限制。所有已知上限不得由普通 Web 使用者任意調高。只有配套 API 有效容量、Frontend 提示、三倉端到端、多 Pod 與回退驗收通過，才決定是否啟用。詳細見[候選證據](verification/fab-capacity-48-candidate-20261231.md)。

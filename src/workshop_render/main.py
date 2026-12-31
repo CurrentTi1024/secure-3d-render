@@ -26,7 +26,7 @@ from .geometry.glb import GLB_SAFE_DIAGNOSTICS, MAX_BYTES, require
 from .geometry.preview_compat import GLB_COMPAT_DIAGNOSTICS, GLBCompatibilityUnavailable
 from .ingress_integrity import AssetIntegrityError, body_diagnostic, read_asset
 from .internal_auth import configured_api_key, key_matches
-from .protocol import PREVIEW_ACTIONS, alias, validate_options
+from .protocol import MAX_SCENE_INSTANCES, PREVIEW_ACTIONS, alias, validate_options
 from .runtime import lifespan
 from .scene import compute
 from .scheduling import PinnedWorker
@@ -251,7 +251,7 @@ async def parse_payload(request, action):
         return opts, {}
     require(request.headers.get("content-type", "").split(";")[0].strip().lower()
             == "multipart/form-data", "Expected multipart/form-data")
-    parser = StrictMultipart(request.headers, request.stream(), max_files=24,
+    parser = StrictMultipart(request.headers, request.stream(), max_files=MAX_SCENE_INSTANCES,
                              max_fields=1, max_part_size=OPTIONS_BYTES)
     form = await parser.parse()
     try:

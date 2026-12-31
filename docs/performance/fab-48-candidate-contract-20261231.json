@@ -1,0 +1,282 @@
+{
+  "scope": "Linux single-core diagnostic; synthetic GLB, public KUKA; not production SLA",
+  "commit": "f82bf8cbb31f8cc429468ddd5bc6ba9acb7158dd",
+  "git_tree": "18f11bf12294becff9d8243556e44deb8a9a6f06",
+  "benchmark_script_sha256": "945dd7bc3dfc7e9650b48675fd3c2083cf29b3dde02ed18fa2a24ae11c246ee6",
+  "viewport": [
+    800,
+    600
+  ],
+  "native_path_is_not_HTTP_acceptance": true,
+  "shared_remote_cache_disabled": true,
+  "watchdog_rss_mib": 1536,
+  "cgroup_cpu_max_if_visible": null,
+  "cgroup_memory_max_if_visible": null,
+  "cases": [
+    {
+      "spec": {
+        "kind": "contract",
+        "expected_cap": 48,
+        "faces": 300000
+      },
+      "watchdog_peak_rss_mib": 505.66,
+      "elapsed_s": 4.533,
+      "status": "ok",
+      "data": {
+        "backend": {
+          "driver": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "window": "vtkEGLRenderWindow",
+          "vtk": "9.7.3",
+          "cpu_affinity": [
+            0
+          ]
+        },
+        "samples": [
+          {
+            "case": "instance_contract",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 2075,
+            "response_bytes": 20586,
+            "wall_ms": 98.97,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 15160
+            }
+          },
+          {
+            "case": "instance_contract",
+            "instances": 24,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 3349,
+            "response_bytes": 24977,
+            "wall_ms": 31.36,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 18452
+            }
+          },
+          {
+            "case": "instance_contract",
+            "instances": 25,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 3431,
+            "response_bytes": 25697,
+            "wall_ms": 31.03,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 18992
+            }
+          },
+          {
+            "case": "instance_contract",
+            "instances": 48,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 5289,
+            "response_bytes": 27915,
+            "wall_ms": 36.25,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 20638
+            }
+          },
+          {
+            "case": "instance_contract",
+            "instances": 49,
+            "http": 200,
+            "code": 422,
+            "wire_bytes": 5371,
+            "response_bytes": 63,
+            "wall_ms": 4.53,
+            "retry_after": null,
+            "message": "Unsupported model or scene"
+          },
+          {
+            "case": "instance_contract",
+            "instances": 96,
+            "http": 200,
+            "code": 422,
+            "wire_bytes": 9183,
+            "response_bytes": 63,
+            "wall_ms": 3.06,
+            "retry_after": null,
+            "message": "Unsupported model or scene"
+          },
+          {
+            "case": "accepted_distinct_boundary",
+            "instances": 48,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 5341147,
+            "response_bytes": 196345,
+            "wall_ms": 731.03,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 69130,
+              "background": 67556,
+              "layer": 10246
+            }
+          },
+          {
+            "case": "accepted_mixed_boundary",
+            "instances": 48,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 5504049,
+            "response_bytes": 191777,
+            "wall_ms": 602.75,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 67477,
+              "background": 66965,
+              "layer": 9064
+            }
+          },
+          {
+            "case": "invalid_geometry",
+            "instances": 8,
+            "http": 200,
+            "code": 422,
+            "wire_bytes": 1157,
+            "response_bytes": 81,
+            "wall_ms": 79.24,
+            "retry_after": null,
+            "message": "GLB is not a complete binary glTF 2.0 model."
+          },
+          {
+            "case": "after_invalid_geometry",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 2075,
+            "response_bytes": 20586,
+            "wall_ms": 49.63,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 15160
+            }
+          },
+          {
+            "case": "invalid_integrity",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 2075,
+            "response_bytes": 74,
+            "wall_ms": 6.48,
+            "retry_after": "1",
+            "message": "Asset transfer integrity check failed"
+          },
+          {
+            "case": "after_invalid_integrity",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 2075,
+            "response_bytes": 20586,
+            "wall_ms": 36.62,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 15160
+            }
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 5470377,
+            "response_bytes": 167348,
+            "wall_ms": 490.7,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 58172,
+              "background": 55734,
+              "layer": 11290
+            }
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 19.98,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 0.48,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 0.4,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 0.43,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "overload_burst",
+            "instances": 8,
+            "http": 503,
+            "code": 503,
+            "wire_bytes": 5470377,
+            "response_bytes": 55,
+            "wall_ms": 0.33,
+            "retry_after": "1",
+            "message": "Render worker busy"
+          },
+          {
+            "case": "after_overload",
+            "instances": 8,
+            "http": 200,
+            "code": 0,
+            "wire_bytes": 5470377,
+            "response_bytes": 167348,
+            "wall_ms": 389.29,
+            "retry_after": null,
+            "png_bytes": {
+              "image": 58172,
+              "background": 55734,
+              "layer": 11290
+            }
+          }
+        ],
+        "health": {
+          "/health/live": 200,
+          "/health/ready": 200
+        },
+        "rss_hwm_mib": 505.45,
+        "expected_instance_cap": 48
+      }
+    }
+  ]
+}

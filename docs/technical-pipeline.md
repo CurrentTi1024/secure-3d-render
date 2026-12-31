@@ -59,7 +59,7 @@ sequenceDiagram
 | 外觀 | 使用 `visual`；支援 box/sphere/cylinder 及有面資料的 STL、OBJ、PLY、靜態 DAE、自包含靜態 GLB 子網格。能解析支援的多邊形面，僅有點或線而沒有有效面的模型無法用於算圖／拾取。URDF 素材不會任意讀取 OBJ/DAE 的外部材質或貼圖；另有內嵌 GLB 貼圖及 URDF RGBA 色彩的受限支援。 |
 | 碰撞與運動 | 不建立物理場景。只有連桿完全沒有可顯示三角 visual、且有實際 collision mesh 時才以 collision mesh 做近似外觀；不覆蓋有效 visual、不顯示碰撞盒等 dummy primitive，不吞掉遺失／損壞的 visual 檔案。使用正向運動學算出姿態：子連桿 = 父連桿 × 關節原點 × 關節運動；組裝末端沿指定 parent/link 變換。沒有碰撞檢查、逆向運動學、軌跡規劃、控制器或真實機台安全驗證。 |
 | 座標與單位 | URDF 原始長度 m、轉角 rad；將 ROS Z-up 轉成算圖 Y-up，幾何內部以 m。場景 API 的位置、尺寸、量測是 mm，實例 Euler 旋轉是度；原生關節值仍以 rad/m 傳輸（Web 顯示可換算）。模型尺寸校正使用 mm 作為唯一儲存單位；原生關節模型要求等比縮放，標準庫模型鎖定尺寸。 |
-| 共同上限 | 單場景最多 24 個實例；API 合併後的獨立資產總大小 64 MiB，私有 worker multipart body 68 MiB，exact 單模型 100 萬面、場景 150 萬面；display-only 場景原始 300 萬／實際顯示 100 萬面，native articulation 保真。上限與 worker 併發拒絕策略不代表已驗證的生產容量。 |
+| 共同上限 | Fab feature 候選單場景最多 48 個實例（main 仍為 24，待三倉聯合放行）；API 合併後的獨立資產總大小 64 MiB，私有 worker multipart body 68 MiB，exact 單模型 100 萬面、場景 150 萬面；display-only 場景原始 300 萬／實際顯示 100 萬面，native articulation 保真。上限與 worker 併發拒絕策略不代表已驗證的生產容量。 |
 
 ## 2. 正式 Web：拖曳是一層 2D 回饋，放開才取得新影格
 

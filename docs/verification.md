@@ -120,3 +120,7 @@ CPU 1 執行緒取樣，兩次 warm frame 平均 UR16e 425→570ms、FANUC 286�
 實際供應商原始包的附件容忍回歸：[三款來源與逐張 RGBA hash 證據](verification/restriction-vendor-render-20261230.json)。UR16e、FANUC M-710iD/50M、Kassow KR810 三款公開來源原始包，在隔離雲端 private ASGI rig/catalog preview-views 渲染；加入安全外層 JSON/README/script 和包含路徑穿越字串的 opaque nested ZIP 後，21/21 張七視角 RGBA pixel hash 逐張完全相等，rig links/control 與 129,620/72,589/363,316 三角面數不變。未執行或遞迴解壓附件；只在內存建立比較副本，沒有上傳原廠 mesh 到 repository。
 
 GLB 作者 opaque metadata 補充複審後 focused regression：`tests/test_compat_resource_boundaries.py tests/test_glb_save_compat.py tests/test_glb_preview_compat.py tests/test_glb_surface_edit_study.py` **40 passed / 0 skipped（65.95s）**；plain core／FB_ngon extensions 的 extras URI 等 opaque keys 不再誤拒，真實外部 URI 仍拒；未知合法 chunk transient normalize、原件 logical resize fallback、重複 JSON/BIN、不對齊及截斷拒絕；原生 codec/save/cut 既有回歸通過。前述 393 全量屬 opaque metadata 補充前基線；最終含全部修改的本機全量 native regression **396 passed / 0 skipped（85.84s）**，Ruff 全 src/tests 與 git diff --check PASS。仍須遠端 release CI 及公司實際環境驗收。
+
+## 2026-12-31：Fab 場景 48 實例候選
+
+[可重跑的私有 Render 48 邊界及近 100 萬顯示面數據](verification/fab-capacity-48-candidate-20261231.md)，包含現有 24 基準與 48/49 數量邊界、真實 PNG、KUKA 原生關節、低模不能繞過原始保護、busy 後恢復。未執行正式公司 K8s/PG/MinIO/SSO/Provider 驗收，不能使用短測宣稱正式 48 支援。
