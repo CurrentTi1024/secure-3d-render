@@ -276,10 +276,20 @@ def test_prism_internal_diagonal_and_budgets(monkeypatch):
         cutter.classify(tri[None, :])
 
 
-def test_worker_source_preview_and_replay(tmp_path, monkeypatch):
+@pytest.mark.parametrize("extension", [None, "KHR_materials_unlit", "KHR_materials_pbrSpecularGlossiness"])
+def test_worker_source_preview_and_replay(tmp_path, monkeypatch, extension):
     from PIL import Image
 
     data = cube()
+    if extension:
+        from workshop_render.geometry.preview_compat import _pack, _parse
+
+        doc, raw = _parse(data)
+        doc["extensionsUsed"] = [extension]
+        value = {"diffuseFactor": [0.8, 0.1, 0.2, 1]} if extension == "KHR_materials_pbrSpecularGlossiness" else {}
+        doc["materials"] = [{"extensions": {extension: value}}]
+        doc["meshes"][0]["primitives"][0]["material"] = 0
+        data = _pack(doc, raw)
     digest = hashlib.sha256(data).hexdigest()
     monkeypatch.setenv("RENDER_DEVICE", "auto")
     (tmp_path / "source.glb").write_bytes(data)
@@ -304,6 +314,7 @@ def test_worker_source_preview_and_replay(tmp_path, monkeypatch):
     assert request("surface-cut-preview", opts) == 0
     meta = json.loads((tmp_path / "metadata.json").read_text())
     original_derived = (tmp_path / "derived.glb").read_bytes()
+    assert _json(original_derived).get("materials") == _json(data).get("materials")
     with Image.open(tmp_path / "preview.png") as im:
         assert im.size == (1000, 700)
     assert request("surface-cut-preview", {**opts, "projectionId": "0" * 64}) == 2

@@ -20,7 +20,7 @@ import numpy as np
 import trimesh as tm
 
 from ..errors import decode_input
-from .glb import inspect_glb, require
+from .glb import _core_material_fallback, inspect_glb, require
 from .glb_edit_study import (
     EPS,
     MAX_ABS_METRES,
@@ -486,7 +486,9 @@ def inspect_surface_source(data, *, max_faces=MAX_STUDY_FACES, max_texture_pixel
         inspect_glb(data, max_faces=max_faces, max_texture_pixels=max_texture_pixels,
                     max_expanded_texture_pixels=min(8_000_000, 2 * max_texture_pixels))
         doc, raw = _json(data), _bin(data)
-        require(not doc.get("extensionsUsed"), "Unsupported GLB extensions")
+        # inspect_glb already permits only known OPTIONAL material-only
+        # extensions. The writer preserves their complete material definitions;
+        # native validation uses the same transient core fallback as GLB read.
         world = _world_matrices(doc)
         counts = 0
         points = []
@@ -513,7 +515,7 @@ def inspect_surface_source(data, *, max_faces=MAX_STUDY_FACES, max_texture_pixel
         lower, upper = vertices.min(axis=0), vertices.max(axis=0)
         require((upper - lower >= MIN_DIM_METRES).all(), "Degenerate editable bounds")
         decoded = tm.load_scene(
-            io.BytesIO(data), file_type="glb", process=False, allow_remote=False
+            io.BytesIO(_core_material_fallback(data)), file_type="glb", process=False, allow_remote=False
         )
         require(
             sum(
@@ -627,7 +629,7 @@ def _edit(data, lo, hi, max_result_faces, *, cutter=None):
     )
     # Validate through the same Trimesh loader as the actual Render GLB reader.
     decoded = tm.load_scene(
-        io.BytesIO(output), file_type="glb", process=False, allow_remote=False
+        io.BytesIO(_core_material_fallback(output)), file_type="glb", process=False, allow_remote=False
     )
     require(
         sum(

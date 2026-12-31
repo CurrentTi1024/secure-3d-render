@@ -338,3 +338,52 @@ def test_private_result_face_limit_rejects_output_growth():
             cutter_max_m=[0.25, 0.25, 1.2],
             result_face_limit=4,
         )
+
+
+@pytest.mark.parametrize("extension,value", [
+    ("KHR_materials_unlit", {}),
+    ("KHR_materials_clearcoat", {"clearcoatFactor": 0.4, "clearcoatTexture": {"index": 0}}),
+    ("KHR_materials_specular", {"specularFactor": 0.8, "specularTexture": {"index": 0}}),
+    ("KHR_materials_pbrSpecularGlossiness", {"diffuseFactor": [1, 1, 1, 1], "diffuseTexture": {"index": 0}}),
+])
+def test_optional_material_extension_surface_cut_preserves_source_and_output(extension, value):
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+    from workshop_render.geometry.preview_compat import _pack, _parse
+
+    base, image = fixture(shared=True)
+    doc, binary = _parse(base)
+    doc["extensionsUsed"] = [extension]
+    doc["materials"][0]["extensions"] = {extension: value}
+    source = _pack(doc, binary)
+    cap = inspect_surface_source(source)
+    assert cap["sourceFaces"] == 8
+    out = cut(source)
+    derived = _json(out.data)
+    assert out.original_sha256 == hashlib.sha256(source).hexdigest()
+    assert out.data == cut(source).data
+    assert derived["extensionsUsed"] == [extension]
+    assert derived["materials"] == doc["materials"]
+    assert derived["textures"] == doc["textures"]
+    assert derived["samplers"] == doc["samplers"]
+    assert _image_bytes(derived, _bin(out.data), derived["images"][0]) == image
+    assert out.source_area_m2 == pytest.approx(16)
+    assert out.result_area_m2 == pytest.approx(15)
+
+
+def test_required_or_non_material_extensions_still_rejected():
+    from workshop_render.geometry.glb_surface_edit_study import inspect_surface_source
+    from workshop_render.geometry.preview_compat import _pack, _parse
+
+    base, _ = fixture(shared=True)
+    doc, binary = _parse(base)
+    ext = "KHR_materials_unlit"
+    doc["extensionsUsed"] = [ext]
+    doc["materials"][0]["extensions"] = {ext: {}}
+    doc["extensionsRequired"] = [ext]
+    with pytest.raises(InvalidInput, match="unsupported extensions"):
+        inspect_surface_source(_pack(doc, binary))
+    del doc["extensionsRequired"]
+    del doc["materials"][0]["extensions"]
+    doc["nodes"][0]["extensions"] = {ext: {}}
+    with pytest.raises(InvalidInput, match="unsupported extensions"):
+        inspect_surface_source(_pack(doc, binary))

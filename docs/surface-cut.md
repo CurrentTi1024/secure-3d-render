@@ -8,6 +8,8 @@
 
 矩形裁切使用 authored GLB model space（m，Y-up）的三維 axis-aligned box，逐個静態 primitive 移除實際交集的三角面積、重新三角化與 barycentric UV/正常向量/vertex colour 插值。維持 scene hierarchy、node transforms、材質/texture/sampler 綁定與嵌入圖片 bytes。新增邊界不補洞，不保證 watertight、質量、體積或碰撞；裁切後看到後方壁面不等於內部真的掏空。無隱式降面，原始 GLB bytes 不變；不支援的 extension/attributes、退化／歧義 geometry、全移除、無正面積變化直接拒絕。
 
+靜態 GLB 已知且非 required 的 material-only extensions 與一般材質一樣保留於衍生 GLB（含材質定義、texture/sampler 綁定及嵌入圖片 bytes）；來源及結果的預覽使用一般 Render 的暫時相容材質渲染，不會改寫原檔。此處不代表完整 PBR shader 支援。FB_ngon_encoding、壓縮/量化幾何、其他非材質或 required extension，以及不支援的 vertex attribute 仍需獨立的可驗證裁切轉換後才可接受；不可套用只用於畫面檢視的相容性正規化而默默丟失拓撲。
+
 ```mermaid
 flowchart LR
   A["已授權的 Image/Video GLB"] --> B["校驗來源 SHA、大小、面數、貼圖"]

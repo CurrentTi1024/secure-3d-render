@@ -27,10 +27,12 @@ def run(action, work):
     from .errors import InvalidInput
     from .geometry.glb import MAX_BYTES, posed, read, require
     from .geometry.glb_surface_edit_study import (
+        _json,
         edit_prism_glb,
         edit_surface_glb,
         inspect_surface_source,
     )
+    from .geometry.preview_compat import prepare_render_glb
     from .geometry.prism_cut import build_cutter
     from .surface_edit import (
         ACTIONS,
@@ -49,11 +51,15 @@ def run(action, work):
         return 2
 
     def pose(blob, offset):
+        # Keep the existing strict core path unchanged. For a validated optional
+        # material extension only, use the normal transient preview shader fallback
+        # while the actual derivative retains all original material definitions.
+        compatible = prepare_render_glb(blob) if _json(blob).get("extensionsUsed") else blob
         return posed(
             [
                 (
                     {"id": "edit", "position": (offset * 1000).tolist(), "rotation": [0, 0, 0]},
-                    read(blob),
+                    read(compatible),
                 )
             ],
             share_geometry=opts["algorithm"] == ALGORITHM_V2,
