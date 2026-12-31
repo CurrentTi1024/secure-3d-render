@@ -3,17 +3,16 @@ import json
 
 import numpy as np
 import pytest
+from test_assembly import ROBOT
+from test_v2_native_acceptance import item, module, request_one  # noqa: F401
 from trimesh.transformations import euler_matrix
 
 from workshop_render.geometry.assembly import assemble
 from workshop_render.geometry.glb import read
 from workshop_render.samples import fixture
 
-from test_assembly import ROBOT
-from test_v2_native_acceptance import module, request_one, item  # noqa: F401
 
-
-def test_selected_world_pose_detach_preserves_nested_assembly(module):
+def test_selected_world_pose_detach_preserves_nested_assembly(module):  # noqa: F811
     block = fixture("block")
     nodes = [
         item("parent", "robot", joints={"J2": 1.2}, position=[100, 200, 300],

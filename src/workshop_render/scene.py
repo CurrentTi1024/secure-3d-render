@@ -4,8 +4,8 @@ import time
 from collections import Counter
 
 import numpy as np
-from trimesh.transformations import euler_from_matrix
 from fastapi import Response
+from trimesh.transformations import euler_from_matrix
 
 from . import renderer
 from .errors import decode_input
